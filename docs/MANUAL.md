@@ -27,7 +27,7 @@ Versión del programa: 2.0.2 · Fecha de este manual: 20 de agosto de 2026
 
 1. [Qué es FAControl](#1-qué-es-facontrol)
 2. [Cómo se instala](#2-cómo-se-instala)
-3. [La primera vez que abrís el programa](#3-la-primera-vez-que-abrís-el-programa)
+3. [La primera vez que abres el programa](#3-la-primera-vez-que-abres-el-programa)
 4. [El launcher: elegir en qué vas a trabajar](#4-el-launcher-elegir-en-qué-vas-a-trabajar)
 5. [Entrar con tu usuario](#5-entrar-con-tu-usuario)
 6. [Cómo está armada la pantalla](#6-cómo-está-armada-la-pantalla)
@@ -52,7 +52,7 @@ sirve para un negocio distinto:
 | 🔵 | **DealControl** | Vender y alquilar vehículos |
 | 🟢 | **POS-500** | Vender en el mostrador (colmado, tienda) |
 
-**Lo más importante que tenés que entender:**
+**Lo más importante que tienes que entender:**
 
 > Las tres oficinas **NO comparten información**. Un cliente que cargaste en
 > PrestControl **no aparece** en DealControl. Un producto del POS-500 **no
@@ -62,7 +62,7 @@ sirve para un negocio distinto:
 > programa) y **qué puede hacer cada uno**.
 
 Todo funciona **en esta computadora**. No hace falta internet para trabajar
-(solo para instalar y para subir los respaldos a la nube, si querés).
+(solo para instalar y para subir los respaldos a la nube, si quieres).
 
 ---
 
@@ -80,13 +80,13 @@ base de datos**. Los clientes, préstamos, cobros, vehículos, ventas, la
 contraseña y los documentos escaneados quedan igual. Si el programa está
 abierto, lo cierra solo y lo vuelve a abrir al terminar.
 
-> 💡 La primera vez que abrís FAControl después de actualizar puede **tardar
+> 💡 La primera vez que abres FAControl después de actualizar puede **tardar
 > unos segundos más**: está acomodando la base de datos sola. Es normal y pasa
 > una sola vez.
 
 ---
 
-## 3. La primera vez que abrís el programa
+## 3. La primera vez que abres el programa
 
 ### 3.1. Se crea la base de datos
 
@@ -145,7 +145,7 @@ código.
 
 ## 4. El launcher: elegir en qué vas a trabajar
 
-Cada vez que abrís FAControl aparece primero el **launcher**: la pantalla que
+Cada vez que abres FAControl aparece primero el **launcher**: la pantalla que
 te deja elegir en cuál de las tres oficinas vas a trabajar.
 
 ```
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Hacé clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 > 💡 **Para cambiar de oficina** más tarde: cerrá sesión (arriba a la
-> izquierda, en tu nombre) y volvés al launcher.
+> izquierda, en tu nombre) y vuelves al launcher.
 
 ---
 
@@ -172,13 +172,13 @@ Después de elegir la oficina, el programa pide tu usuario y tu contraseña.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Si te equivocás 5 veces seguidas**, el programa bloquea el ingreso durante
+**Si te equivocas 5 veces seguidas**, el programa bloquea el ingreso durante
 **5 minutos**. Es a propósito: evita que alguien pruebe contraseñas hasta
 acertar. Esperá y volvé a intentar.
 
 ### El aviso de pagos vencidos
 
-Apenas entrás, si algún cliente **se pasó de su fecha de pago**, aparece un
+Apenas entras, si algún cliente **se pasó de su fecha de pago**, aparece un
 aviso con el nombre, cuánto debe y desde cuándo. Cerralo con **OK**; si sigue
 habiendo atrasos, vuelve a salir la próxima vez que entres.
 
@@ -202,7 +202,7 @@ Todas las oficinas se ven igual por dentro. Siempre hay tres partes:
 ```
 
 **(A) La barra lateral (izquierda).** El menú. Cada botón lleva a una
-pantalla distinta. **Los botones que no ves es porque no tenés permiso** para
+pantalla distinta. **Los botones que no ves es porque no tienes permiso** para
 esa pantalla — no es un error.
 
 **(B) Tu usuario (arriba a la izquierda).** Tu nombre y tu rol. Desde ahí
@@ -232,7 +232,7 @@ La oficina de prestar dinero.
 
 Lo primero que ves. Es el resumen del negocio **de un vistazo**:
 
-- **Capital colocado** — cuánta plata tenés prestada en la calle
+- **Capital colocado** — cuánta plata tienes prestada en la calle
 - **Cobros del mes** — cuánto entró este mes
 - **Clientes activos** — cuántas personas te deben
 - **Morosidad** — cuánto está vencido y sin pagar
@@ -249,11 +249,11 @@ cobrarle hoy**.
 
 ### 7.2. Clientes
 
-La lista de las personas a las que les prestás.
+La lista de las personas a las que les prestas.
 
 **Para agregar uno nuevo:** botón **Nuevo cliente**, arriba a la derecha. Lo
 obligatorio es la **cédula**, el **nombre** y el **apellido**. El teléfono no
-es obligatorio, pero conviene ponerlo: es con lo que después los llamás.
+es obligatorio, pero conviene ponerlo: es con lo que después los llamas.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -324,14 +324,14 @@ cuotas y los pagos que ya están cargados.
 Acá se arma un préstamo. Se llena en orden:
 
 1. **Elegí el cliente** (si no está, hay que crearlo primero)
-2. **Monto** — cuánta plata le prestás
+2. **Monto** — cuánta plata le prestas
 3. **Tasa de interés** — el porcentaje por período
 4. **Cantidad de cuotas** — en cuántas veces lo va a pagar
 5. **Modalidad** — diaria, semanal, quincenal o mensual
 6. **Método de cálculo** — ver el cuadro de abajo
 7. **Fecha de la primera cuota**
 
-A medida que escribís, **abajo aparece la tabla de cuotas** con lo que va a
+A medida que escribes, **abajo aparece la tabla de cuotas** con lo que va a
 pagar en cada una. Revisala con el cliente **antes** de guardar.
 
 #### Los cuatro métodos de cálculo
@@ -341,7 +341,7 @@ Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 | Método | Cómo paga el cliente | Cuándo usarlo |
 |---|---|---|
 | **Interés fijo (dominicano)** | Cuota siempre igual. El interés se saca sobre el monto prestado | Es el de siempre y el que viene puesto |
-| **Sistema francés** | Cuota siempre igual, pero el interés se saca sobre lo que falta | Cuando querés que la cuota no cambie y el interés baje solo |
+| **Sistema francés** | Cuota siempre igual, pero el interés se saca sobre lo que falta | Cuando quieres que la cuota no cambie y el interés baje solo |
 | **Abierto (solo interés)** | Paga **solo el interés** todos los meses; el capital queda abierto | Montos grandes "a sola firma", que se renuevan |
 | **Interés fijo primero, capital después** | Los primeros meses solo interés; después empieza a bajar el capital | El trato de los clientes viejos (ver abajo) |
 
@@ -368,11 +368,11 @@ Ejemplo real — RD$150,000 al 5% mensual, 18 cuotas, capital desde la 7:
 | … | … | … | … | … |
 | 18 | 625 | 12,500 | **13,125** | 0 |
 
-Cuando elegís este método aparece un recuadro con dos opciones:
+Cuando eliges este método aparece un recuadro con dos opciones:
 
 - **Que lo decida el sistema** — usa un tercio del plazo como meses de solo
   interés (con 18 cuotas, arranca el capital en la 7)
-- **Elegir la cuota** — escribís vos el número exacto, que es lo normal cuando
+- **Elegir la cuota** — lo escribes tú el número exacto, que es lo normal cuando
   ya lo hablaste con el cliente
 
 **Ojo con qué número va ahí:** es la cuota en la que **empieza a cobrarse el
@@ -382,7 +382,7 @@ puro interés, el número es **7**.
 Debajo, el programa te dice en palabras lo que va a pasar: *"Cuotas 1 a 6: solo
 interés. Desde la 7 se agrega el abono a capital (12 cuotas para saldar)."*
 Leelo antes de guardar: es la forma más rápida de confirmar que entendió lo
-mismo que vos.
+mismo que tú.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -482,7 +482,7 @@ computadora.
 
 Cada fila tiene dos botones:
 
-- **Archivos** — entra a los documentos de ese contrato. Ahí subís fotos de
+- **Archivos** — entra a los documentos de ese contrato. Ahí subes fotos de
   la cédula, el contrato firmado, lo que haga falta.
 - **Pagaré** — vuelve a abrir el pagaré para verlo o imprimirlo otra vez.
 
@@ -501,13 +501,89 @@ Cada fila tiene dos botones:
 
 ---
 
+### 7.7. Eliminar un préstamo
+
+A veces hay que borrar un préstamo entero: se cargó de prueba, se registró dos
+veces, o simplemente nunca existió. Para eso está el botón **Eliminar
+préstamo**, abajo del todo en *Préstamos > (abrir el préstamo) > Editar*.
+
+Solo lo ve quien tenga el permiso **Préstamos (eliminar)**, que se otorga en
+*Usuarios > Permisos*. Pide un **motivo** obligatorio.
+
+Qué pasa cuando eliminas:
+
+- El préstamo **desaparece** del Panel, de los reportes, de la lista de
+  préstamos y de la cartera del cliente. Los números bajan como si nunca se
+  hubiera prestado.
+- **El Historial lo sigue mostrando.** Ahí queda escrito quién lo eliminó,
+  cuándo y por qué. Eso no se borra nunca.
+- Queda **15 días en Reciclaje**, por si hay que devolverlo.
+
+#### El comprobante fiscal (NCF)
+
+Si el préstamo tiene comprobante, aparece una casilla: **"Liberar el
+comprobante fiscal para poder usarlo otra vez"**.
+
+Marcarla devuelve ese número a la fila, y la próxima factura lo va a usar en
+vez de seguir de largo. Sirve para el caso típico: un empleado gastó un NCF en
+un préstamo de prueba y ese número no se puede perder.
+
+**Cuándo NO marcarla.** Si ese comprobante ya se le entregó a un cliente en un
+recibo, o ya se reportó a la DGII, no lo liberes: quedarían dos documentos con
+el mismo número, y eso sí se sanciona. Por eso la casilla **viene marcada sola
+únicamente cuando el préstamo no tiene ningún cobro** — que es el único caso en
+que se puede afirmar que ese papel nunca salió de la oficina. Si hubo cobros,
+la casilla arranca apagada y el programa te explica por qué.
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│  📷 IMAGEN 47 — Recuadro de eliminar préstamo con la casilla   │
+│     del comprobante fiscal y el aviso                          │
+└────────────────────────────────────────────────────────────────┘
+```
+
+### 7.8. Reciclaje
+
+La papelera. Está en el menú de la izquierda y guarda lo que se eliminó, en
+tres gavetas: **Préstamos**, **Clientes** y **Contratos**.
+
+Cada fila dice qué era, quién lo borró, por qué, y **cuántos días le quedan**.
+Pasados los **15 días se borra solo y para siempre**.
+
+Tres botones:
+
+- **Ver detalle** — muestra todo lo que se sabe del registro eliminado.
+- **Restaurar** — lo devuelve al sistema. Vuelve a aparecer en los listados,
+  en el Panel y en los reportes.
+- **Eliminar** — lo borra ya, sin esperar los 15 días. **Esto no se deshace**
+  y no queda respaldo; lo único que sobrevive es la línea del Historial.
+
+Ver la papelera pide el permiso **Reciclaje**. Restaurar y borrar piden además
+**Préstamos (eliminar)**: mirar qué se borró y deshacerlo no son el mismo
+poder.
+
+> ⚠️ **Al restaurar un préstamo puede que no recupere su comprobante.** Si
+> mientras estaba en la papelera se facturó y a esa factura le tocó ese número,
+> el comprobante ya se emitió en otro documento y no se puede devolver. El
+> préstamo se restaura **sin NCF** y el programa te lo avisa; hay que asignarle
+> uno nuevo.
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│  📷 IMAGEN 48 — Reciclaje con las tres gavetas y la columna     │
+│     de días restantes                                          │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
 ## 8. DealControl — vehículos, ventas y alquileres
 
 La oficina del dealer.
 
 ### 8.1. Panel
 
-El resumen: cuántos vehículos tenés, cuántos vendidos, cuántos alquilados y
+El resumen: cuántos vehículos tienes, cuántos vendidos, cuántos alquilados y
 cuánta plata te deben.
 
 ```
@@ -528,7 +604,7 @@ El inventario. Cada vehículo tiene un **estado**:
 | **Alquilado** | Está afuera, alquilado a un cliente |
 | **Baja** | Ya no es parte del inventario |
 
-**El estado lo maneja el programa solo.** Cuando vendés pasa a Vendido;
+**El estado lo maneja el programa solo.** Cuando vendes pasa a Vendido;
 cuando el alquiler se cierra vuelve a Disponible. No hay que tocarlo a mano.
 
 ```
@@ -559,7 +635,7 @@ Acá se anota todo lo que gastaste en traer y preparar un vehículo: aduana,
 flete, pintura, mecánica.
 
 **Para qué sirve:** el programa suma esos gastos al costo del vehículo, así
-sabés **cuánto ganaste de verdad** cuando lo vendas. Sin esto, la ganancia
+sabes **cuánto ganaste de verdad** cuando lo vendas. Sin esto, la ganancia
 que ves es mentira.
 
 ```
@@ -585,7 +661,7 @@ el cliente, el precio y el método de pago. El vehículo pasa solo a
 
 El cliente paga en **plazos**. Es la venta más común y la más delicada.
 
-Al crearla ponés:
+Al crearla pones:
 
 - **Precio** del vehículo
 - **Inicial** — cuánto deja hoy
@@ -600,8 +676,8 @@ El programa arma el plan de pagos y lo muestra antes de guardar.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Después, cada vez que el cliente paga, entrás al **detalle de la venta** y
-registrás el cobro. Ahí ves cuánto lleva pagado y cuánto falta.
+Después, cada vez que el cliente paga, entras al **detalle de la venta** y
+registras el cobro. Ahí ves cuánto lleva pagado y cuánto falta.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -623,14 +699,14 @@ registrás el cobro. Ahí ves cuánto lleva pagado y cuánto falta.
 
 Alquilar un vehículo por días.
 
-Al crear el alquiler ponés el vehículo, el cliente, **desde cuándo hasta
+Al crear el alquiler pones el vehículo, el cliente, **desde cuándo hasta
 cuándo** y la **tarifa**. El programa calcula el total.
 
-**La tarifa se puede poner por día o por mes.** Hay dos casillas y escribís la
+**La tarifa se puede poner por día o por mes.** Hay dos casillas y escribes la
 que tengas a mano: al llenar una, **la otra se completa sola**. Un mes cuenta
 como 30 días.
 
-| Si escribís… | El programa pone… |
+| Si escribes… | El programa pone… |
 |---|---|
 | Tarifa por día: `1,500` | Tarifa por mes: `45,000` |
 | Tarifa por mes: `30,000` | Tarifa por día: `1,000` |
@@ -661,7 +737,7 @@ En el **detalle del alquiler** está todo lo demás:
 **🔵 Renovar** — el cliente sigue con el auto más días. Ponés la fecha nueva y
 la tarifa (la misma o una nueva). El vehículo **no** vuelve al inventario.
 
-> 💡 Si le cambiás la tarifa, **los días que ya usó siguen al precio viejo**.
+> 💡 Si le cambias la tarifa, **los días que ya usó siguen al precio viejo**.
 > El precio nuevo rige de ahí en adelante. Es lo justo, y el programa lo hace
 > solo.
 
@@ -694,7 +770,7 @@ En los dos casos el vehículo **vuelve a Disponible** solo.
 
 **Si se pasó la fecha** y el auto no volvió, el detalle muestra un cartel
 naranja con los días de atraso y la plata que corresponde de más. Ahí
-decidís: lo cerrás o lo renovás.
+decides: lo cierras o lo renuevas.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -778,7 +854,7 @@ conteo). Queda anotado en el historial: así después se sabe qué pasó.
 ### 9.4. Caducidad
 
 La lista de lo que **está por vencerse o ya se venció**. Miralo una vez por
-semana: es plata que se pierde si no la sacás a tiempo.
+semana: es plata que se pierde si no la sacas a tiempo.
 
 El programa también puede **mandarte un correo** avisando. Se configura en
 Configuración → Correo.
@@ -808,7 +884,7 @@ Desde acá se **reimprime** o se **anula**.
 **Al final del día.** Muestra cuánto se vendió, cuántas facturas se hicieron
 y cuánto debería haber en la caja.
 
-Contás la plata física y la comparás con lo que dice el programa. Si sobra o
+Contás la plata física y la comparas con lo que dice el programa. Si sobra o
 falta, ahí se ve.
 
 ```
@@ -860,7 +936,7 @@ quien puede todo.
 | **Correo** | Para los avisos automáticos — ver abajo |
 | **ITBIS y comisión** *(solo POS-500)* | El impuesto y la comisión del vendedor |
 
-**Sobre el comprobante fiscal (NCF):** cuando marcás la casilla **"Usar
+**Sobre el comprobante fiscal (NCF):** cuando marcas la casilla **"Usar
 secuencia local de comprobantes"**, los campos se **borran solos**. Es a
 propósito: lo que estaba escrito era solo un ejemplo y no hay que usarlo.
 Escribí ahí la secuencia que **la DGII le autorizó a tu negocio**.
@@ -880,7 +956,7 @@ eso: falta prender la verificación en 2 pasos. El paso a paso completo está en
 
 **Sobre exportar a Excel:** el archivo sale con el nombre de la oficina al
 final (`FAControl_Export_2026-08-01 DealControl.xlsx`), así no se pisan entre
-ellos si exportás las tres el mismo día.
+ellos si exportas las tres el mismo día.
 
 ---
 
@@ -937,7 +1013,7 @@ programa vuelve a como estaba ese día.
 |---|---|
 | **"No se pudo conectar con MySQL"** | El motor de la base de datos está apagado. Reiniciá la computadora. Si sigue igual: tecla Windows → escribí `services.msc` → buscá **MySQL80** → clic derecho → **Iniciar** |
 | **"MySQL rechazó el usuario o la contraseña"** | La contraseña de MySQL no coincide con la configurada. Llamá al desarrollador |
-| **Un botón del menú no aparece** | No tenés permiso para esa pantalla. Pediselo al administrador |
+| **Un botón del menú no aparece** | No tienes permiso para esa pantalla. Pediselo al administrador |
 | **La impresora no imprime** | Revisá que esté encendida, con papel y elegida en Configuración |
 | **El lector de código no funciona** | Probá en el Bloc de notas: si ahí tampoco escribe, es el lector, no el programa |
 | **Me olvidé la contraseña** | El administrador la puede cambiar desde Usuarios. Si el que la olvidó es el administrador, llamá al desarrollador |
@@ -951,7 +1027,7 @@ programa vuelve a como estaba ese día.
 
 **Soporte:** Yuber Santana — **849-438-0242**
 
-Si tenés **AnyDesk** instalado (viene con el instalador), abrilo y pasá el
+Si tienes **AnyDesk** instalado (viene con el instalador), abrilo y pasá el
 número que muestra: con eso se puede entrar a la computadora a distancia y
 resolverlo sin moverse de donde estás.
 
