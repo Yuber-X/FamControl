@@ -20,6 +20,15 @@ Pedidos del txt de `Freelancer - Claude Active\FamControl` y del chat.
 - [x] Voseo restante en `AlquilerService` (3 mensajes)
 - [x] 8 pruebas del contador de 15 dias
 
+### Para preguntarle a Yuber
+- [ ] **Un prestamo de AutoControl eliminado deja el vehiculo en 'vendido'.**
+      El financiamiento de un vehiculo es un `prestamo` con `vehiculo_id`, y al
+      venderlo el vehiculo pasa a 'vendido'. Si ese prestamo se elimina, la
+      consulta del prestamo activo ya lo filtra (queda "sin prestamo") pero el
+      vehiculo SIGUE marcado como vendido. No lo devolvi a disponible por mi
+      cuenta: el carro pudo haberse entregado igual, y eso lo sabe el negocio,
+      no el sistema. El pedido del cliente hablaba de prestamos personales.
+
 ### Pendiente de probar a mano
 - [ ] Crear un prestamo de prueba con NCF, eliminarlo LIBERANDO el comprobante,
       y confirmar que la proxima venta toma ESE numero y no el siguiente
