@@ -809,6 +809,26 @@
     <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>
 
+  <!-- Variante alineada a la derecha: columnas de dinero y de conteos (046).
+       El cliente lo pidio asi: "los titulos centrados excepto los que tienen
+       digitos". Un monto centrado impide comparar cifras de un vistazo, que es
+       para lo que sirve una columna de dinero. -->
+  <Style x:Key="Tabla.Encabezado.Derecha" TargetType="DataGridColumnHeader"
+         BasedOn="{StaticResource Tabla.Encabezado}">
+    <Setter Property="HorizontalContentAlignment" Value="Right" />
+  </Style>
+
+  <!-- Alineacion del CONTENIDO de la celda. La celda por defecto no alinea el
+       texto, asi que sin estos dos estilos los datos quedan a la izquierda
+       aunque el titulo este centrado. -->
+  <Style x:Key="Tabla.Texto.Centrado" TargetType="TextBlock">
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="Tabla.Texto.Derecha" TargetType="TextBlock">
+    <Setter Property="TextAlignment" Value="Right" />
+  </Style>
+
   <Style x:Key="Tabla.Celda" TargetType="DataGridCell">
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />

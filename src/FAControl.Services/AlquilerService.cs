@@ -131,7 +131,7 @@ public class AlquilerService
         ExigirEscritura();
         if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.AlquileresEditar))
             throw new UnauthorizedAccessException(
-                "No tenes permiso para cerrar alquileres. Pediselo al administrador.");
+                "No tienes permiso para cerrar alquileres. Pídeselo al administrador.");
         if (string.IsNullOrWhiteSpace(datos.Motivo))
             throw new ArgumentException(
                 "Indica por que se cierra el alquiler: queda en el historial.", nameof(datos));
@@ -214,7 +214,7 @@ public class AlquilerService
     {
         ExigirEscritura();
         if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.AlquileresEditar))
-            throw new UnauthorizedAccessException("No tenes permiso para corregir alquileres.");
+            throw new UnauthorizedAccessException("No tienes permiso para corregir alquileres.");
         if (string.IsNullOrWhiteSpace(cambios.Motivo))
             throw new ArgumentException(
                 "Indica por que se corrige el alquiler: queda en el historial.", nameof(cambios));
@@ -310,7 +310,7 @@ public class AlquilerService
         ExigirEscritura();
         if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.AlquileresEditar))
             throw new UnauthorizedAccessException(
-                "No tenes permiso para renovar alquileres. Pediselo al administrador.");
+                "No tienes permiso para renovar alquileres. Pídeselo al administrador.");
         if (datos.TarifaDia <= 0m)
             throw new ArgumentException("La tarifa por dia tiene que ser mayor que cero.", nameof(datos));
 

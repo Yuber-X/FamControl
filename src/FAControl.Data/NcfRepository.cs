@@ -213,6 +213,20 @@ public class NcfRepository
             throw new InvalidOperationException(
                 $"La secuencia de comprobantes {secuencia.Prefijo} venció el {secuencia.Vencimiento:dd/MM/yyyy}. " +
                 "Solicita una nueva a la DGII y actualiza la configuración.");
+
+        // La bolsa de liberados va ANTES de avanzar la secuencia (046): un
+        // comprobante que se devolvio al eliminar un prestamo deja un hueco en
+        // el rango autorizado, y la DGII espera el rango completo. Rellenarlo
+        // es lo correcto; seguir de largo lo dejaria abierto para siempre.
+        //
+        // Va despues del control de vencimiento y ANTES del de agotado a
+        // proposito: de un rango VENCIDO no se puede emitir nada, ni siquiera
+        // un numero devuelto; pero un rango AGOTADO con un numero devuelto
+        // adentro todavia puede emitir ese numero — es suyo y nunca se uso.
+        var reusado = await TomarLiberadoAsync(modo, secuencia.Prefijo, conexion, transaccion, ct);
+        if (reusado is not null)
+            return reusado;
+
         if (secuencia.EstaAgotada)
             throw new InvalidOperationException(
                 $"La secuencia de comprobantes {secuencia.Prefijo} se agotó (fin del rango autorizado). " +
@@ -233,6 +247,143 @@ public class NcfRepository
         }
 
         return ncf;
+    }
+
+    /// <summary>
+    /// Toma el comprobante liberado más bajo que quede disponible para ese modo
+    /// y prefijo, y lo marca como usado. Devuelve null si la bolsa está vacía.
+    ///
+    /// Se llama DENTRO de la transacción de la venta y con FOR UPDATE: dos
+    /// cajas cobrando a la vez no pueden llevarse el mismo número devuelto.
+    ///
+    /// La fila no se borra al usarla. Queda como rastro de que ese número se
+    /// emitió dos veces y de cuándo, que es justo lo que habría que mostrarle
+    /// a la DGII si alguna vez pregunta.
+    /// </summary>
+    private static async Task<string?> TomarLiberadoAsync(ModoApp modo, string prefijo,
+        MySqlConnection conexion, MySqlTransaction transaccion, CancellationToken ct)
+    {
+        long id;
+        string ncf;
+        using (var select = conexion.CreateCommand())
+        {
+            select.Transaction = transaccion;
+            select.CommandText = $"""
+                SELECT id, ncf
+                FROM {DbNames.NcfLiberado}
+                WHERE modo = @modo AND prefijo = @prefijo AND usado_at IS NULL
+                ORDER BY numero
+                LIMIT 1
+                FOR UPDATE;
+                """;
+            select.Parameters.AddWithValue("@modo", modo.ClaveDb());
+            select.Parameters.AddWithValue("@prefijo", prefijo);
+            using var reader = await select.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct))
+                return null;
+            id = reader.GetInt64("id");
+            ncf = reader.GetString("ncf");
+        }
+
+        using (var update = conexion.CreateCommand())
+        {
+            update.Transaction = transaccion;
+            update.CommandText = $"""
+                UPDATE {DbNames.NcfLiberado}
+                SET usado_at = UTC_TIMESTAMP()
+                WHERE id = @id;
+                """;
+            update.Parameters.AddWithValue("@id", id);
+            await update.ExecuteNonQueryAsync(ct);
+        }
+
+        return ncf;
+    }
+
+    /// <summary>
+    /// Devuelve a la bolsa los comprobantes de un préstamo que se está
+    /// eliminando: el del contrato y el de cada cobro (041). Deja el `ncf` de
+    /// esas filas en NULL y devuelve la lista de lo liberado, en orden.
+    ///
+    /// LO DEL NULL NO ES OPCIONAL. `uq_prestamo_ncf` y `uq_pago_ncf` prohíben
+    /// dos filas con el mismo comprobante; si el número se quedara escrito en
+    /// el préstamo eliminado, la próxima venta que intentara reusarlo chocaría
+    /// contra la clave única. El número no se pierde: queda en `ncf_liberado`
+    /// y en la descripción de auditoría que escribe el servicio.
+    ///
+    /// Un NCF que no se puede descomponer (uno digitado a mano con una forma
+    /// rara) se salta en silencio: no se sabe a qué rango devolverlo, y
+    /// inventarlo sería peor que dejarlo quieto.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> LiberarDePrestamoAsync(long prestamoId, ModoApp modo,
+        long usuarioId, MySqlConnection conexion, MySqlTransaction transaccion,
+        CancellationToken ct = default)
+    {
+        var encontrados = new List<(string Origen, long Id, string Ncf)>();
+        using (var select = conexion.CreateCommand())
+        {
+            select.Transaction = transaccion;
+            select.CommandText = $"""
+                SELECT 'prestamo' AS origen, id AS fila_id, ncf
+                FROM {DbNames.Prestamo}
+                WHERE id = @prestamoId AND ncf IS NOT NULL
+                UNION ALL
+                SELECT 'pago' AS origen, p.id AS fila_id, p.ncf
+                FROM {DbNames.Pago} p
+                JOIN {DbNames.Cuota} c ON c.id = p.cuota_id
+                WHERE c.prestamo_id = @prestamoId AND p.ncf IS NOT NULL
+                ORDER BY origen, fila_id;
+                """;
+            select.Parameters.AddWithValue("@prestamoId", prestamoId);
+            using var reader = await select.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                encontrados.Add((reader.GetString("origen"), reader.GetInt64("fila_id"), reader.GetString("ncf")));
+        }
+
+        var liberados = new List<string>();
+        foreach (var (origen, filaId, ncf) in encontrados)
+        {
+            var partes = NcfSecuencia.Descomponer(ncf);
+            // Sin forma reconocible no se sabe a que rango devolverlo. Se deja
+            // quieto: el servicio informa lo que SI se libero, y lo que no
+            // aparece en esa lista es lo que no se pudo.
+            if (partes is null)
+                continue;
+
+            using (var insertar = conexion.CreateCommand())
+            {
+                insertar.Transaction = transaccion;
+                // INSERT IGNORE por el UNIQUE de ncf: si ese número ya estuvo
+                // en la bolsa alguna vez, se respeta la fila vieja.
+                insertar.CommandText = $"""
+                    INSERT IGNORE INTO {DbNames.NcfLiberado}
+                        (modo, prefijo, numero, largo, ncf, origen_entidad, origen_id, liberado_por)
+                    VALUES (@modo, @prefijo, @numero, @largo, @ncf, @origen, @origenId, @usuarioId);
+                    """;
+                insertar.Parameters.AddWithValue("@modo", modo.ClaveDb());
+                insertar.Parameters.AddWithValue("@prefijo", partes.Value.Prefijo);
+                insertar.Parameters.AddWithValue("@numero", partes.Value.Numero);
+                insertar.Parameters.AddWithValue("@largo", partes.Value.Largo);
+                insertar.Parameters.AddWithValue("@ncf", ncf);
+                insertar.Parameters.AddWithValue("@origen", origen);
+                insertar.Parameters.AddWithValue("@origenId", filaId);
+                insertar.Parameters.AddWithValue("@usuarioId", usuarioId);
+                await insertar.ExecuteNonQueryAsync(ct);
+            }
+
+            using (var limpiar = conexion.CreateCommand())
+            {
+                limpiar.Transaction = transaccion;
+                var tabla = origen == "prestamo" ? DbNames.Prestamo : DbNames.Pago;
+                limpiar.CommandText = $"UPDATE {tabla} SET ncf = NULL WHERE id = @id;";
+                limpiar.Parameters.AddWithValue("@id", filaId);
+                await limpiar.ExecuteNonQueryAsync(ct);
+            }
+
+            liberados.Add(ncf);
+        }
+
+        return liberados;
     }
 
     private static NcfSecuencia Mapear(MySqlDataReader reader) => new()

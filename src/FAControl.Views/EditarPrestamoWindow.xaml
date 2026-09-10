@@ -378,7 +378,7 @@
         </StackPanel>
       </Expander>
 
-      <TextBlock Text="¿Por qué se corrige? (queda en el historial)"
+      <TextBlock Text="¿Por qué se corrige o se elimina? (queda en el historial)"
                  Style="{DynamicResource Input.Label}" Margin="0,12,0,0" />
       <TextBox x:Name="CajaMotivo" Height="34" Style="{DynamicResource Input.Texto}" />
 
@@ -397,6 +397,28 @@
         <Button Grid.Column="2" Content="Volver" Style="{DynamicResource Boton.Secundario}"
                 IsCancel="True" Click="Volver_Click" />
       </Grid>
+
+      <!-- Eliminar (046). Va APARTE y abajo del todo, en su propio recuadro:
+           pegado a "Guardar correccion" seria cuestion de tiempo que alguien
+           borrara una cartera queriendo corregirla. Solo aparece con el
+           permiso prestamos_eliminar. -->
+      <Border x:Name="ZonaEliminar" Margin="0,24,0,0" Padding="16,14"
+              Background="{DynamicResource Brush.FondoApp}" CornerRadius="8"
+              Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Eliminar este préstamo"
+                     Style="{DynamicResource Input.Label}" Margin="0" />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                     Text="Desaparece del Panel, de los reportes y de los listados, como si nunca se hubiera prestado. Queda 15 días en Reciclaje por si hay que devolverlo, y el Historial lo sigue mostrando siempre." />
+          <CheckBox x:Name="CasillaLiberarNcf" Margin="0,12,0,0"
+                    Style="{DynamicResource Casilla.Moderna}"
+                    Content="Liberar el comprobante fiscal para poder usarlo otra vez" />
+          <TextBlock x:Name="TextoNcfAviso" Style="{DynamicResource Texto.Caption}"
+                     TextWrapping="Wrap" Margin="0,6,0,0" />
+          <Button Content="Eliminar préstamo" Style="{DynamicResource Boton.Destructivo}"
+                  Margin="0,14,0,0" Click="Eliminar_Click" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </Border>
   </ScrollViewer>

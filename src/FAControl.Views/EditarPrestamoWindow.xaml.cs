@@ -30,6 +30,17 @@ public partial class EditarPrestamoWindow : Window
     /// <summary>La corrección confirmada. Solo válida si el diálogo devolvió true.</summary>
     public EdicionPrestamo? Resultado { get; private set; }
 
+    /// <summary>
+    /// La eliminación pedida (046). Solo válida si el diálogo devolvió true.
+    /// Nunca viene llena junto con <see cref="Resultado"/>: el usuario aprieta
+    /// un botón o el otro.
+    ///
+    /// La ventana NO confirma ni borra: solo transporta el pedido. La
+    /// confirmación y el borrado son del ViewModel, que es quien tiene el
+    /// diálogo y el servicio.
+    /// </summary>
+    public EliminacionPrestamo? Eliminacion { get; private set; }
+
     public EditarPrestamoWindow(PrestamoParaEditar datos)
     {
         InitializeComponent();
@@ -76,8 +87,44 @@ public partial class EditarPrestamoWindow : Window
 
         CargarActa();
 
+        PrepararZonaEliminar();
+
         ActualizarPreview();
         CajaMotivo.Focus();
+    }
+
+    /// <summary>
+    /// Muestra (o no) el recuadro de eliminar y decide cómo arranca la casilla
+    /// del NCF.
+    ///
+    /// LA CASILLA NO SE MARCA SOLA SI HUBO COBROS. Un recibo emitido ya salió
+    /// con ese comprobante impreso, aunque después se anulara; reusar ese
+    /// número deja dos papeles con el mismo NCF. Con cobros, marcarla es una
+    /// decisión consciente del Admin, no el estado por defecto.
+    /// </summary>
+    private void PrepararZonaEliminar()
+    {
+        if (!_datos.PuedeEliminar)
+            return;
+
+        ZonaEliminar.Visibility = Visibility.Visible;
+
+        var ncf = _datos.Actual.Ncf;
+        if (string.IsNullOrWhiteSpace(ncf))
+        {
+            // Sin comprobante no hay nada que liberar: la casilla solo confunde.
+            CasillaLiberarNcf.Visibility = Visibility.Collapsed;
+            TextoNcfAviso.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        CasillaLiberarNcf.IsChecked = !_datos.TieneCobros;
+        TextoNcfAviso.Text = _datos.TieneCobros
+            ? $"Este préstamo usa el comprobante {ncf} y TIENE cobros registrados. " +
+              "Si alguno de esos recibos se le entregó al cliente o ya se reportó a la DGII, " +
+              "no lo liberes: quedarían dos documentos con el mismo número."
+            : $"Este préstamo usa el comprobante {ncf} y no tiene ningún cobro, " +
+              "así que ese número nunca salió de la oficina y se puede volver a emitir.";
     }
 
     private void Campo_TextChanged(object sender, TextChangedEventArgs e) => ActualizarPreview();
@@ -349,6 +396,26 @@ public partial class EditarPrestamoWindow : Window
 
     private static decimal? Decimal(string texto) =>
         decimal.TryParse(texto, NumberStyles.Number, Textos.CulturaRd, out var v) && v >= 0m ? v : null;
+
+    /// <summary>
+    /// Recoge el pedido de eliminación y cierra. El motivo es obligatorio: es
+    /// lo único que explicará mañana por qué desapareció esta cartera.
+    /// </summary>
+    private void Eliminar_Click(object sender, RoutedEventArgs e)
+    {
+        var motivo = CajaMotivo.Text.Trim();
+        if (motivo.Length == 0)
+        {
+            TextoError.Text = "Escribe por qué se elimina el préstamo. Queda en el historial.";
+            CajaMotivo.Focus();
+            return;
+        }
+
+        Eliminacion = new EliminacionPrestamo(
+            _datos.PrestamoId, motivo, CasillaLiberarNcf.IsChecked == true);
+        DialogResult = true;
+        Close();
+    }
 
     private void Volver_Click(object sender, RoutedEventArgs e) => Close();
 

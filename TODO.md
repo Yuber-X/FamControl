@@ -2,6 +2,41 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Ronda del 2026-09-10 — eliminar prestamo y Reciclaje (2.2.0)
+
+Pedidos del txt de `Freelancer - Claude Active\FamControl` y del chat.
+
+- [x] Migracion 046: borrado logico en `prestamo`, tabla `ncf_liberado`,
+      permisos `prestamos_eliminar` y `reciclaje` (con backfill a los Admin)
+- [x] Prestamos > Editar: boton "Eliminar prestamo" con motivo obligatorio
+- [x] Casilla para liberar el NCF; marcada sola SOLO si no hay cobros
+- [x] La bolsa de liberados se sirve antes de avanzar `ncf_secuencia.proxima`
+- [x] Panel, Reportes, Clientes y Exportacion filtran `deleted_at IS NULL`
+      (28 puntos en 5 repositorios). Historial NO filtra, a proposito
+- [x] Menu principal > Reciclaje: 3 gavetas, Ver detalle / Restaurar / Eliminar
+- [x] 15 dias de gracia y purga automatica al abrir la estancia
+- [x] Restaurar recupera el NCF si sigue sin usarse; si no, avisa
+- [x] Anchos fijos y scroll horizontal en la rejilla (nunca `*`)
+- [x] Voseo restante en `AlquilerService` (3 mensajes)
+- [x] 8 pruebas del contador de 15 dias
+
+### Pendiente de probar a mano
+- [ ] Crear un prestamo de prueba con NCF, eliminarlo LIBERANDO el comprobante,
+      y confirmar que la proxima venta toma ESE numero y no el siguiente
+- [ ] Eliminar un prestamo CON cobros: la casilla del NCF tiene que venir
+      DESMARCADA y el aviso debe explicar por que
+- [ ] Panel y Reportes: los totales tienen que bajar como si el prestamo
+      nunca hubiera existido
+- [ ] Historial: el prestamo eliminado tiene que seguir apareciendo, con el
+      NCF liberado NOMBRADO en la descripcion
+- [ ] Reciclaje: las tres gavetas cargan y ninguna columna se corta
+- [ ] Restaurar un prestamo cuyo NCF ya se reuso: debe restaurar SIN
+      comprobante y avisarlo
+- [ ] Un usuario con `reciclaje` pero sin `prestamos_eliminar`: ve la pantalla,
+      no ve Restaurar ni Eliminar
+- [ ] Borrado permanente de un cliente que todavia tiene prestamos: se niega
+      con un mensaje entendible
+
 ## Bug de la actualizacion 2.1.0 -> 2.1.1 (2026-09-05)
 
 Reporte de Veronica: instalo la actualizacion y "esta todo igual que antes".

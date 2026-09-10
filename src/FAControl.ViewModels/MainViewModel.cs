@@ -16,6 +16,7 @@ public enum Pagina
     Contratos,
     Reportes,
     Historial,
+    Reciclaje,
     Usuarios,
     Configuracion,
     // DealerControl (Tier 5)
@@ -49,6 +50,7 @@ public partial class MainViewModel : ObservableObject
     private readonly PanelViewModel _panelVm;
     private readonly ReportesViewModel _reportesVm;
     private readonly HistorialViewModel _historialVm;
+    private readonly ReciclajeViewModel _reciclajeVm;
     private readonly UsuariosViewModel _usuariosVm;
     private readonly ContratosViewModel _contratosVm;
     private readonly ExpedienteContratoViewModel _expedienteContratoVm;
@@ -74,6 +76,7 @@ public partial class MainViewModel : ObservableObject
         PrestamoDetalleViewModel detalleVm, CobrosViewModel cobrosVm,
         ClientesViewModel clientesVm, ClienteFichaViewModel fichaVm, ClienteFormViewModel clienteFormVm,
         PanelViewModel panelVm, ReportesViewModel reportesVm, HistorialViewModel historialVm,
+        ReciclajeViewModel reciclajeVm,
         UsuariosViewModel usuariosVm, ContratosViewModel contratosVm,
         ExpedienteContratoViewModel expedienteContratoVm, ConfiguracionViewModel configuracionVm,
         VehiculosViewModel vehiculosVm, VehiculoFormViewModel vehiculoFormVm,
@@ -93,6 +96,7 @@ public partial class MainViewModel : ObservableObject
         _reportesDealVm = reportesDealVm;
         _reportesVm = reportesVm;
         _historialVm = historialVm;
+        _reciclajeVm = reciclajeVm;
         _usuariosVm = usuariosVm;
         _contratosVm = contratosVm;
         _expedienteContratoVm = expedienteContratoVm;
@@ -280,6 +284,13 @@ public partial class MainViewModel : ObservableObject
     public bool PuedeVerComprobantes => EsPos500 && SesionActual.TienePermiso(Permisos.Comprobantes);
     public bool PuedeVerCuadre => EsPos500 && SesionActual.TienePermiso(Permisos.Cuadre);
     public bool PuedeVerHistorial => SesionActual.TienePermiso(Permisos.Historial);
+
+    /// <summary>
+    /// Reciclaje solo donde hay prestamos: DealControl y el POS tienen sus
+    /// propias tablas y no comparten esta papelera.
+    /// </summary>
+    public bool PuedeVerReciclaje => (EsPrestControl || EsAutoControl)
+        && (SesionActual.EsAdmin || SesionActual.TienePermiso(Permisos.Reciclaje));
     public bool PuedeVerUsuarios => SesionActual.TienePermiso(Permisos.Usuarios);
     /// <summary>Configuración es EXCLUSIVA de Admin (regla del cliente).</summary>
     public bool PuedeVerConfiguracion => SesionActual.EsAdmin
@@ -334,6 +345,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PuedeVerComprobantes));
         OnPropertyChanged(nameof(PuedeVerCuadre));
         OnPropertyChanged(nameof(PuedeVerHistorial));
+        OnPropertyChanged(nameof(PuedeVerReciclaje));
         OnPropertyChanged(nameof(PuedeVerUsuarios));
         OnPropertyChanged(nameof(PuedeVerConfiguracion));
     }
@@ -429,6 +441,10 @@ public partial class MainViewModel : ObservableObject
                 case Pagina.Historial:
                     await _historialVm.CargarAsync();
                     PaginaActualVm = _historialVm;
+                    break;
+                case Pagina.Reciclaje:
+                    await _reciclajeVm.CargarAsync();
+                    PaginaActualVm = _reciclajeVm;
                     break;
                 case Pagina.Contratos when EsDealerControl:
                     // Expediente de contratos del dealer (2026-07-25)
@@ -702,6 +718,7 @@ public partial class MainViewModel : ObservableObject
         Pagina.Reportes => EsDealerControl ? "Reportes del dealer" : EsPos500 ? "Reportes de ventas" : "Reportes",
         Pagina.Ventas when EsDealerControl => "Ventas",
         Pagina.Historial => "Historial",
+        Pagina.Reciclaje => "Reciclaje",
         Pagina.Usuarios => "Usuarios",
         Pagina.Configuracion => "Configuración",
         Pagina.Vehiculos => "Inventario de vehículos",

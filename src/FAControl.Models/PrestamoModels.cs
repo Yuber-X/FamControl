@@ -160,6 +160,30 @@ public record VistaPreviaCuota(string Titular, string Detalle);
 /// delegado de vista previa porque la capa de Views NO referencia Services (lo
 /// impide el grafo de proyectos, a proposito): el calculo baja del ViewModel.
 /// </summary>
+/// <summary>
+/// Lo que la ventana de edicion pide cuando el usuario elige eliminar en vez
+/// de corregir (046). El motivo es obligatorio: sin el no hay forma de
+/// entender manana por que desaparecio una cartera.
+/// </summary>
+public record EliminacionPrestamo(
+    long PrestamoId,
+    string Motivo,
+    /// <summary>
+    /// Si el comprobante fiscal vuelve a la bolsa para poder emitirse otra vez.
+    /// Lo decide una persona: el sistema no sabe si ese NCF ya se le entrego a
+    /// alguien o si ya se reporto en el 607.
+    /// </summary>
+    bool LiberarNcf);
+
+/// <summary>
+/// Lo que devuelve la ventana de edicion: una correccion, una eliminacion, o
+/// nada si el usuario se arrepintio. Van juntas en un solo resultado porque
+/// salen del mismo dialogo y solo una puede venir llena.
+/// </summary>
+public record ResultadoEdicion(
+    EdicionPrestamo? Correccion = null,
+    EliminacionPrestamo? Eliminacion = null);
+
 public record PrestamoParaEditar(
     long PrestamoId,
     string Codigo,
@@ -171,4 +195,15 @@ public record PrestamoParaEditar(
     /// préstamo no tiene copia (es anterior a 045). La ventana la muestra para
     /// poder corregir un dato que se cargó mal el día de la firma.
     /// </summary>
-    DatosNotariales? Acta = null);
+    DatosNotariales? Acta = null,
+    /// <summary>
+    /// Si esta sesion puede eliminar prestamos (permiso prestamos_eliminar).
+    /// Sin esto el boton no se dibuja.
+    /// </summary>
+    bool PuedeEliminar = false,
+    /// <summary>
+    /// Si el prestamo tiene algun cobro registrado, anulados incluidos. Decide
+    /// si la casilla de liberar el NCF viene marcada: con un solo recibo
+    /// emitido, ese comprobante pudo haber salido de la oficina.
+    /// </summary>
+    bool TieneCobros = false);

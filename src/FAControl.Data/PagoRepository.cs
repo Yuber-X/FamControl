@@ -57,7 +57,7 @@ public class PagoRepository
                    CONCAT(c.nombre, ' ', c.apellido) AS cliente_nombre
             FROM {DbNames.Pago} g
             JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             WHERE g.deleted_at IS NULL
             ORDER BY g.id DESC

@@ -246,9 +246,16 @@ CREATE TABLE prestamo (
   notas               TEXT          NULL,
   created_at          DATETIME      NOT NULL DEFAULT (UTC_TIMESTAMP()),
   updated_at          DATETIME      NULL,
+  -- Borrado logico (046). Un prestamo eliminado desaparece de Panel, Reportes
+  -- y de toda consulta de negocio, pero Historial lo sigue mostrando: lo que
+  -- se borra es el registro comercial, no el rastro de quien lo hizo.
+  deleted_at          DATETIME      NULL,
+  deleted_by          BIGINT UNSIGNED NULL,
+  deleted_motivo      VARCHAR(250)  NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_prestamo_codigo (codigo),
   UNIQUE KEY uq_prestamo_ncf (ncf),
+  KEY ix_prestamo_deleted (deleted_at, id),
   KEY ix_prestamo_cliente (cliente_id),
   KEY ix_prestamo_vehiculo (vehiculo_id),
   KEY ix_prestamo_estado (estado),
@@ -444,6 +451,34 @@ CREATE TABLE ncf_secuencia (
   -- Dos estancias pueden usar el mismo prefijo B02 con rangos distintos: es lo
   -- normal cuando la DGII autoriza por separado.
   UNIQUE KEY uq_ncf_secuencia_modo_prefijo (modo, prefijo)
+) ENGINE=InnoDB;
+
+-- -------------------------------------------------------------
+-- ncf_liberado (046): comprobantes devueltos a la bolsa al eliminar un
+-- prestamo. Al reservar el siguiente NCF se toma primero el mas bajo
+-- disponible de aca, y solo despues se avanza ncf_secuencia.proxima: asi el
+-- hueco se rellena en vez de quedar abierto en el rango autorizado.
+--
+-- usado_at NULL = disponible. La fila NO se borra al reusarlo: queda el
+-- rastro de que ese numero se emitio dos veces y cuando.
+-- -------------------------------------------------------------
+CREATE TABLE ncf_liberado (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  modo           ENUM('prestcontrol','dealercontrol','autocontrol','pos500') NOT NULL,
+  prefijo        VARCHAR(5)      NOT NULL,
+  numero         BIGINT UNSIGNED NOT NULL,
+  largo          TINYINT UNSIGNED NOT NULL,
+  ncf            VARCHAR(19)     NOT NULL,
+  origen_entidad ENUM('prestamo','pago') NOT NULL,
+  origen_id      BIGINT UNSIGNED NULL,
+  liberado_at    DATETIME        NOT NULL DEFAULT (UTC_TIMESTAMP()),
+  liberado_por   BIGINT UNSIGNED NULL,
+  usado_at       DATETIME        NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_ncf_liberado_ncf (ncf),
+  KEY ix_ncf_liberado_disponible (modo, prefijo, usado_at, numero),
+  CONSTRAINT fk_ncf_liberado_usuario FOREIGN KEY (liberado_por)
+    REFERENCES usuario (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- -------------------------------------------------------------
@@ -732,6 +767,10 @@ INSERT INTO permiso (codigo, nombre, descripcion) VALUES
   -- Corregir contratos ya registrados (029). Solo mientras no haya cobros:
   -- con un recibo emitido, cambiar el contrato haria mentir a ese papel.
   ('prestamos_editar',    'Préstamos (editar)',        'Corregir un préstamo ya registrado (errores de digitación)'),
+  -- Eliminar y papelera (046). Dos permisos y no uno: mirar la papelera y
+  -- borrar un prestamo no son el mismo poder.
+  ('prestamos_eliminar',  'Préstamos (eliminar)',      'Eliminar un préstamo por completo y, si corresponde, liberar su NCF'),
+  ('reciclaje',           'Reciclaje',                 'Ver los préstamos, clientes y contratos eliminados'),
   ('cobros',              'Cobros',                    'Registrar pagos y emitir recibos'),
   -- Almacen de contratos (033): pagares + expediente de papeles del cliente.
   ('contratos',           'Contratos',                 'Almacén de contratos: pagarés y expediente de papeles del cliente'),

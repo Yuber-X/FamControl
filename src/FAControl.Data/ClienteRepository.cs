@@ -86,7 +86,7 @@ public class ClienteRepository
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
             SELECT COUNT(*) FROM {DbNames.Prestamo}
-            WHERE cliente_id = @clienteId AND estado = 'activo';
+            WHERE deleted_at IS NULL AND cliente_id = @clienteId AND estado = 'activo';
             """;
         cmd.Parameters.AddWithValue("@clienteId", clienteId);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
@@ -124,7 +124,7 @@ public class ClienteRepository
                    COALESCE(SUM(CASE WHEN p.estado = 'activo'
                                      THEN q.monto_total - q.monto_pagado END), 0) AS saldo_pendiente
             FROM {DbNames.Cliente} c
-            LEFT JOIN {DbNames.Prestamo} p ON p.cliente_id = c.id
+            LEFT JOIN {DbNames.Prestamo} p ON p.cliente_id = c.id AND p.deleted_at IS NULL
             LEFT JOIN {DbNames.Cuota} q ON q.prestamo_id = p.id
                  AND q.estado IN ('pendiente', 'vencida', 'en_mora')
             WHERE c.deleted_at IS NULL AND c.ambito = @ambito
@@ -165,7 +165,7 @@ public class ClienteRepository
                    SUM(q.monto_total - q.monto_pagado) AS monto_vencido,
                    MIN(q.fecha_vencimiento) AS primer_vencimiento
             FROM {DbNames.Cuota} q
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             WHERE p.estado = 'activo'
               AND q.estado IN ('pendiente', 'vencida', 'en_mora')
@@ -210,7 +210,7 @@ public class ClienteRepository
                    COUNT(*) AS cuotas_ventana,
                    MAX(q.fecha_vencimiento < @hoy) AS hay_vencidas
             FROM {DbNames.Cuota} q
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             WHERE p.estado = 'activo'
               AND q.estado IN ('pendiente', 'vencida', 'en_mora')
@@ -263,7 +263,7 @@ public class ClienteRepository
                                     AND q.fecha_vencimiento < @hoy), 0) AS cuotas_vencidas
                 FROM {DbNames.Prestamo} p
                 LEFT JOIN {DbNames.Cuota} q ON q.prestamo_id = p.id
-                WHERE p.cliente_id = @clienteId
+                WHERE p.deleted_at IS NULL AND p.cliente_id = @clienteId
                 GROUP BY p.id, p.monto_capital, p.estado
             ) AS DISTINCT_CAPITAL;
             """;
@@ -306,7 +306,7 @@ public class ClienteRepository
                        SUM(estado = 'cancelado')        AS cancelados,
                        MIN(fecha_inicio)                AS primer_prestamo
                 FROM {DbNames.Prestamo}
-                WHERE cliente_id = @clienteId;
+                WHERE deleted_at IS NULL AND cliente_id = @clienteId;
                 """;
             cmd.Parameters.AddWithValue("@clienteId", clienteId);
 
@@ -336,7 +336,7 @@ public class ClienteRepository
                                     q.fecha_vencimiento)        AS atraso,
                            DATE(MAX(g.fecha_pago) - INTERVAL 4 HOUR) AS saldada_el
                     FROM {DbNames.Cuota} q
-                    JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                    JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                     JOIN {DbNames.Pago} g     ON g.cuota_id = q.id AND g.deleted_at IS NULL
                     WHERE p.cliente_id = @clienteId
                       AND q.estado = 'pagada'

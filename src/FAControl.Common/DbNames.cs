@@ -32,6 +32,8 @@ public static class DbNames
     public const string VehiculoGasto = "vehiculo_gasto";
     // Comprobante fiscal (012)
     public const string NcfSecuencia = "ncf_secuencia";
+    /// <summary>Comprobantes devueltos a la bolsa al eliminar un prestamo (046).</summary>
+    public const string NcfLiberado = "ncf_liberado";
     // Ficha del vehículo (015)
     public const string VehiculoReparacion = "vehiculo_reparacion";
     // Financiamiento por plazos del dealer (016)

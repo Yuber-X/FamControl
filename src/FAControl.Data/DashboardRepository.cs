@@ -40,13 +40,13 @@ public class DashboardRepository
                 SELECT
                   (SELECT COALESCE(SUM(q.monto_total - q.monto_pagado), 0)
                    FROM {DbNames.Cuota} q
-                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                    WHERE p.estado = 'activo'
                      AND q.estado IN ('pendiente', 'vencida', 'en_mora')
                      AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS capital_colocado,
                   (SELECT COALESCE(SUM(q.monto_total - q.monto_pagado), 0)
                    FROM {DbNames.Cuota} q
-                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                    WHERE p.estado = 'activo'
                      AND q.estado IN ('pendiente', 'vencida', 'en_mora')
                      AND q.fecha_vencimiento < @hoy
@@ -54,24 +54,26 @@ public class DashboardRepository
                   (SELECT COALESCE(SUM(g.monto_pagado), 0)
                    FROM {DbNames.Pago} g
                    JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                    WHERE g.deleted_at IS NULL
                      AND g.fecha_pago >= @inicioMes AND g.fecha_pago < @inicioMesSiguiente
                      AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS cobros_mes,
                   (SELECT COALESCE(SUM(g.monto_pagado), 0)
                    FROM {DbNames.Pago} g
                    JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                   JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                    WHERE g.deleted_at IS NULL
                      AND g.fecha_pago >= @inicioMesAnterior AND g.fecha_pago < @inicioMes
                      AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS cobros_mes_anterior,
                   (SELECT COUNT(DISTINCT p.cliente_id)
                    FROM {DbNames.Prestamo} p
-                   WHERE p.estado = 'activo'
+                   WHERE p.deleted_at IS NULL
+                     AND p.estado = 'activo'
                      AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS clientes_activos,
                   (SELECT COUNT(*)
                    FROM {DbNames.Prestamo} p
-                   WHERE p.estado = 'activo'
+                   WHERE p.deleted_at IS NULL
+                     AND p.estado = 'activo'
                      AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS prestamos_activos;
                 """;
             cmd.Parameters.AddWithValue("@hoy", hoy.ToDateTime(TimeOnly.MinValue));
@@ -99,7 +101,7 @@ public class DashboardRepository
                        SUM(g.monto_pagado) AS total
                 FROM {DbNames.Pago} g
                 JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-                JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                 WHERE g.deleted_at IS NULL
                   AND g.fecha_pago >= @inicioMes AND g.fecha_pago < @inicioMesSiguiente
                   AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)
@@ -128,7 +130,7 @@ public class DashboardRepository
                        CONCAT(c.nombre, ' ', c.apellido) AS cliente_nombre,
                        q.numero_cuota, q.fecha_vencimiento, q.monto_total, q.monto_pagado
                 FROM {DbNames.Cuota} q
-                JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+                JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                 JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
                 WHERE p.estado = 'activo'
                   AND q.estado IN ('pendiente', 'vencida', 'en_mora')

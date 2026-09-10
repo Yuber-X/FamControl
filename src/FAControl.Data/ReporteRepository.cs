@@ -32,7 +32,7 @@ public class ReporteRepository
                    SUM(g.monto_pagado) AS total
             FROM {DbNames.Pago} g
             JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             WHERE g.deleted_at IS NULL
               AND g.fecha_pago >= @inicio AND g.fecha_pago < @fin
               AND (@usuarioId IS NULL OR g.created_by = @usuarioId)
@@ -78,7 +78,7 @@ public class ReporteRepository
               (SELECT COUNT(DISTINCT g.cuota_id)
                FROM {DbNames.Pago} g
                JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-               JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+               JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                WHERE g.deleted_at IS NULL
                  AND g.fecha_pago >= @inicio AND g.fecha_pago < @fin
                  AND (@usuarioId IS NULL OR g.created_by = @usuarioId)
@@ -86,7 +86,7 @@ public class ReporteRepository
                  AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS cobradas,
               (SELECT COUNT(*)
                FROM {DbNames.Cuota} q
-               JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+               JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
                WHERE p.estado <> 'cancelado'
                  AND q.estado <> 'cancelada'
                  AND (@clienteId IS NULL OR p.cliente_id = @clienteId)
@@ -121,7 +121,8 @@ public class ReporteRepository
             SELECT COALESCE(SUM(p.monto_capital), 0) AS prestado,
                    COUNT(*) AS cantidad
             FROM {DbNames.Prestamo} p
-            WHERE p.estado <> 'cancelado'
+            WHERE p.deleted_at IS NULL
+              AND p.estado <> 'cancelado'
               AND p.created_at >= @inicio AND p.created_at < @fin
               AND (@clienteId IS NULL OR p.cliente_id = @clienteId)
               AND (@soloVehiculares IS NULL OR (p.vehiculo_id IS NOT NULL) = @soloVehiculares);
@@ -151,7 +152,7 @@ public class ReporteRepository
                  - COALESCE((SELECT SUM(g.monto_interes)
                              FROM {DbNames.Pago} g
                              JOIN {DbNames.Cuota} q2 ON q2.id = g.cuota_id
-                             JOIN {DbNames.Prestamo} p2 ON p2.id = q2.prestamo_id
+                             JOIN {DbNames.Prestamo} p2 ON p2.id = q2.prestamo_id AND p2.deleted_at IS NULL
                              WHERE g.deleted_at IS NULL
                                AND p2.estado = 'activo'
                                AND q2.estado <> 'cancelada'
@@ -159,7 +160,7 @@ public class ReporteRepository
                                AND (@soloVehiculares IS NULL OR (p2.vehiculo_id IS NOT NULL) = @soloVehiculares)), 0)
                    AS proyeccion
             FROM {DbNames.Cuota} q
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             WHERE p.estado = 'activo'
               AND q.estado <> 'cancelada'
               AND (@clienteId IS NULL OR p.cliente_id = @clienteId)
@@ -194,14 +195,14 @@ public class ReporteRepository
                    COUNT(DISTINCT g.cuota_id)        AS cuotas,
                    (SELECT COALESCE(SUM(q2.monto_total - q2.monto_pagado), 0)
                     FROM {DbNames.Cuota} q2
-                    JOIN {DbNames.Prestamo} p2 ON p2.id = q2.prestamo_id
+                    JOIN {DbNames.Prestamo} p2 ON p2.id = q2.prestamo_id AND p2.deleted_at IS NULL
                     WHERE p2.cliente_id = c.id
                       AND p2.estado = 'activo'
                       AND q2.estado <> 'cancelada'
                       AND (@soloVehiculares IS NULL OR (p2.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS saldo
             FROM {DbNames.Pago} g
             JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             WHERE g.deleted_at IS NULL
               AND g.fecha_pago >= @inicio AND g.fecha_pago < @fin

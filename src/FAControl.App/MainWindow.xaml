@@ -257,6 +257,15 @@
                                    ConverterParameter={x:Static vm:Pagina.Historial}}"
                        Command="{Binding NavegarCommand}"
                        CommandParameter="{x:Static vm:Pagina.Historial}" />
+          <!-- Papelera (046). Debajo de Historial a proposito: las dos son
+               pantallas de "que paso con esto", no de operacion diaria. -->
+          <RadioButton Content="Reciclaje" Tag="&#xE74D;" Style="{DynamicResource Sidebar.Item}"
+                       Visibility="{Binding PuedeVerReciclaje, Converter={StaticResource BoolAVisibilidad}}"
+                       IsChecked="{Binding PaginaActual, Mode=OneWay,
+                                   Converter={StaticResource Igualdad},
+                                   ConverterParameter={x:Static vm:Pagina.Reciclaje}}"
+                       Command="{Binding NavegarCommand}"
+                       CommandParameter="{x:Static vm:Pagina.Reciclaje}" />
           <RadioButton Content="Usuarios" Tag="&#xE77B;" Style="{DynamicResource Sidebar.Item}"
                        Visibility="{Binding PuedeVerUsuarios, Converter={StaticResource BoolAVisibilidad}}"
                        IsChecked="{Binding PaginaActual, Mode=OneWay,

@@ -2,6 +2,66 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.2.0] — 2026-09-10 · Eliminar un préstamo y devolver su comprobante
+
+Pedido del cliente: *"el empleado usó un NCF en un préstamo de prueba, se quiere
+eliminar el préstamo y que el NCF pueda volver a usarse como corresponde"*, y
+que el préstamo borrado desaparezca de Panel y Reportes *"como si nunca se
+hubiera prestado"* — pero que Historial siga mostrando todo.
+
+### Agregado
+
+- **Préstamos > Editar > Eliminar préstamo.** Recuadro aparte, abajo del todo,
+  con permiso propio (`prestamos_eliminar`). El motivo es obligatorio y queda en
+  Historial. El préstamo sale del Panel, de los reportes, de los listados y de
+  todo cálculo de cartera; las cuotas, los pagos y los recibos siguen en la base
+  y Historial los sigue nombrando.
+
+- **Liberar el comprobante fiscal, decidido por una persona.** Una casilla al
+  eliminar devuelve el NCF a una bolsa (`ncf_liberado`) de la que se sirve la
+  próxima venta antes de avanzar la secuencia, rellenando el hueco en el rango
+  autorizado. Viene marcada **solo si el préstamo no tiene ni un cobro**: un
+  recibo emitido ya salió con ese número impreso, aunque después se anulara.
+  Desde 041 los cobros también consumen NCF, así que un préstamo con cobros
+  puede liberar varios comprobantes de una vez.
+
+- **Menú principal > Reciclaje.** Tres gavetas —Préstamos, Clientes y
+  Contratos— sobre una sola rejilla, con **Ver detalle**, **Restaurar** y
+  **Eliminar** (permanente). Lo eliminado dura **15 días** y después se borra
+  solo; el contador de días se ve en la última columna. Requiere el permiso
+  `reciclaje` para mirar y `prestamos_eliminar` para tocar.
+
+### Detalles que costaron
+
+- **`uq_prestamo_ncf` y `uq_pago_ncf` son UNIQUE.** Liberar un comprobante no
+  era solo copiarlo a la bolsa: había que dejar en NULL el `ncf` de la fila
+  eliminada, o la próxima venta chocaba contra la clave única al intentar
+  reusarlo. El número no se pierde — queda en `ncf_liberado` y escrito en la
+  descripción de auditoría, que es de donde Historial lo lee.
+
+- **Restaurar puede no devolver el comprobante.** Si mientras el préstamo estaba
+  en la papelera alguien facturó y le tocó ese número, ya se emitió en otro
+  documento. El préstamo se restaura **sin NCF** y la pantalla lo avisa: dos
+  papeles con el mismo comprobante es justo lo que sanciona la DGII.
+
+- **La purga de 15 días corre al abrir la estancia, no al arrancar.** Cada baja
+  se audita y la auditoría exige un usuario; antes del login no hay a quién
+  anotarle la operación. Nunca propaga: que la papelera no se pueda vaciar no
+  puede dejar al cliente sin abrir el programa.
+
+### Corregido
+
+- Tres mensajes en voseo que sobrevivieron al barrido del 2026-09-04
+  (`AlquilerService`: "No tenes permiso… Pediselo al administrador").
+
+### Base de datos
+
+- Migración `046_prestamo_eliminado.sql`: borrado lógico en `prestamo`
+  (`deleted_at`, `deleted_by`, `deleted_motivo`), tabla `ncf_liberado`, y los
+  permisos `prestamos_eliminar` y `reciclaje`. Idempotente. Los permisos se
+  copian además a `usuario_permiso` de los Admin que ya existen: el trigger solo
+  corre al crear la cuenta o al cambiarle el rol.
+
 ## [2.1.1] — 2026-09-05 · La actualización que decía "terminó" sin actualizar
 
 Reporte de Verónica: *"ya descargue la actualización, le di a extraer aquí y

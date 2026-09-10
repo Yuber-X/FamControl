@@ -247,6 +247,11 @@ public partial class App : Application
         shell.Show();
         await mainVm.InicializarAsync();
 
+        // Papelera: borra lo que ya cumplió sus 15 días (046). Va acá y no en
+        // el arranque porque cada baja se audita, y la auditoría exige una
+        // sesión abierta. Nunca propaga, así que no puede frenar el shell.
+        _ = servicios.GetRequiredService<ReciclajeService>().PurgarVencidosAsync();
+
         // Export automático a Excel (si está activo y toca) — en segundo plano
         _ = servicios.GetRequiredService<ExportacionService>().EjecutarAutomaticoSiTocaAsync(ajustes);
         // Respaldo automático de la BD (si está activo y toca) — en segundo plano
@@ -538,6 +543,7 @@ public partial class App : Application
         servicios.AddSingleton<AuditoriaRepository>();
         servicios.AddSingleton<ClienteRepository>();
         servicios.AddSingleton<PrestamoRepository>();
+        servicios.AddSingleton<ReciclajeRepository>();
         servicios.AddSingleton<PrestamoActaRepository>();
         servicios.AddSingleton<PagoRepository>();
         servicios.AddSingleton<ContadorRepository>();
@@ -577,6 +583,7 @@ public partial class App : Application
         servicios.AddSingleton<AmortizacionService>();
         servicios.AddSingleton<ClienteService>();
         servicios.AddSingleton<PrestamoService>();
+        servicios.AddSingleton<ReciclajeService>();
         servicios.AddSingleton<ContratoService>();
         servicios.AddSingleton<EmailService>();
         servicios.AddSingleton<RecordatorioService>();
@@ -648,6 +655,7 @@ public partial class App : Application
         servicios.AddSingleton<ReportesDealViewModel>();
         servicios.AddSingleton<ReportesViewModel>();
         servicios.AddSingleton<HistorialViewModel>();
+        servicios.AddSingleton<ReciclajeViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
         servicios.AddSingleton<VehiculosViewModel>();
         servicios.AddSingleton<VehiculoFormViewModel>();

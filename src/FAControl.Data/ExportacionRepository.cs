@@ -54,13 +54,14 @@ public class ExportacionRepository
                    p.garantia, p.estado, p.notas, p.created_at, p.updated_at
             FROM {DbNames.Prestamo} p
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id AND c.ambito = '{ambito}'
+            WHERE p.deleted_at IS NULL
             ORDER BY p.id;
             """, ct),
         await LeerAsync(conexion, "Cuotas", $"""
             SELECT q.id, q.prestamo_id, q.numero_cuota, q.fecha_vencimiento, q.capital, q.interes,
                    q.monto_total, q.saldo_despues, q.monto_pagado, q.estado, q.created_at, q.updated_at
             FROM {DbNames.Cuota} q
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id AND c.ambito = '{ambito}'
             ORDER BY q.prestamo_id, q.numero_cuota;
             """, ct),
@@ -69,7 +70,7 @@ public class ExportacionRepository
                    g.monto_capital, g.metodo_pago, g.notas, g.created_at, g.deleted_at
             FROM {DbNames.Pago} g
             JOIN {DbNames.Cuota} q ON q.id = g.cuota_id
-            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id
+            JOIN {DbNames.Prestamo} p ON p.id = q.prestamo_id AND p.deleted_at IS NULL
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id AND c.ambito = '{ambito}'
             ORDER BY g.id;
             """, ct),

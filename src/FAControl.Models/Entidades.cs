@@ -154,6 +154,17 @@ public class Prestamo
     public string? Notas { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+
+    /// <summary>
+    /// Borrado lógico (046). Con valor, el préstamo desapareció de Panel,
+    /// Reportes y de toda consulta de negocio; solo lo siguen viendo Historial
+    /// y Reciclaje. No confundir con <c>EstadoPrestamo.Cancelado</c>: cancelar
+    /// es una decisión comercial que se reporta, eliminar es hacer de cuenta
+    /// que nunca se prestó.
+    /// </summary>
+    public DateTime? DeletedAtUtc { get; set; }
+    public long? DeletedBy { get; set; }
+    public string? DeletedMotivo { get; set; }
 }
 
 /// <summary>Cuota individual de un préstamo.</summary>

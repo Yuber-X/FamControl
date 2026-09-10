@@ -28,7 +28,7 @@ public partial class PrestamoDetalleViewModel : ObservableObject
     /// confirmó, o null si se arrepintió. Es una propiedad y no un `event`
     /// porque DEVUELVE un valor: un evento con retorno da CS0079.
     /// </summary>
-    public Func<PrestamoParaEditar, EdicionPrestamo?>? EdicionSolicitada { get; set; }
+    public Func<PrestamoParaEditar, ResultadoEdicion?>? EdicionSolicitada { get; set; }
     /// <summary>La App abre la vista previa imprimible del préstamo.</summary>
     public event Action<PrestamoImpreso>? ImpresionSolicitada;
     /// <summary>La App abre la vista previa de la intimación de pago.</summary>
@@ -279,10 +279,27 @@ public partial class PrestamoDetalleViewModel : ObservableObject
             // así el usuario corrige sobre lo que realmente se va a imprimir.
             var acta = (await _contratos.ArmarNotarialAsync(_prestamoId)).Acto;
 
-            var cambios = EdicionSolicitada(new PrestamoParaEditar(
-                _prestamoId, Codigo, prestamo, permitido, Previsualizar, acta));
-            if (cambios is null)
+            // Eliminar (046) sale de esta misma ventana, asi que hay que saber
+            // de antemano si la sesion puede y si el prestamo tiene cobros:
+            // eso decide si el boton se dibuja y como arranca la casilla del NCF.
+            var puedeEliminar = SesionActual.EsAdmin
+                || SesionActual.TienePermiso(Permisos.PrestamosEliminar);
+            var tieneCobros = puedeEliminar && await _prestamos.ContarCobrosAsync(_prestamoId) > 0;
+
+            var resultado = EdicionSolicitada(new PrestamoParaEditar(
+                _prestamoId, Codigo, prestamo, permitido, Previsualizar, acta,
+                puedeEliminar, tieneCobros));
+            if (resultado is null)
                 return;   // se arrepintió
+
+            if (resultado.Eliminacion is { } borrado)
+            {
+                await EliminarAsync(borrado);
+                return;
+            }
+
+            if (resultado.Correccion is not { } cambios)
+                return;
 
             await _prestamos.EditarAsync(cambios);
             await CargarAsync(_prestamoId);
@@ -299,6 +316,47 @@ public partial class PrestamoDetalleViewModel : ObservableObject
             Log.Error(ex, "Error corrigiendo el préstamo {Id}", _prestamoId);
             _dialogos.MostrarError("Corregir préstamo", $"No se pudo corregir el préstamo.\n\n{ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Confirma y elimina. La confirmación vive acá y no en la ventana porque
+    /// es una decisión, no un detalle de pantalla: la ventana solo transporta
+    /// el pedido.
+    ///
+    /// Al terminar se vuelve al listado a propósito. Quedarse en el detalle de
+    /// un préstamo que ya no existe deja al usuario mirando datos que ninguna
+    /// otra pantalla vuelve a mostrar.
+    /// </summary>
+    private async Task EliminarAsync(EliminacionPrestamo borrado)
+    {
+        // Environment.NewLine y no un escape: el salto real depende de la
+        // plataforma y el dialogo lo muestra tal cual.
+        var doble = Environment.NewLine + Environment.NewLine;
+
+        var aviso = borrado.LiberarNcf
+            ? doble + "Su comprobante fiscal volverá a la bolsa y se podrá emitir otra vez."
+            : string.Empty;
+
+        if (!_dialogos.Confirmar("Eliminar préstamo",
+                $"El préstamo {Codigo} va a desaparecer del Panel, de los reportes y de los " +
+                "listados, como si nunca se hubiera prestado." + aviso +
+                doble + "Queda 15 días en Reciclaje por si hay que devolverlo. " +
+                "El Historial lo sigue mostrando siempre." +
+                doble + "¿Eliminarlo?"))
+            return;
+
+        var liberados = await _prestamos.EliminarAsync(
+            borrado.PrestamoId, borrado.LiberarNcf, borrado.Motivo);
+
+        var detalle = liberados.Count > 0
+            ? doble + $"Comprobante(s) liberado(s): {string.Join(", ", liberados)}."
+            : string.Empty;
+
+        _dialogos.Informar("Préstamo eliminado",
+            $"El préstamo {Codigo} quedó eliminado." + detalle + doble +
+            $"Lo encuentras en Reciclaje durante los próximos {ReciclajeService.DiasEnPapelera} días.");
+
+        VolverSolicitado?.Invoke();
     }
 
     /// <summary>Cómo queda la cuota con lo que el usuario está tipeando.</summary>

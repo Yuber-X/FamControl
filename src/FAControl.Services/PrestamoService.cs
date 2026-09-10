@@ -452,6 +452,79 @@ public class PrestamoService
         }
     }
 
+    /// <summary>
+    /// Cuántos cobros vivos tiene el préstamo. La pantalla lo usa para decidir
+    /// si la casilla de liberar el NCF viene marcada.
+    /// </summary>
+    public Task<int> ContarCobrosAsync(long prestamoId, CancellationToken ct = default) =>
+        _prestamos.ContarCobrosAsync(prestamoId, ct);
+
+    /// <summary>
+    /// Elimina un préstamo: deja de existir para Panel, Reportes y todo listado,
+    /// pero Historial lo sigue mostrando. Opcionalmente devuelve sus NCF a la
+    /// bolsa para que se puedan volver a emitir.
+    ///
+    /// NO ES UN DELETE. Las cuotas, los pagos y los recibos impresos siguen en
+    /// la base; lo que se apaga es el préstamo, y todas las consultas de negocio
+    /// filtran por <c>deleted_at IS NULL</c>. Borrar de verdad dejaría la
+    /// auditoría apuntando a un id que no existe, que es justo lo contrario de
+    /// lo que pidió el cliente ("Historial debe seguir mostrando todo").
+    ///
+    /// EL NCF LO DECIDE UNA PERSONA. El sistema no puede saber si el comprobante
+    /// se le entregó a alguien o se reportó en el 607; reusar uno que ya salió
+    /// es sancionable. Por eso <paramref name="liberarNcf"/> llega desde la
+    /// pantalla y queda escrito en auditoría con nombre y apellido.
+    ///
+    /// Devuelve los comprobantes liberados (vacío si no se liberó ninguno).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> EliminarAsync(long prestamoId, bool liberarNcf,
+        string? motivo, CancellationToken ct = default)
+    {
+        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.PrestamosEliminar))
+            throw new UnauthorizedAccessException(
+                "No tienes permiso para eliminar préstamos. Pídeselo al administrador.");
+
+        var prestamo = await _prestamos.ObtenerPorIdAsync(prestamoId, ct)
+            ?? throw new InvalidOperationException($"No existe el préstamo con id {prestamoId}.");
+        if (prestamo.DeletedAtUtc is not null)
+            throw new InvalidOperationException($"El préstamo {prestamo.Codigo} ya está eliminado.");
+
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var transaccion = await conexion.BeginTransactionAsync(ct);
+        try
+        {
+            // Primero liberar y solo despues marcar: si el UPDATE de liberacion
+            // fallara, el prestamo no queda eliminado a medias.
+            var liberados = liberarNcf
+                ? await _ncf.LiberarDePrestamoAsync(prestamoId, SesionActual.Modo, SesionActual.Id,
+                    conexion, transaccion, ct)
+                : [];
+
+            await _prestamos.MarcarEliminadoAsync(prestamoId, SesionActual.Id, motivo,
+                conexion, transaccion, ct);
+
+            // La descripcion lleva el NCF ESCRITO porque la columna quedo en
+            // NULL: si no se nombra aca, el numero se pierde para Historial.
+            var detalleNcf = liberados.Count > 0
+                ? $" Comprobantes liberados para reuso: {string.Join(", ", liberados)}."
+                : " No se liberó ningún comprobante.";
+            await _auditoria.RegistrarEnTransaccionAsync(AccionAuditoria.Eliminar, DbNames.Prestamo, prestamoId,
+                $"Préstamo {prestamo.Codigo} eliminado por {SesionActual.Username}. " +
+                $"Motivo: {motivo ?? "no indicado"}.{detalleNcf}",
+                conexion, transaccion, ct);
+
+            await transaccion.CommitAsync(ct);
+            Log.Information("Préstamo {Codigo} eliminado por {Usuario}. NCF liberados: {Cantidad}",
+                prestamo.Codigo, SesionActual.Username, liberados.Count);
+            return liberados;
+        }
+        catch
+        {
+            await transaccion.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
     public Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesAsync(
         bool? soloVehiculares = null, CancellationToken ct = default) =>
         _prestamos.ObtenerResumenesAsync(soloVehiculares, ct);

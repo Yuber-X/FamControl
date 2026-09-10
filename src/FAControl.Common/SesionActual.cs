@@ -135,6 +135,17 @@ public static class Permisos
     public const string PrestamosCrear = "prestamos_crear";
     public const string PrestamosAutorizar = "prestamos_autorizar";
     public const string PrestamosCancelar = "prestamos_cancelar";
+
+    /// <summary>
+    /// Eliminar un préstamo por completo (046). Separado de
+    /// <see cref="PrestamosCancelar"/> a propósito: cancelar es una decisión
+    /// comercial que se sigue reportando, eliminar es hacer de cuenta que
+    /// nunca se prestó — y puede devolver el NCF a la bolsa.
+    /// </summary>
+    public const string PrestamosEliminar = "prestamos_eliminar";
+
+    /// <summary>Ver la papelera de préstamos, clientes y contratos (046).</summary>
+    public const string Reciclaje = "reciclaje";
     /// <summary>
     /// Corregir un préstamo ya registrado (029). El cliente lo pidió como
     /// permiso otorgable, no como "solo Admin": "un btn editar que solo los

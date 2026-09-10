@@ -36,10 +36,12 @@ public partial class PrestamoDetalleView : UserControl
     /// Abre el formulario de corrección (029) y devuelve lo que el usuario
     /// confirmó, o null si se arrepintió: abrir el diálogo no cambia nada.
     /// </summary>
-    private EdicionPrestamo? PedirCorreccion(PrestamoParaEditar datos)
+    private ResultadoEdicion? PedirCorreccion(PrestamoParaEditar datos)
     {
         var ventana = new EditarPrestamoWindow(datos);
-        return ventana.MostrarDesde(this) == true ? ventana.Resultado : null;
+        if (ventana.MostrarDesde(this) != true)
+            return null;
+        return new ResultadoEdicion(ventana.Resultado, ventana.Eliminacion);
     }
 
     private void MostrarImpresion(PrestamoImpreso prestamo)

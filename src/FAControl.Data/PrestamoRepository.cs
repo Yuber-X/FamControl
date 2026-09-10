@@ -220,7 +220,8 @@ public class PrestamoRepository
             FROM {DbNames.Prestamo} p
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             LEFT JOIN {DbNames.Cuota} q ON q.prestamo_id = p.id
-            WHERE (@soloVehiculares IS NULL
+            WHERE p.deleted_at IS NULL
+              AND (@soloVehiculares IS NULL
                    OR (@soloVehiculares = 1 AND p.vehiculo_id IS NOT NULL)
                    OR (@soloVehiculares = 0 AND p.vehiculo_id IS NULL))
             GROUP BY p.id, p.codigo, p.cliente_id, cliente_nombre, p.monto_capital, p.tasa_interes,
@@ -266,7 +267,8 @@ public class PrestamoRepository
                    garantia, estado, notas, created_at, updated_at,
                    acto_no, folio_no, fecha_acto, municipio_acto,
                    deudor_sexo, deudor_nacionalidad, deudor_estado_civil, deudor_ocupacion,
-                   cuotas_exigibilidad, dias_gracia, mora_porcentaje, registro_titulos
+                   cuotas_exigibilidad, dias_gracia, mora_porcentaje, registro_titulos,
+                   deleted_at, deleted_by, deleted_motivo
             FROM {DbNames.Prestamo}
             WHERE id = @id;
             """;
@@ -300,6 +302,18 @@ public class PrestamoRepository
             UpdatedAtUtc = reader.IsDBNull(reader.GetOrdinal("updated_at"))
                 ? null
                 : DateTime.SpecifyKind(reader.GetDateTime("updated_at"), DateTimeKind.Utc),
+
+            // ---- Borrado logico (046) ----
+            // Esta consulta NO filtra por deleted_at a proposito: Historial y
+            // Reciclaje tienen que poder abrir un prestamo eliminado. Quien
+            // opere sobre el, que mire esta propiedad.
+            DeletedAtUtc = reader.IsDBNull(reader.GetOrdinal("deleted_at"))
+                ? null
+                : DateTime.SpecifyKind(reader.GetDateTime("deleted_at"), DateTimeKind.Utc),
+            DeletedBy = reader.IsDBNull(reader.GetOrdinal("deleted_by"))
+                ? null
+                : reader.GetInt64("deleted_by"),
+            DeletedMotivo = Texto(reader, "deleted_motivo"),
 
             // ---- Pagaré notarial (044) ----
             ActoNo = Texto(reader, "acto_no"),
@@ -384,6 +398,7 @@ public class PrestamoRepository
             FROM {DbNames.Prestamo} p
             JOIN {DbNames.Cliente} c ON c.id = p.cliente_id
             WHERE p.vehiculo_id = @vehiculoId AND p.estado <> 'cancelado'
+              AND p.deleted_at IS NULL
             ORDER BY p.id DESC
             LIMIT 1;
             """;
@@ -521,4 +536,25 @@ public class PrestamoRepository
             ? null
             : DateTime.SpecifyKind(reader.GetDateTime("updated_at"), DateTimeKind.Utc)
     };
+
+    /// <summary>
+    /// Marca el préstamo como eliminado. La condición <c>deleted_at IS NULL</c>
+    /// hace que un segundo intento no pise quién ni cuándo lo borró la primera
+    /// vez: el rastro original es el que vale.
+    /// </summary>
+    public async Task MarcarEliminadoAsync(long prestamoId, long usuarioId, string? motivo,
+        MySqlConnection conexion, MySqlTransaction transaccion, CancellationToken ct = default)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.Transaction = transaccion;
+        cmd.CommandText = $"""
+            UPDATE {DbNames.Prestamo}
+            SET deleted_at = UTC_TIMESTAMP(), deleted_by = @usuarioId, deleted_motivo = @motivo
+            WHERE id = @id AND deleted_at IS NULL;
+            """;
+        cmd.Parameters.AddWithValue("@id", prestamoId);
+        cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
+        cmd.Parameters.AddWithValue("@motivo", (object?)motivo ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
 }
