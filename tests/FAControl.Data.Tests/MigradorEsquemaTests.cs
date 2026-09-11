@@ -409,4 +409,78 @@ public class MigradorEsquemaTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// La papelera y sus permisos, sobre una base VIEJA — que es el camino que
+    /// de verdad corre en la PC del cliente.
+    ///
+    /// Las pruebas de arriba crean la base desde 001, que ya trae todo; eso
+    /// verifica que las migraciones no rompan lo existente, pero nunca ejecuta
+    /// la rama que CREA. Acá se tira abajo lo que agregaron la 046 y la 047
+    /// para dejar la base como la que tiene el cliente hoy, y se comprueba que
+    /// el migrador la levante entera.
+    /// </summary>
+    [Fact]
+    public async Task Migraciones046y047_LevantanLaPapeleraEnUnaBaseVieja()
+    {
+        // La base arranca como la del cliente: sin papelera y sin sus permisos.
+        await EjecutarAsync("DROP TABLE IF EXISTS permiso_modo;");
+        await EjecutarAsync("DROP TABLE IF EXISTS ncf_liberado;");
+        await EjecutarAsync("""
+            ALTER TABLE prestamo
+              DROP COLUMN deleted_at,
+              DROP COLUMN deleted_by,
+              DROP COLUMN deleted_motivo;
+            """);
+        await EjecutarAsync("""
+            DELETE FROM permiso
+            WHERE codigo IN ('prestamos_eliminar', 'reciclaje',
+                             'reciclaje_restaurar', 'reciclaje_eliminar');
+            """);
+
+        var ejecutadas = await new MigradorEsquema(Cadena).AplicarPendientesAsync();
+
+        ejecutadas.Should().Contain("046_prestamo_eliminado.sql");
+        ejecutadas.Should().Contain("047_permisos_reciclaje.sql");
+
+        // El borrado logico volvio
+        (await EscalarAsync<long>($"""
+            SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = '{Bd}' AND TABLE_NAME = 'prestamo'
+              AND COLUMN_NAME IN ('deleted_at', 'deleted_by', 'deleted_motivo');
+            """)).Should().Be(3);
+
+        // Las dos tablas nuevas volvieron
+        (await EscalarAsync<long>($"""
+            SELECT COUNT(*) FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = '{Bd}'
+              AND TABLE_NAME IN ('ncf_liberado', 'permiso_modo');
+            """)).Should().Be(2);
+
+        // Los cuatro permisos volvieron
+        (await EscalarAsync<long>("""
+            SELECT COUNT(*) FROM permiso
+            WHERE codigo IN ('prestamos_eliminar', 'reciclaje',
+                             'reciclaje_restaurar', 'reciclaje_eliminar');
+            """)).Should().Be(4);
+
+        // Y estan en el catalogo de las DOS estancias con prestamos: sin esto
+        // existen pero no hay checkbox que marcar, que fue el bug de la 2.2.0.
+        (await EscalarAsync<long>("""
+            SELECT COUNT(*) FROM permiso_modo pm
+            JOIN permiso p ON p.id = pm.permiso_id
+            WHERE p.codigo IN ('prestamos_eliminar', 'reciclaje',
+                               'reciclaje_restaurar', 'reciclaje_eliminar');
+            """)).Should().Be(8, "cuatro permisos en prestcontrol y en autocontrol");
+
+        // Y NINGUN rol de estancia los otorga: se dan uno por uno.
+        (await EscalarAsync<long>("""
+            SELECT COUNT(*) FROM rol_permiso rp
+            JOIN rol r ON r.id = rp.rol_id
+            JOIN permiso p ON p.id = rp.permiso_id
+            WHERE r.modo IS NOT NULL
+              AND p.codigo IN ('prestamos_eliminar', 'reciclaje',
+                               'reciclaje_restaurar', 'reciclaje_eliminar');
+            """)).Should().Be(0, "darselos a un rol los regalaria a todos los de ese rol");
+    }
+
 }
