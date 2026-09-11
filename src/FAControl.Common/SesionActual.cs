@@ -146,6 +146,19 @@ public static class Permisos
 
     /// <summary>Ver la papelera de préstamos, clientes y contratos (046).</summary>
     public const string Reciclaje = "reciclaje";
+
+    /// <summary>
+    /// Deshacer un borrado desde la papelera (047). Separado de
+    /// <see cref="Reciclaje"/> porque mirar qué se borró es auditoría, y
+    /// deshacerlo es autoridad sobre los datos.
+    /// </summary>
+    public const string ReciclajeRestaurar = "reciclaje_restaurar";
+
+    /// <summary>
+    /// Borrar para siempre desde la papelera (047). El más fuerte de los tres:
+    /// no tiene vuelta atrás y no queda respaldo, solo la línea de Historial.
+    /// </summary>
+    public const string ReciclajeEliminar = "reciclaje_eliminar";
     /// <summary>
     /// Corregir un préstamo ya registrado (029). El cliente lo pidió como
     /// permiso otorgable, no como "solo Admin": "un btn editar que solo los
@@ -214,7 +227,9 @@ public static class Permisos
     public static readonly string[] Todos =
     [
         Panel, Clientes, ClientesEditar, Prestamos, PrestamosCrear, PrestamosAutorizar,
-        PrestamosCancelar, PrestamosEditar, Cobros, Contratos, Reportes, Historial, Usuarios, Configuracion,
+        PrestamosCancelar, PrestamosEditar, PrestamosEliminar,
+        Reciclaje, ReciclajeRestaurar, ReciclajeEliminar,
+        Cobros, Contratos, Reportes, Historial, Usuarios, Configuracion,
         Vehiculos, VehiculosEditar,
         Inventario, InventarioEditar, Ventas, VentasEditar, Alquileres, AlquileresEditar, Gastos,
         Vender, Productos, Almacen, Caducidad, Comprobantes, ComprobantesTodos,

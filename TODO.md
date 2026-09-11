@@ -2,6 +2,33 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Ronda del 2026-09-10 (tarde) — permisos y fantasmas (2.2.1)
+
+- [x] BUG: los permisos de la 2.2.0 no salian en Usuarios > Permisos. El
+      catalogo se arma con lo que otorgan los roles DE LA ESTANCIA, y se les
+      habia dado solo a Admin/Programador (roles globales). Tabla nueva
+      `permiso_modo`: declara a que catalogo pertenece un permiso SIN que
+      ningun rol lo otorgue
+- [x] Tres permisos y no uno: `reciclaje`, `reciclaje_restaurar`,
+      `reciclaje_eliminar`. Cada boton mira el suyo
+- [x] Prueba de integracion `ReciclajeRecalculoTests`: foto de 16 numeros antes
+      y despues de eliminar y de restaurar
+- [x] La prueba se valido ROMPIENDO un filtro a proposito: cayo nombrando los
+      RD$ 17,600 fantasma. No pasa en vacio
+- [x] Auditoria de los 5 repositorios: ninguna consulta suma cuota/pago sin
+      pasar por prestamo
+- [x] `Permisos.Todos` completado (solo lo usan las pruebas)
+
+### Pendiente de probar a mano
+- [ ] Entrar a Usuarios > Permisos y ver los CUATRO checkboxes nuevos:
+      Prestamos (eliminar), Reciclaje, Reciclaje (restaurar) y
+      Reciclaje (borrar para siempre)
+- [ ] Crear un usuario con `reciclaje` y `reciclaje_restaurar` pero SIN
+      `reciclaje_eliminar`: tiene que ver la papelera y el boton Restaurar,
+      y NO el boton Eliminar
+- [ ] Con un prestamo real: mirar el Panel, eliminarlo, confirmar que los
+      numeros bajan, restaurarlo y confirmar que vuelven
+
 ## Ronda del 2026-09-10 — eliminar prestamo y Reciclaje (2.2.0)
 
 Pedidos del txt de `Freelancer - Claude Active\FamControl` y del chat.

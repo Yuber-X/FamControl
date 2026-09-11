@@ -80,16 +80,16 @@
                   Margin="0,0,8,0" MinWidth="110"
                   IsEnabled="{Binding HaySeleccion}"
                   Command="{Binding VerDetalleCommand}" />
-          <!-- Restaurar y Eliminar solo existen para quien tiene el permiso
-               fuerte: con solo `reciclaje` la pantalla se mira, no se toca. -->
+          <!-- Cada boton tiene SU permiso (047): se puede querer que alguien
+               deshaga borrados sin poder rematarlos. -->
           <Button Content="Restaurar" Style="{DynamicResource Boton.Secundario}"
                   Margin="0,0,8,0" MinWidth="110"
-                  Visibility="{Binding PuedeMandar, Converter={StaticResource BoolAVisibilidad}}"
+                  Visibility="{Binding PuedeRestaurar, Converter={StaticResource BoolAVisibilidad}}"
                   IsEnabled="{Binding HaySeleccion}"
                   Command="{Binding RestaurarCommand}" />
           <Button Content="Eliminar" Style="{DynamicResource Boton.Destructivo}"
                   MinWidth="110"
-                  Visibility="{Binding PuedeMandar, Converter={StaticResource BoolAVisibilidad}}"
+                  Visibility="{Binding PuedeEliminarDefinitivo, Converter={StaticResource BoolAVisibilidad}}"
                   IsEnabled="{Binding HaySeleccion}"
                   Command="{Binding EliminarDefinitivoCommand}" />
         </WrapPanel>

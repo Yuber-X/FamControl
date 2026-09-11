@@ -13,10 +13,14 @@ namespace FAControl.Services;
 /// preguntar. Es la red que convierte un botón peligroso en uno reversible —
 /// quien borró un préstamo por error tiene dos semanas para darse cuenta.
 ///
-/// QUIÉN PUEDE QUÉ. Ver la papelera pide el permiso <c>reciclaje</c>; restaurar
-/// y borrar para siempre piden <c>prestamos_eliminar</c>. Son poderes
-/// distintos: mirar qué se borró es auditoría, deshacerlo o rematarlo es
-/// autoridad sobre los datos.
+/// QUIÉN PUEDE QUÉ (047). Tres permisos, no uno:
+///
+///   · <c>reciclaje</c> — mirar la papelera. Es auditoría.
+///   · <c>reciclaje_restaurar</c> — deshacer un borrado.
+///   · <c>reciclaje_eliminar</c> — borrar para siempre. No tiene vuelta atrás.
+///
+/// El cliente los pidió separados, y con razón: el que revisa qué se borró no
+/// es necesariamente el que puede rematarlo.
 ///
 /// LA PURGA NO CORRE EN EL ARRANQUE. Corre en el primer inicializar del shell,
 /// ya con sesión abierta, porque cada baja se audita y la auditoría exige un
@@ -71,7 +75,7 @@ public class ReciclajeService
     /// </summary>
     public async Task<string?> RestaurarAsync(ItemReciclaje item, CancellationToken ct = default)
     {
-        ExigirMandar();
+        ExigirPermiso(Permisos.ReciclajeRestaurar, "restaurar lo que está en la papelera");
 
         using var conexion = await _factory.AbrirAsync(ct);
         using var transaccion = await conexion.BeginTransactionAsync(ct);
@@ -125,7 +129,7 @@ public class ReciclajeService
     /// </summary>
     public async Task EliminarDefinitivoAsync(ItemReciclaje item, CancellationToken ct = default)
     {
-        ExigirMandar();
+        ExigirPermiso(Permisos.ReciclajeEliminar, "borrar definitivamente");
 
         if (item.Tipo == TipoReciclaje.Cliente)
         {
@@ -316,18 +320,14 @@ public class ReciclajeService
         }
     }
 
-    private static void ExigirVer()
-    {
-        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.Reciclaje))
-            throw new UnauthorizedAccessException(
-                "No tienes permiso para ver Reciclaje. Pídeselo al administrador.");
-    }
+    private static void ExigirVer() =>
+        ExigirPermiso(Permisos.Reciclaje, "ver Reciclaje");
 
-    private static void ExigirMandar()
+    private static void ExigirPermiso(string codigo, string queHacer)
     {
-        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.PrestamosEliminar))
+        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(codigo))
             throw new UnauthorizedAccessException(
-                "No tienes permiso para restaurar ni borrar definitivamente. Pídeselo al administrador.");
+                $"No tienes permiso para {queHacer}. Pídeselo al administrador.");
     }
 
     private static string EntidadDe(TipoReciclaje tipo) => tipo switch

@@ -420,9 +420,24 @@ public class UsuarioRepository
     }
 
     /// <summary>
-    /// Catálogo de permisos DE UN MODO (013): la unión de lo que otorgan los
-    /// roles de ese modo. Así los checkboxes de cada estancia nunca mezclan
-    /// permisos de otra. Excluye acceso_<modo> (eso lo maneja el combo de rol).
+    /// Catálogo de permisos DE UN MODO (013): los checkboxes que ve el Admin en
+    /// Usuarios &gt; Permisos. Así cada estancia nunca mezcla permisos de otra.
+    /// Excluye acceso_&lt;modo&gt; (eso lo maneja el combo de rol).
+    ///
+    /// SON DOS FUENTES (047), no una:
+    ///
+    ///  1. lo que otorgan los roles DE ESA ESTANCIA — como fue siempre;
+    ///  2. lo que <c>permiso_modo</c> declara para esa estancia.
+    ///
+    /// La segunda existe porque con solo la primera, un permiso que únicamente
+    /// tienen Admin y Programador (roles globales, <c>modo IS NULL</c>) no
+    /// aparecía en ningún catálogo: existía, funcionaba, y no había forma de
+    /// marcárselo a nadie. Le pasó a `reciclaje` y a `prestamos_eliminar`
+    /// cuando se crearon en la 046.
+    ///
+    /// La salida fácil era otorgárselos al Supervisor, pero eso los REGALA a
+    /// todo Supervisor. Con `permiso_modo` se hacen visibles sin dárselos a
+    /// nadie, que es lo que pidió el cliente: poder darlos, no darlos.
     /// </summary>
     public async Task<IReadOnlyList<Permiso>> ObtenerCatalogoPermisosDeModoAsync(string modo,
         CancellationToken ct = default)
@@ -430,11 +445,16 @@ public class UsuarioRepository
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            SELECT DISTINCT p.id, p.codigo, p.nombre, p.descripcion
+            SELECT p.id, p.codigo, p.nombre, p.descripcion
             FROM {DbNames.Permiso} p
-            JOIN {DbNames.RolPermiso} rp ON rp.permiso_id = p.id
-            JOIN {DbNames.Rol} r ON r.id = rp.rol_id
-            WHERE r.modo = @modo AND p.codigo NOT LIKE 'acceso\_%'
+            WHERE p.codigo NOT LIKE 'acceso\_%'
+              AND (EXISTS (SELECT 1
+                           FROM {DbNames.RolPermiso} rp
+                           JOIN {DbNames.Rol} r ON r.id = rp.rol_id
+                           WHERE rp.permiso_id = p.id AND r.modo = @modo)
+                   OR EXISTS (SELECT 1
+                              FROM {DbNames.PermisoModo} pm
+                              WHERE pm.permiso_id = p.id AND pm.modo = @modo))
             ORDER BY p.id;
             """;
         cmd.Parameters.AddWithValue("@modo", modo);

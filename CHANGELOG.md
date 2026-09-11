@@ -2,6 +2,43 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.2.1] — 2026-09-10 · Los permisos de Reciclaje, y la prueba de que no quedan fantasmas
+
+Reemplaza a la 2.2.0, que no llegó a instalarse en la clínica.
+
+### Corregido
+
+- **Los permisos de la 2.2.0 no aparecían en Usuarios > Permisos.** El catálogo
+  de checkboxes se arma con los permisos que otorga **algún rol de esa
+  estancia**, y `reciclaje` y `prestamos_eliminar` se habían dado solo a Admin y
+  Programador, que son roles globales (`modo IS NULL`). Resultado: existían,
+  funcionaban, y no había forma de marcárselos a nadie.
+
+  La salida fácil era otorgárselos al Supervisor, pero eso los **regala** a todo
+  Supervisor. Se agregó `permiso_modo`, una tabla que declara a qué catálogo
+  pertenece cada permiso **sin que ningún rol lo otorgue**. Con la tabla vacía el
+  comportamiento es idéntico al de antes, así que no toca nada existente.
+
+### Agregado
+
+- **Tres permisos para Reciclaje, no uno**, como pidió el cliente:
+  `reciclaje` (ver), `reciclaje_restaurar` (deshacer) y `reciclaje_eliminar`
+  (borrar para siempre). El que revisa qué se borró no es necesariamente el que
+  puede rematarlo. Cada botón de la pantalla mira el suyo.
+
+- **Prueba de integración contra MySQL real** que toma una foto de 16 números
+  —Panel, Reportes, listados— antes y después de eliminar, y exige que vuelvan
+  **exactamente** a como estaban. Después restaura y exige que vuelvan a los de
+  antes. Se verificó quitando a propósito uno de los 28 filtros: el test cayó
+  nombrando el número, RD$ 17,600 de capital colocado fantasma.
+
+### Verificado
+
+- Auditoría automática de los 5 repositorios que tocan préstamos: ninguna
+  consulta suma `cuota` o `pago` sin pasar por `prestamo`, que es por donde se
+  colaría un fantasma. El POS no toca préstamos.
+- `Permisos.Todos` (solo lo usan las pruebas) no incluía los permisos nuevos.
+
 ## [2.2.0] — 2026-09-10 · Eliminar un préstamo y devolver su comprobante
 
 Pedido del cliente: *"el empleado usó un NCF en un préstamo de prueba, se quiere

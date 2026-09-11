@@ -81,11 +81,19 @@ public partial class ReciclajeViewModel : ObservableObject
     public bool NoHayFilas => Filas.Count == 0;
 
     /// <summary>
-    /// Restaurar y borrar para siempre piden más permiso que mirar. Con solo
-    /// <c>reciclaje</c> la pantalla se ve pero los dos botones no.
+    /// Deshacer un borrado (047). Con solo <c>reciclaje</c> la pantalla se ve
+    /// pero este botón no aparece.
     /// </summary>
-    public bool PuedeMandar =>
-        SesionActual.EsAdmin || SesionActual.TienePermiso(Permisos.PrestamosEliminar);
+    public bool PuedeRestaurar =>
+        SesionActual.EsAdmin || SesionActual.TienePermiso(Permisos.ReciclajeRestaurar);
+
+    /// <summary>
+    /// Borrar para siempre (047). Va aparte de <see cref="PuedeRestaurar"/>
+    /// porque son poderes distintos: se puede querer que alguien deshaga
+    /// borrados sin poder rematarlos.
+    /// </summary>
+    public bool PuedeEliminarDefinitivo =>
+        SesionActual.EsAdmin || SesionActual.TienePermiso(Permisos.ReciclajeEliminar);
 
     public bool EsGavetaPrestamos => Gaveta == TipoReciclaje.Prestamo;
     public bool EsGavetaClientes => Gaveta == TipoReciclaje.Cliente;
@@ -243,7 +251,8 @@ public partial class ReciclajeViewModel : ObservableObject
         OnPropertyChanged(nameof(EsGavetaContratos));
         OnPropertyChanged(nameof(TituloCodigo));
         OnPropertyChanged(nameof(TituloDescripcion));
-        OnPropertyChanged(nameof(PuedeMandar));
+        OnPropertyChanged(nameof(PuedeRestaurar));
+        OnPropertyChanged(nameof(PuedeEliminarDefinitivo));
         OnPropertyChanged(nameof(HaySeleccion));
     }
 }

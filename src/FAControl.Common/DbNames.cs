@@ -12,6 +12,8 @@ public static class DbNames
     public const string Rol = "rol";
     public const string Permiso = "permiso";
     public const string RolPermiso = "rol_permiso";
+    /// <summary>A que catalogo de permisos pertenece cada permiso (047).</summary>
+    public const string PermisoModo = "permiso_modo";
     public const string UsuarioPermiso = "usuario_permiso";
     public const string UsuarioModoRol = "usuario_modo_rol";   // roles por modo (011)
     public const string UsuarioModoPermiso = "usuario_modo_permiso";   // permisos por pantalla (013)

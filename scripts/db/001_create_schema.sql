@@ -55,6 +55,26 @@ CREATE TABLE rol_permiso (
 -- -------------------------------------------------------------
 -- usuario: empleados del negocio (MULTIUSUARIO desde 2026-07-16)
 -- -------------------------------------------------------------
+-- -------------------------------------------------------------
+-- permiso_modo (047): a que catalogo de Usuarios > Permisos pertenece cada
+-- permiso, INDEPENDIENTE de que rol lo otorgue.
+--
+-- Sin esto, un permiso que solo tienen Admin y Programador (roles globales,
+-- modo NULL) no aparece en los checkboxes de ninguna estancia: existe, funciona
+-- y no hay forma de darselo a nadie. Le paso a `reciclaje` y a
+-- `prestamos_eliminar` en la 046.
+--
+-- La alternativa era otorgarselos al Supervisor, pero eso los REGALA. Esta
+-- tabla los hace visibles sin darselos a nadie.
+-- -------------------------------------------------------------
+CREATE TABLE permiso_modo (
+  permiso_id INT UNSIGNED NOT NULL,
+  modo       ENUM('prestcontrol','dealercontrol','autocontrol','pos500') NOT NULL,
+  PRIMARY KEY (permiso_id, modo),
+  CONSTRAINT fk_permiso_modo_permiso FOREIGN KEY (permiso_id)
+    REFERENCES permiso (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE usuario (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   username      VARCHAR(50)  NOT NULL,
@@ -771,6 +791,8 @@ INSERT INTO permiso (codigo, nombre, descripcion) VALUES
   -- borrar un prestamo no son el mismo poder.
   ('prestamos_eliminar',  'Préstamos (eliminar)',      'Eliminar un préstamo por completo y, si corresponde, liberar su NCF'),
   ('reciclaje',           'Reciclaje',                 'Ver los préstamos, clientes y contratos eliminados'),
+  ('reciclaje_restaurar', 'Reciclaje (restaurar)',     'Devolver al sistema un préstamo, cliente o contrato eliminado'),
+  ('reciclaje_eliminar',  'Reciclaje (borrar para siempre)', 'Borrado permanente e irreversible desde la papelera. No queda respaldo'),
   ('cobros',              'Cobros',                    'Registrar pagos y emitir recibos'),
   -- Almacen de contratos (033): pagares + expediente de papeles del cliente.
   ('contratos',           'Contratos',                 'Almacén de contratos: pagarés y expediente de papeles del cliente'),
@@ -870,6 +892,16 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.id, p.id FROM rol r CROSS JOIN permiso p
 WHERE r.nombre = 'Vendedor' AND r.modo = 'pos500'
   AND p.codigo IN ('vender','clientes','clientes_editar','comprobantes','acceso_pos500');
+
+
+-- Catalogo de Reciclaje (047): visibles en PrestControl y AutoControl, que son
+-- las dos estancias con prestamos. NINGUN rol de estancia los otorga: se dan
+-- uno por uno desde Usuarios > Permisos.
+INSERT INTO permiso_modo (permiso_id, modo)
+SELECT p.id, m.modo
+FROM permiso p
+CROSS JOIN (SELECT 'prestcontrol' AS modo UNION ALL SELECT 'autocontrol') m
+WHERE p.codigo IN ('prestamos_eliminar','reciclaje','reciclaje_restaurar','reciclaje_eliminar');
 
 
 -- =============================================================
