@@ -348,49 +348,14 @@ public static class DocumentosDealFactory
             BorderThickness = new Thickness(0, 0, 0, 0.5)
         };
 
-    private static Table Firmas(string nombreIzq, string rolIzq, string nombreDer, string rolDer)
-    {
-        // Anchos FIJOS: con columnas estrella las celdas colapsan y el nombre
-        // sale en vertical (una letra por línea).
-        var tabla = new Table { CellSpacing = 0 };
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(88) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-
-        var grupo = new TableRowGroup();
-        var fila = new TableRow();
-        fila.Cells.Add(CeldaFirma(nombreIzq, rolIzq));
-        fila.Cells.Add(new TableCell());
-        fila.Cells.Add(CeldaFirma(nombreDer, rolDer));
-        grupo.Rows.Add(fila);
-        tabla.RowGroups.Add(grupo);
-        return tabla;
-    }
-
-    private static TableCell CeldaFirma(string nombre, string rol)
-    {
-        var celda = new TableCell();
-        celda.Blocks.Add(new Paragraph(new Run("____________________________"))
-        {
-            Margin = new Thickness(0),
-            TextAlignment = TextAlignment.Center,
-            Foreground = TintaSuave
-        });
-        celda.Blocks.Add(new Paragraph(new Run(nombre))
-        {
-            Margin = new Thickness(0, 2, 0, 0),
-            FontSize = 11,
-            TextAlignment = TextAlignment.Center
-        });
-        celda.Blocks.Add(new Paragraph(new Run(rol))
-        {
-            Margin = new Thickness(0),
-            FontSize = 9,
-            Foreground = TintaSuave,
-            TextAlignment = TextAlignment.Center
-        });
-        return celda;
-    }
+    /// <summary>
+    /// Firmas en un bloque indivisible (2026-09-13): como tabla, el salto de
+    /// página podía partir la fila y separar la raya del nombre.
+    /// </summary>
+    private static BlockUIContainer Firmas(string nombreIzq, string rolIzq, string nombreDer, string rolDer) =>
+        BloqueFirmas.Indivisible(BloqueFirmas.Par(
+            new Firmante(nombreIzq, rolIzq), new Firmante(nombreDer, rolDer),
+            separacion: 88, espacioDespues: 0));
 
     private static string Moneda(decimal valor) => $"RD$ {valor.ToString("N2", CulturaRd)}";
 

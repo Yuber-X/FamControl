@@ -29,7 +29,13 @@ public static class ImpresoraRecibos
     /// <summary>
     /// Imprime un FlowDocument, que PAGINA SOLO: sirve para documentos altos
     /// como el pagaré de 48 cuotas, que con PrintVisual se recortaba.
-    /// El documento se ajusta al área imprimible real de la impresora elegida.
+    ///
+    /// La hoja sale paginada IGUAL que en la vista previa y en el PDF (ver
+    /// <see cref="DocumentoImprimible"/>). Hasta el 2026-09-13 aquí se refluía
+    /// el texto al área de la impresora con otro margen, y el corte de página
+    /// caía en otro lugar: así se perdieron los nombres en las firmas del
+    /// pagaré notarial. Ahora, si la impresora tiene menos área que la hoja,
+    /// la página se achica entera en vez de rearmarse.
     /// </summary>
     public static bool ImprimirDocumento(System.Windows.Documents.FlowDocument documento, string descripcion)
     {
@@ -37,12 +43,9 @@ public static class ImpresoraRecibos
         if (dialogo.ShowDialog() != true)
             return false;
 
-        documento.PageWidth = dialogo.PrintableAreaWidth;
-        documento.PageHeight = dialogo.PrintableAreaHeight;
-        documento.PagePadding = new Thickness(48);
-        documento.ColumnWidth = double.PositiveInfinity;
-
-        var paginador = ((System.Windows.Documents.IDocumentPaginatorSource)documento).DocumentPaginator;
+        var area = new Size(dialogo.PrintableAreaWidth, dialogo.PrintableAreaHeight);
+        var paginador = DocumentoImprimible.Paginar(documento,
+            area.Width > 0 && area.Height > 0 ? area : null);
         dialogo.PrintDocument(paginador, descripcion);
         return true;
     }
@@ -56,14 +59,12 @@ public static class ImpresoraRecibos
         string rutaDestino, string titulo)
     {
         const double escala = 2.0;                 // 96 → 192 DPI
-        documento.PageWidth = 816;                 // carta a 96 DPI
-        documento.PageHeight = 1056;
-        documento.PagePadding = new Thickness(64);
-        documento.ColumnWidth = double.PositiveInfinity;
 
-        var paginador = ((System.Windows.Documents.IDocumentPaginatorSource)documento).DocumentPaginator;
-        paginador.PageSize = new Size(816, 1056);
-        paginador.ComputePageCount();
+        // La geometría de la fábrica, sin tocarla: el PDF archivado en el
+        // expediente tiene que ser la misma hoja que se imprimió y se firmó.
+        // Hasta el 2026-09-13 aquí se forzaba el margen a 64 y el acta notarial
+        // (que usa 72) se paginaba distinto en el PDF que en el papel.
+        var paginador = DocumentoImprimible.Paginar(documento);
 
         using var pdf = new PdfDocument();
         pdf.Info.Title = titulo;

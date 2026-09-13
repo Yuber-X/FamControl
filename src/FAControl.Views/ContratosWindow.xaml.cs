@@ -27,6 +27,7 @@ public partial class ContratosWindow : Window
     private readonly DuenoExpediente? _expedienteDe;
     private readonly ViewModels.ExpedienteViewModel? _expediente;
     private TipoContrato _seleccionado;
+    private System.Windows.Documents.FlowDocument? _documentoEnPantalla;
 
     /// <param name="expedienteDe">
     /// Préstamo en cuyo expediente se archiva lo impreso. Null solo en el
@@ -73,7 +74,10 @@ public partial class ContratosWindow : Window
 
         // Un FlowDocument tiene un solo padre lógico: el del visor no se puede
         // mandar también a la impresora, así que siempre se pide uno nuevo.
-        Visor.Document = ContratoDocumentFactory.Crear(tipo, _contrato);
+        // Se guarda en un campo: las hojas del visor dibujan las páginas de
+        // ESE documento y no pueden quedar huérfanas si lo recoge el GC.
+        _documentoEnPantalla = ContratoDocumentFactory.Crear(tipo, _contrato);
+        Visor.Document = DocumentoImprimible.AVistaPrevia(_documentoEnPantalla);
         Visor.Zoom = 100;
         EtiquetaZoom.Text = "100%";
 

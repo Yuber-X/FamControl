@@ -39,8 +39,22 @@
     <!-- ===== Vista previa ===== -->
     <Border Grid.Row="1" Background="{DynamicResource Brush.FondoApp}" CornerRadius="8"
             BorderBrush="{DynamicResource Brush.BordeEstandar}" BorderThickness="1">
-      <FlowDocumentPageViewer x:Name="Visor" Background="Transparent"
-                              Zoom="100" MinZoom="50" MaxZoom="300" />
+      <!-- DocumentViewer con hojas ya paginadas y no FlowDocumentPageViewer
+           (2026-09-13): el visor de FlowDocument pagina por su cuenta, no
+           dibuja el pie de página y no garantizaba cortar donde corta la
+           impresora. Aqui se ve exactamente la hoja que sale en papel.
+           La plantilla deja solo el area de scroll: la barra propia del
+           DocumentViewer trae su boton de imprimir, que se saltaria el
+           archivado en el expediente. -->
+      <DocumentViewer x:Name="Visor" Background="Transparent" Zoom="100">
+        <DocumentViewer.Template>
+          <ControlTemplate TargetType="DocumentViewer">
+            <ScrollViewer x:Name="PART_ContentHost" CanContentScroll="True"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          Focusable="False" />
+          </ControlTemplate>
+        </DocumentViewer.Template>
+      </DocumentViewer>
     </Border>
 
     <!-- ===== Aviso de datos faltantes ===== -->

@@ -46,6 +46,7 @@ public static class PagareDocumentFactory
         // Tamaño carta (8.5 x 11 pulgadas a 96 DPI)
         doc.PageWidth = 816;
         doc.PageHeight = 1056;
+        DocumentoImprimible.SetPie(doc, new PieDePagina(p.NombreNegocio, $"Pagaré  ·  Préstamo {p.CodigoPrestamo}"));
 
         // --- Encabezado de marca: logo FA vectorial + negocio + regla dorada ---
         var contacto = new[] { p.Prestamista, p.Ciudad, p.Telefono, p.Email }
@@ -96,14 +97,23 @@ public static class PagareDocumentFactory
             $"Al firmar acepto compartir esta información crediticia con {p.NombreNegocio}.",
             11, FontWeights.Normal, espacioDespues: 40));
 
-        // --- Firmas ---
-        doc.Blocks.Add(Firmas(p.DeudorNombre, acreedor));
-
-        // --- Fecha ---
-        var fecha = Parrafo(DateTime.Now.ToString(@"dd'.'MM'.'yyyy hh':'mm tt", CulturaRd),
-            10, FontWeights.Normal, TintaSuave, espacioAntes: 30);
-        fecha.TextAlignment = TextAlignment.Center;
-        doc.Blocks.Add(fecha);
+        // --- Firmas y fecha ---
+        // Un solo bloque indivisible (2026-09-13): antes eran una tabla y el
+        // salto de página podía partir la fila, dejando la raya en una hoja y
+        // el nombre en la otra, o en ninguna.
+        var firmas = new StackPanel();
+        firmas.Children.Add(BloqueFirmas.Par(
+            new Firmante(p.DeudorNombre), new Firmante(acreedor),
+            separacion: 88, espacioDespues: 30));
+        firmas.Children.Add(new TextBlock
+        {
+            Text = DateTime.Now.ToString(@"dd'.'MM'.'yyyy hh':'mm tt", CulturaRd),
+            FontFamily = Fuente,
+            FontSize = 10,
+            Foreground = TintaSuave,
+            TextAlignment = TextAlignment.Center
+        });
+        doc.Blocks.Add(BloqueFirmas.Indivisible(firmas));
 
         return doc;
     }
@@ -203,45 +213,6 @@ public static class PagareDocumentFactory
             BorderBrush = Linea,
             BorderThickness = new Thickness(0, 0, 0, 0.5)
         };
-    }
-
-    private static Table Firmas(string deudor, string acreedor)
-    {
-        // Anchos FIJOS: con columnas estrella las celdas colapsaban y el nombre
-        // salía en vertical (una letra por línea).
-        var tabla = new Table { CellSpacing = 0 };
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(88) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-
-        var grupo = new TableRowGroup();
-        var fila = new TableRow();
-        fila.Cells.Add(CeldaFirma(deudor));
-        fila.Cells.Add(new TableCell());
-        fila.Cells.Add(CeldaFirma(acreedor));
-        grupo.Rows.Add(fila);
-        tabla.RowGroups.Add(grupo);
-        return tabla;
-    }
-
-    private static TableCell CeldaFirma(string nombre)
-    {
-        var raya = new Paragraph(new Run("____________________________"))
-        {
-            Margin = new Thickness(0),
-            TextAlignment = TextAlignment.Center,
-            Foreground = TintaSuave
-        };
-        var texto = new Paragraph(new Run(nombre))
-        {
-            Margin = new Thickness(0, 2, 0, 0),
-            FontSize = 11,
-            TextAlignment = TextAlignment.Center
-        };
-        var celda = new TableCell();
-        celda.Blocks.Add(raya);
-        celda.Blocks.Add(texto);
-        return celda;
     }
 
     private static Paragraph Parrafo(string texto, double tamano, FontWeight peso,

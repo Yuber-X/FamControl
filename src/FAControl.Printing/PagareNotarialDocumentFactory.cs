@@ -65,6 +65,10 @@ public static class PagareNotarialDocumentFactory
             PageWidth = 816,      // carta, 8.5" a 96 DPI
             PageHeight = 1056
         };
+        DocumentoImprimible.SetPie(doc, new PieDePagina(
+            n.Deuda.NombreNegocio,
+            (conTablaDeCuotas ? "Pagaré notarial y cuadro de pagos" : "Pagaré notarial") +
+            $"  ·  Préstamo {n.Deuda.CodigoPrestamo}"));
 
         // ---------- Encabezado ----------
         doc.Blocks.Add(Encabezado(n.Deuda.NombreNegocio));
@@ -96,17 +100,15 @@ public static class PagareNotarialDocumentFactory
         doc.Blocks.Add(Clausula("SEXTO", Sexto(n)));
         doc.Blocks.Add(Clausula("SÉPTIMO", Septimo(a)));
 
-        // ---------- Cierre ----------
-        doc.Blocks.Add(Justificado(
-            "Acto que fue leído el día, mes y año antes indicados, en alta voz, en presencia de " +
-            "los comparecientes y testigos, quienes lo encontraron conforme a sus declaraciones, " +
-            "a los cuales puse en conocimiento de las implicaciones de violar la ley que tipifica " +
-            "y castiga el perjurio, y en señal de aprobación lo firmaron junto conmigo y por ante " +
-            "mí, Notario Público, que CERTIFICO Y DOY FE.", espacioAntes: 12, espacioDespues: 34));
-
-        // ---------- Firmas ----------
-        foreach (var bloque in Firmas(n))
-            doc.Blocks.Add(bloque);
+        // ---------- Cierre, firmas y fin del acto ----------
+        // Pedido del cliente 2026-09-12: las firmas en la SEGUNDA hoja, juntas,
+        // y una constancia de que ahí termina el contrato. Van en un solo
+        // bloque indivisible: si no entra entero en una hoja, baja entero a la
+        // siguiente, y nunca más se separa la raya del nombre.
+        var paginasTexto = new Run();
+        var cierre = BloqueFirmas.Indivisible(Cierre(n, paginasTexto, conTablaDeCuotas), espacioAntes: 12);
+        doc.Blocks.Add(cierre);
+        FijarFirmasEnSegundaHoja(doc, cierre, paginasTexto);
 
         // ---------- Tabla de cuotas (solo el combinado) ----------
         if (conTablaDeCuotas)
@@ -406,90 +408,145 @@ public static class PagareNotarialDocumentFactory
         };
 
     /// <summary>
-    /// Las firmas del acta: acreedora, deudor, los dos testigos y el notario.
-    /// Van de a dos por fila para que entren en el ancho de la hoja, y el
-    /// notario cierra solo, centrado, como corresponde.
+    /// El cierre del acta como UN bloque: el "leído en alta voz", las cinco
+    /// firmas y la constancia de fin.
+    ///
+    /// Las firmas van de a dos por fila para que entren en el ancho de la
+    /// hoja, y el notario cierra solo, centrado, como corresponde.
     /// </summary>
-    private static IEnumerable<Block> Firmas(PagareNotarialImpreso n)
+    private static UIElement Cierre(PagareNotarialImpreso n, Run paginasTexto, bool conTablaDeCuotas)
     {
         var a = n.Acto;
+        var panel = new StackPanel();
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Acto que fue leído el día, mes y año antes indicados, en alta voz, en presencia de " +
+                   "los comparecientes y testigos, quienes lo encontraron conforme a sus declaraciones, " +
+                   "a los cuales puse en conocimiento de las implicaciones de violar la ley que tipifica " +
+                   "y castiga el perjurio, y en señal de aprobación lo firmaron junto conmigo y por ante " +
+                   "mí, Notario Público, que CERTIFICO Y DOY FE.",
+            FontFamily = Fuente,
+            FontSize = 11.5,
+            Foreground = Tinta,
+            TextAlignment = TextAlignment.Justify,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 19,
+            Margin = new Thickness(0, 0, 0, 84)
+        });
 
         var acreedora = a.Representante.EstaVacia
-            ? n.Deuda.NombreNegocio
+            ? n.Deuda.NombreNegocio.ToUpperInvariant()
             : a.Representante.Nombre.ToUpperInvariant();
-        yield return ParFirmas(
-            (acreedora, $"Acreedora, en representación de {n.Deuda.NombreNegocio}"),
-            (n.Deuda.DeudorNombre.ToUpperInvariant(), Genero.EsFemenino(a.Deudor.Sexo) ? "Deudora" : "Deudor"));
+        panel.Children.Add(BloqueFirmas.Par(
+            new Firmante(acreedora, $"Acreedora, en representación de {n.Deuda.NombreNegocio}"),
+            new Firmante(n.Deuda.DeudorNombre.ToUpperInvariant(),
+                Genero.EsFemenino(a.Deudor.Sexo) ? "Deudora" : "Deudor"),
+            espacioDespues: 84));
 
         var testigos = a.TestigosConNombre;
-        yield return ParFirmas(
-            (testigos.Count > 0 ? testigos[0].Nombre.ToUpperInvariant() : string.Empty, "Testigo"),
-            (testigos.Count > 1 ? testigos[1].Nombre.ToUpperInvariant() : string.Empty, "Testigo"));
+        panel.Children.Add(BloqueFirmas.Par(
+            new Firmante(testigos.Count > 0 ? testigos[0].Nombre.ToUpperInvariant() : string.Empty, "Testigo"),
+            new Firmante(testigos.Count > 1 ? testigos[1].Nombre.ToUpperInvariant() : string.Empty, "Testigo"),
+            espacioDespues: 84));
 
-        yield return FirmaCentrada(a.Notario.Nombre.ToUpperInvariant(), "Notario Público");
+        panel.Children.Add(BloqueFirmas.Centrada(
+            new Firmante(a.Notario.Nombre.ToUpperInvariant(), "Notario Público"), espacioDespues: 48));
+
+        panel.Children.Add(FinDelActo(paginasTexto, conTablaDeCuotas));
+        return panel;
     }
 
-    private static Table ParFirmas((string Nombre, string Rol) izquierda, (string Nombre, string Rol) derecha)
+    /// <summary>
+    /// La constancia de que el contrato termina en las firmas (pedido del
+    /// cliente 2026-09-12). Cierra la puerta a que alguien escriba algo en el
+    /// blanco que queda debajo y lo haga pasar por parte del acta.
+    ///
+    /// El número de hojas se completa después de paginar (ver
+    /// <see cref="FijarFirmasEnSegundaHoja"/>): hasta no paginar no se sabe.
+    /// </summary>
+    private static UIElement FinDelActo(Run paginasTexto, bool conTablaDeCuotas)
     {
-        // Anchos FIJOS: con columnas estrella las celdas colapsan y el nombre
-        // sale en vertical, una letra por línea (defecto ya visto en el pagaré).
-        var tabla = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 34) };
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(72) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
+        var panel = new StackPanel();
 
-        var grupo = new TableRowGroup();
-        var fila = new TableRow();
-        fila.Cells.Add(CeldaFirma(izquierda.Nombre, izquierda.Rol));
-        fila.Cells.Add(new TableCell());
-        fila.Cells.Add(CeldaFirma(derecha.Nombre, derecha.Rol));
-        grupo.Rows.Add(fila);
-        tabla.RowGroups.Add(grupo);
-        return tabla;
-    }
-
-    private static Table FirmaCentrada(string nombre, string rol)
-    {
-        var tabla = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 8) };
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(186) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(300) });
-        tabla.Columns.Add(new TableColumn { Width = new GridLength(186) });
-
-        var grupo = new TableRowGroup();
-        var fila = new TableRow();
-        fila.Cells.Add(new TableCell());
-        fila.Cells.Add(CeldaFirma(nombre, rol));
-        fila.Cells.Add(new TableCell());
-        grupo.Rows.Add(fila);
-        tabla.RowGroups.Add(grupo);
-        return tabla;
-    }
-
-    private static TableCell CeldaFirma(string nombre, string rol)
-    {
-        var celda = new TableCell();
-        celda.Blocks.Add(new Paragraph(new Run("________________________________________"))
+        // "FIN DEL ACTO" entre dos reglas doradas, el mismo acento del encabezado
+        var vineta = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        vineta.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        vineta.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        vineta.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var reglaIzq = new Border { Height = 1.2, Background = BrushOro, VerticalAlignment = VerticalAlignment.Center };
+        var reglaDer = new Border { Height = 1.2, Background = BrushOro, VerticalAlignment = VerticalAlignment.Center };
+        var rotulo = new TextBlock
         {
-            Margin = new Thickness(0),
-            TextAlignment = TextAlignment.Center,
-            Foreground = TintaSuave
-        });
-        celda.Blocks.Add(new Paragraph(new Run(string.IsNullOrWhiteSpace(nombre) ? " " : nombre))
-        {
-            Margin = new Thickness(0, 2, 0, 0),
+            Text = "FIN DEL ACTO",
+            FontFamily = Fuente,
             FontSize = 10.5,
-            FontWeight = FontWeights.SemiBold,
-            TextAlignment = TextAlignment.Center
-        });
-        celda.Blocks.Add(new Paragraph(new Run(rol))
+            FontWeight = FontWeights.Bold,
+            Foreground = BrushNavy,
+            Margin = new Thickness(14, 0, 14, 0)
+        };
+        Grid.SetColumn(reglaIzq, 0);
+        Grid.SetColumn(rotulo, 1);
+        Grid.SetColumn(reglaDer, 2);
+        vineta.Children.Add(reglaIzq);
+        vineta.Children.Add(rotulo);
+        vineta.Children.Add(reglaDer);
+        panel.Children.Add(vineta);
+
+        var texto = new TextBlock
         {
-            Margin = new Thickness(0),
-            FontSize = 9.5,
+            FontFamily = Fuente,
+            FontSize = 10,
             Foreground = TintaSuave,
-            TextAlignment = TextAlignment.Center
-        });
-        return celda;
+            TextAlignment = TextAlignment.Justify,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 16
+        };
+        texto.Inlines.Add(new Run("Hasta aquí el presente acto de pagaré notarial, que consta de "));
+        texto.Inlines.Add(paginasTexto);
+        texto.Inlines.Add(new Run(
+            ", todas numeradas al pie. Después de las firmas que anteceden no existe texto, " +
+            "cláusula, enmienda ni anotación alguna que forme parte de este documento; cualquier " +
+            "agregado posterior, sea manuscrito o impreso, carece de validez y no obliga a las partes."));
+        if (conTablaDeCuotas)
+            texto.Inlines.Add(new Run(
+                " El cuadro de pagos que se anexa a continuación solo detalla el calendario acordado en " +
+                "la cláusula PRIMERO."));
+        panel.Children.Add(texto);
+        return panel;
     }
+
+    /// <summary>
+    /// Garantiza que el cierre y las firmas queden en la segunda hoja o más
+    /// adelante, nunca en la primera, y escribe cuántas hojas tiene el acta.
+    ///
+    /// Se pagina de verdad para saberlo. Si toda el acta entra en una sola
+    /// hoja (sin garantía ni testigos cargados, por ejemplo), el cierre se
+    /// manda a la segunda. Si ya pasa de una, el bloque indivisible cae solo
+    /// donde corresponde y no se fuerza nada: un salto forzado ahí dejaría una
+    /// hoja casi en blanco.
+    ///
+    /// Se llama ANTES de agregar el cuadro de pagos del combinado, así que la
+    /// cuenta es solo la del acta.
+    /// </summary>
+    private static void FijarFirmasEnSegundaHoja(FlowDocument doc, BlockUIContainer cierre, Run paginasTexto)
+    {
+        paginasTexto.Text = TextoHojas(2);
+        if (DocumentoImprimible.ContarPaginas(doc) <= 1)
+            cierre.BreakPageBefore = true;
+
+        // "dos" y "tres" no miden lo mismo y en teoría eso podría mover el
+        // corte; se confirma con el número real.
+        var hojas = DocumentoImprimible.ContarPaginas(doc);
+        paginasTexto.Text = TextoHojas(hojas);
+        var confirmadas = DocumentoImprimible.ContarPaginas(doc);
+        if (confirmadas != hojas)
+            paginasTexto.Text = TextoHojas(confirmadas);
+    }
+
+    private static string TextoHojas(int hojas) =>
+        $"{NumeroALetras.ConCifraDosDigitos(hojas, capitalizar: false, genero: NumeroALetras.GeneroPalabra.Femenino)} " +
+        (hojas == 1 ? "hoja" : "hojas");
 
     private static Table TablaCuotas(PagareImpreso p)
     {
