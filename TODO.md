@@ -2,6 +2,42 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Ronda del 2026-09-13 — metodos abiertos y pagare notarial (2.3.0)
+
+Pedidos del txt de `Freelancer - Claude Active\FamControl` (2026-09-12) y del
+chat con Marleni y Jean Carlo (2026-09-11).
+
+- [x] Pagare notarial: nombres cortados al imprimir. Causa: tres paginaciones
+      distintas + tabla de firmas partible. `DocumentoImprimible` + `BloqueFirmas`
+- [x] Notarial: firmas en la segunda hoja, "FIN DEL ACTO", pie de pagina
+- [x] Pagare: mismos margenes en vista previa, PDF e impresora
+- [x] Metodo nuevo: interes fijo primero, capital despues (abierto a abonos)
+- [x] Metodo nuevo: sistema frances abierto
+- [x] Migracion 048 (ENUM) con prueba sobre base vieja
+- [x] Barrido: el acta decia "cuotas de X cada una" en metodos de cuotas variables
+- [x] Barrido: el paginador ya no revienta si se pide la misma hoja dos veces
+- [x] Manual: metodos abiertos, abono a capital en Cobros, como sale el notarial;
+      voseo que quedaba
+
+### Decisiones de Yuber (2026-09-13)
+- Diferido abierto: tras un abono, MISMO PLAZO y cuota baja
+- Frances abierto: tras un abono, MISMA CUOTA y plazo mas corto
+- El interes pagado NO rebaja capital; solo los abonos
+
+### Para confirmar con el cliente
+- [ ] El texto nuevo del acta (cuotas de monto variable, clausula de abonos y
+      FIN DEL ACTO) conviene que lo lea su notario antes de usarlo
+- [ ] "Trata de alargarlo un poco mas" se interpreto como alargar el cierre
+      (constancia de fin); si querian mas clausulas, hay que pedirselas
+
+### Pendiente de probar a mano
+- [ ] Imprimir en papel el notarial de un prestamo real: firmas juntas en la
+      hoja 2, nombres completos, pie con numero de pagina
+- [ ] Crear un prestamo "frances abierto", cobrar la primera cuota con abono y
+      ver en el detalle las cuotas canceladas en cero al final
+- [ ] Crear un "interes primero, capital despues (abierto)" y en Cobros escribir
+      un abono: leer el aviso de como queda la proxima cuota antes de registrar
+
 ## Ronda del 2026-09-10 (tarde) — permisos y fantasmas (2.2.1)
 
 - [x] BUG: los permisos de la 2.2.0 no salian en Usuarios > Permisos. El

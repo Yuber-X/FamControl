@@ -1,4 +1,4 @@
-# Manual de usuario — FAControl
+﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
 Versión del programa: 2.0.2 · Fecha de este manual: 20 de agosto de 2026
@@ -332,9 +332,9 @@ Acá se arma un préstamo. Se llena en orden:
 7. **Fecha de la primera cuota**
 
 A medida que escribes, **abajo aparece la tabla de cuotas** con lo que va a
-pagar en cada una. Revisala con el cliente **antes** de guardar.
+pagar en cada una. Revísala con el cliente **antes** de guardar.
 
-#### Los cuatro métodos de cálculo
+#### Los seis métodos de cálculo
 
 Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 
@@ -344,6 +344,8 @@ Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 | **Sistema francés** | Cuota siempre igual, pero el interés se saca sobre lo que falta | Cuando quieres que la cuota no cambie y el interés baje solo |
 | **Abierto (solo interés)** | Paga **solo el interés** todos los meses; el capital queda abierto | Montos grandes "a sola firma", que se renuevan |
 | **Interés fijo primero, capital después** | Los primeros meses solo interés; después empieza a bajar el capital | El trato de los clientes viejos (ver abajo) |
+| **Interés fijo primero, capital después (abierto a abonos)** | Igual que el anterior, pero si abona a capital, las cuotas que faltan bajan | Clientes que traen abonos grandes cuando pueden (ver abajo) |
+| **Sistema francés abierto (abonos a capital)** | Meses de solo interés y después cuota fija; si abona, termina antes | Clientes que depositan siempre lo mismo y a veces abonan de más |
 
 #### Interés fijo primero, capital después
 
@@ -381,7 +383,7 @@ puro interés, el número es **7**.
 
 Debajo, el programa te dice en palabras lo que va a pasar: *"Cuotas 1 a 6: solo
 interés. Desde la 7 se agrega el abono a capital (12 cuotas para saldar)."*
-Leelo antes de guardar: es la forma más rápida de confirmar que entendió lo
+Léelo antes de guardar: es la forma más rápida de confirmar que entendió lo
 mismo que tú.
 
 ```
@@ -397,6 +399,50 @@ mismo que tú.
 
 > 💡 **La diferencia con el Francés:** en el francés la cuota es siempre la
 > misma. Acá **la cuota va bajando** desde que arranca el capital.
+
+#### Los dos métodos abiertos a abonos
+
+Son para el cliente que *"trae hasta 500,000 y necesita que se reste al capital
+y se reduzca el interés del mes siguiente"*. En los dos:
+
+- El interés de cada cuota se saca **sobre lo que el cliente todavía debe**.
+- Lo que paga de **interés no baja la deuda**. Solo la bajan los **abonos a
+  capital**.
+- Cuando abona, el programa **recalcula las cuotas que todavía no vencen**. Las
+  que ya vencieron o ya tienen algo cobrado no se tocan.
+
+La diferencia está en **qué se ajusta** después del abono:
+
+| Método | Después de un abono… |
+|---|---|
+| **Interés fijo primero, capital después (abierto)** | El préstamo termina **en la misma fecha**, pero cada cuota **paga menos** |
+| **Sistema francés abierto** | La cuota **sigue igual**, va más a capital y el préstamo **termina antes** |
+
+**Ejemplo real** — RD$1,000,000 al 5% mensual, 13 cuotas, 6 meses de solo
+interés. En el mes 7 el cliente trae RD$550,000: la cuota y un abono.
+
+| Mes | Interés | Abono a capital | **Paga** | Le queda debiendo |
+|---|---|---|---|---|
+| 1 a 6 | 50,000.00 | 0 | **50,000.00** | 1,000,000.00 |
+| 7 | 50,000.00 | 500,000.00 | **550,000.00** | 500,000.00 |
+| 8 | 25,000.00 | 83,333.33 | **108,333.33** | 416,666.67 |
+| 9 | 20,833.33 | 83,333.33 | **104,166.66** | 333,333.34 |
+| … | … | … | … | … |
+| 13 | 4,166.67 | 83,333.35 | **87,500.02** | 0.00 |
+
+Desde el mes 8 el interés se saca sobre 500,000 y no sobre el millón.
+
+Con el **francés abierto**, en cambio, el cliente seguiría pagando la misma
+cuota de siempre; como el interés bajó, más dinero va a capital y **las últimas
+cuotas sobran**. El programa las deja **canceladas en cero** (no las borra) y el
+préstamo se da por pagado cuando termina de pagar las que quedan.
+
+El recuadro de **¿desde qué cuota se cobra el capital?** también aparece con
+estos dos métodos. En el francés abierto, si no quieres meses de solo interés,
+elige la cuota **1**.
+
+> ⚠️ **Estos dos métodos no cambian los préstamos que ya existen.** Un préstamo
+> hecho con otro método sigue funcionando como el día que se firmó.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -446,11 +492,11 @@ pagadas y cuánto falta.
 
 **La pantalla que más vas a usar.** Acá se anota la plata que entra.
 
-1. **Buscá el cliente** o el préstamo
-2. **Elegí la cuota** que está pagando
-3. **Escribí cuánto paga** — puede ser la cuota completa o una parte
-4. **Elegí cómo paga** — efectivo, transferencia, cheque u otro
-5. Apretá **Registrar pago**
+1. **Busca el cliente** o el préstamo
+2. **Elige la cuota** que está pagando
+3. **Escribe cuánto paga** — puede ser la cuota completa o una parte
+4. **Elige cómo paga** — efectivo, transferencia, cheque u otro
+5. Aprieta **Registrar pago**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -468,12 +514,30 @@ El programa **imprime el recibo** solo. Ese papel es del cliente.
 
 > ⚠️ **Un pago registrado no se borra nunca.** Si te equivocaste, no busques
 > el botón de eliminar: no existe, y es a propósito. La plata ya se movió y
-> el recibo ya está en la mano del cliente. Llamá al desarrollador.
+> el recibo ya está en la mano del cliente. Llama al desarrollador.
 
 **Dos botones que ahorran tiempo:**
 
 - **Cuota completa** — pone el monto exacto de la cuota, para no tipearlo
 - **Liquidar préstamo** — el cliente quiere pagar todo hoy y cerrar
+
+#### Abono a capital
+
+Si el cliente trae **más** de lo que debe de la cuota, escribe en **Monto** todo
+lo que entregó y en **Abono a capital** la parte que va a capital. Lo que hace
+el abono depende del método del préstamo, y **la leyenda debajo del campo te lo
+dice**:
+
+| Método del préstamo | Qué hace el abono |
+|---|---|
+| Los de tabla fija (interés fijo, francés, interés primero y capital después) | Paga el capital de las **próximas cuotas** y les perdona el interés |
+| **Abierto (solo interés)** | Baja la deuda y el interés de las cuotas que faltan |
+| **Los dos abiertos a abonos** | Baja la deuda y **recalcula las cuotas que faltan** |
+
+En los abiertos a abonos, antes de registrar, abajo de *"Así se aplica el pago"*
+el programa te dice cómo queda la próxima cuota: *"Con el abono, la cuota 8 pasa
+de RD$ 192,857.14 a RD$ 108,333.33 (25,000.00 de interés)."* Léelo con el
+cliente antes de apretar **Registrar pago**.
 
 ### 7.6. Contratos
 
@@ -498,6 +562,20 @@ Cada fila tiene dos botones:
 │  📷 IMAGEN 23 — Expediente de un contrato con archivos subidos │
 └────────────────────────────────────────────────────────────────┘
 ```
+
+#### Cómo sale el pagaré notarial
+
+- **Lo que ves en la vista previa es exactamente lo que sale en el papel**: las
+  mismas hojas, cortadas en el mismo lugar.
+- **Las firmas van siempre juntas y desde la segunda hoja**, con el nombre de
+  cada uno debajo de su raya. Nunca quedan partidas entre dos hojas.
+- Después de la firma del notario dice **FIN DEL ACTO** y cuántas hojas tiene el
+  acta: lo que alguien escriba debajo no forma parte del contrato.
+- **Cada hoja lleva al pie** el nombre del negocio, el préstamo y el número de
+  página (*Página 1 de 2*).
+- Si el préstamo tiene cuotas que no miden lo mismo (el abierto o el de interés
+  primero y capital después), el acta **no dice un monto por cuota**: remite al
+  cuadro de pagos. Si es abierto a abonos, explica cómo se aplican los abonos.
 
 ---
 
@@ -647,7 +725,7 @@ que ves es mentira.
 
 ### 8.4. Ventas al contado
 
-El cliente paga todo de una vez y se lleva el vehículo. Elegís el vehículo,
+El cliente paga todo de una vez y se lleva el vehículo. Eliges el vehículo,
 el cliente, el precio y el método de pago. El vehículo pasa solo a
 **Vendido**.
 
@@ -734,7 +812,7 @@ En el **detalle del alquiler** está todo lo demás:
 
 **Los tres botones:**
 
-**🔵 Renovar** — el cliente sigue con el auto más días. Ponés la fecha nueva y
+**🔵 Renovar** — el cliente sigue con el auto más días. Pones la fecha nueva y
 la tarifa (la misma o una nueva). El vehículo **no** vuelve al inventario.
 
 > 💡 Si le cambias la tarifa, **los días que ya usó siguen al precio viejo**.
@@ -884,7 +962,7 @@ Desde acá se **reimprime** o se **anula**.
 **Al final del día.** Muestra cuánto se vendió, cuántas facturas se hicieron
 y cuánto debería haber en la caja.
 
-Contás la plata física y la comparas con lo que dice el programa. Si sobra o
+Cuentas la plata física y la comparas con lo que dice el programa. Si sobra o
 falta, ahí se ve.
 
 ```
@@ -967,7 +1045,7 @@ ellos si exportas las tres el mismo día.
 > Si la computadora se rompe, se moja o se la roban, **la información se va
 > con ella**. El respaldo es lo único que la salva.
 
-**Respaldo manual** — Configuración → Respaldo → **Respaldar ahora**. Elegís
+**Respaldo manual** — Configuración → Respaldo → **Respaldar ahora**. Eliges
 dónde guardar el archivo. Hacelo **antes de cualquier cosa importante**.
 
 **Respaldo automático** — en la misma pantalla se activa y se elige cada
@@ -999,7 +1077,7 @@ Google Drive) o que el disco se llenó.
 > fecha del último respaldo **bueno**, que se confunde con "todavía no toca".
 > Uno se enteraba el día que necesitaba el respaldo, que es el peor día.
 
-**Restaurar** — el botón está al lado. Elegís el archivo de respaldo y el
+**Restaurar** — el botón está al lado. Eliges el archivo de respaldo y el
 programa vuelve a como estaba ese día.
 
 > ⚠️ **Restaurar reemplaza todo lo actual.** Lo que hiciste después de ese

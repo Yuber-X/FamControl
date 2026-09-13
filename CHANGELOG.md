@@ -2,6 +2,54 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.3.0] — 2026-09-13 · Préstamos abiertos a abonos y el pagaré notarial bien impreso
+
+Pedidos del 2026-09-11 y 2026-09-12 (Marleni y Jean Carlo).
+
+### Agregado
+
+- **Interés fijo primero, capital después (abierto a abonos).** Nace igual que
+  el diferido de siempre. Cuando el cliente abona a capital, el saldo baja y las
+  cuotas que todavía no vencen se **recalculan con el mismo plazo**: capital que
+  queda ÷ cuotas que faltan, interés sobre el saldo. Reproduce número por número
+  la tabla que mandó el cliente (RD$1,000,000 al 5%, abono de 500,000 en el mes
+  7 → meses 8 a 13 con 83,333.33 de capital e interés desde 25,000).
+- **Sistema francés abierto.** Meses de solo interés y después una cuota fija.
+  Un abono conserva **la misma cuota**: va más a capital y el préstamo termina
+  antes. Las cuotas que sobran quedan **canceladas en cero**, no se borran.
+- En los dos, el interés pagado **no** rebaja capital: solo los abonos. Las
+  cuotas vencidas o con algo cobrado no se reescriben.
+- **Cobros** avisa antes de registrar cómo queda la próxima cuota con el abono,
+  y la leyenda del campo dice qué hace el abono según el método del préstamo.
+- **Pie de página** en el pagaré, el notarial y el combinado: negocio,
+  documento y *Página X de N*.
+- **Pagaré notarial:** las firmas van juntas y siempre desde la segunda hoja, y
+  cierran con **FIN DEL ACTO** y una constancia de cuántas hojas tiene el acta.
+- En los préstamos abiertos el acta explica **cómo se aplican los pagos y los
+  abonos**, como pide la guía que mandó el cliente.
+
+### Corregido
+
+- **El pagaré notarial se imprimía sin el nombre del deudor ni el del
+  representante.** Había tres paginaciones del mismo documento (vista previa,
+  PDF e impresora, cada una con otro margen) y el corte de página caía dentro de
+  la tabla de firmas, que WPF parte entre dos hojas. Ahora las tres usan la misma
+  y las firmas son un bloque que no se puede partir. Lo mismo en el pagaré y en
+  los documentos de venta.
+- **El acta decía "cuotas de X cada una" aunque las cuotas no midieran lo
+  mismo** (abierto, diferido): ponía un monto falso en un papel firmado ante
+  notario. Ahora remite al cuadro de pagos.
+- En una impresora con hoja más chica (A4) la página se achica entera en vez de
+  rearmarse con otros cortes.
+- El préstamo se da por pagado mirando el estado de todas sus cuotas, contando
+  las canceladas en cero.
+
+### Sin cambios a propósito
+
+- Los préstamos que ya existen, y los métodos de tabla cerrada (interés fijo,
+  francés, interés primero y capital después): su tabla es contrato firmado y un
+  abono sigue funcionando como siempre. Hay una prueba que lo vigila.
+
 ## [2.2.1] — 2026-09-10 · Los permisos de Reciclaje, y la prueba de que no quedan fantasmas
 
 Reemplaza a la 2.2.0, que no llegó a instalarse en la clínica.
