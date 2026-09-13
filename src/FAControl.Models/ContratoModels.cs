@@ -1,4 +1,4 @@
-namespace FAControl.Models;
+﻿namespace FAControl.Models;
 
 /// <summary>
 /// Los tres documentos que se pueden emitir por un préstamo (pedido del cliente
@@ -247,4 +247,10 @@ public record PagareNotarialImpreso(
     DateOnly FechaUltimoPago,
     decimal TasaMensual,
     decimal MontoCuota,
-    int CantidadCuotas);
+    int CantidadCuotas,
+    /// <summary>
+    /// Método del préstamo (2026-09-13). El acta lo necesita para no afirmar
+    /// "cuotas de X cada una" cuando las cuotas no miden lo mismo, y para
+    /// explicar cómo se aplican los abonos en los préstamos abiertos.
+    /// </summary>
+    MetodoAmortizacion Metodo = MetodoAmortizacion.CuotaFija);

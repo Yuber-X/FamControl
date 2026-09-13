@@ -193,7 +193,8 @@ public class ContratoService
             FechaUltimoPago: ultimoPago,
             TasaMensual: prestamo.TasaInteres,
             MontoCuota: montoCuota,
-            CantidadCuotas: ordenadas.Count > 0 ? ordenadas.Count : prestamo.PlazoCuotas);
+            CantidadCuotas: ordenadas.Count > 0 ? ordenadas.Count : prestamo.PlazoCuotas,
+            Metodo: prestamo.MetodoAmortizacion);
     }
 
     /// <summary>

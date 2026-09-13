@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -89,6 +89,9 @@ public static class IntimacionDocumentFactory
         // Firma
         var raya = Parrafo("____________________________", 11, FontWeights.Normal, TintaSuave);
         raya.TextAlignment = TextAlignment.Center;
+        // La raya viaja con el nombre: un salto de página entre los dos deja
+        // una firma sin firmante (el defecto del pagaré notarial, 2026-09-11).
+        raya.KeepWithNext = true;
         doc.Blocks.Add(raya);
         var firmante = string.IsNullOrWhiteSpace(m.Prestamista) ? m.NombreNegocio : m.Prestamista;
         var nombreFirma = Parrafo(firmante, 11, FontWeights.Normal, espacioAntes: 2);

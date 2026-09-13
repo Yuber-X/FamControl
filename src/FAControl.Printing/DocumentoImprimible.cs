@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -159,6 +159,13 @@ public static class DocumentoImprimible
         private readonly Thickness _margen;
         private readonly Size? _destino;
 
+        // Una hoja se arma UNA vez. La hoja original se cuelga dentro de un
+        // ContainerVisual, y un Visual tiene un solo padre: si la cola de
+        // impresión pidiera la misma página dos veces, armarla de nuevo
+        // intentaría colgarla en un segundo contenedor y WPF lanzaría
+        // "el Visual ya es hijo de otro".
+        private readonly Dictionary<int, DocumentPage> _hojas = [];
+
         public PaginadorConPie(DocumentPaginator basePaginador, PieDePagina? pie,
             Thickness margen, Size? destino)
         {
@@ -189,6 +196,15 @@ public static class DocumentoImprimible
         }
 
         public override DocumentPage GetPage(int pageNumber)
+        {
+            if (_hojas.TryGetValue(pageNumber, out var yaArmada))
+                return yaArmada;
+            var hojaArmada = Armar(pageNumber);
+            _hojas[pageNumber] = hojaArmada;
+            return hojaArmada;
+        }
+
+        private DocumentPage Armar(int pageNumber)
         {
             var original = _base.GetPage(pageNumber);
             var tamano = original.Size;
@@ -224,8 +240,10 @@ public static class DocumentoImprimible
             var izquierda = _margen.Left;
             var derecha = tamano.Width - _margen.Right;
             var ancho = derecha - izquierda;
-            // Centrado dentro del margen de abajo, sin pisar el contenido.
-            var y = tamano.Height - Math.Max(28, _margen.Bottom * 0.62);
+            // Dentro del margen de abajo, sin pisar el contenido y lejos del
+            // borde: muchas impresoras no imprimen el último cuarto de pulgada
+            // (24 px), y ahí se perdía el número de página.
+            var y = tamano.Height - Math.Max(40, _margen.Bottom * 0.75);
 
             using var dc = visual.RenderOpen();
             dc.DrawRectangle(Oro, null, new Rect(izquierda, y, ancho, 1.2));

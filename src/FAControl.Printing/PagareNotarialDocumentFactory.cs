@@ -197,17 +197,67 @@ public static class PagareNotarialDocumentFactory
             ? d.NombreNegocio
             : $"{Genero.Tratamiento(a.Representante.Sexo)} {a.Representante.Nombre.ToUpperInvariant()}";
 
+        var cuotas =
+            $"{NumeroALetras.ConCifra(n.CantidadCuotas, genero: NumeroALetras.GeneroPalabra.Femenino)} " +
+            $"cuotas {NombreModalidad(n.Modalidad)}";
+
+        // Corregido el 2026-09-13: el acta decía SIEMPRE "por la suma de X cada
+        // una" con la primera cuota. En un préstamo de interés primero y capital
+        // después eso ponía en un papel firmado ante notario "cuotas de 7,500
+        // cada una" cuando desde la séptima son de 20,000. Si las cuotas no
+        // miden lo mismo, el acta no inventa un monto: remite al cuadro.
+        var comoSePaga = n.Metodo.TieneCuotasVariables()
+            ? $"en {cuotas} de montos variables, por concepto de intereses y capital, conforme al " +
+              $"cuadro de pagos acordado entre las partes, calculadas a una tasa de un " +
+              $"{NumeroALetras.Porcentaje(n.TasaMensual)} de interés mensual"
+            : $"en {cuotas}, por la suma de {NumeroALetras.PesosConCifra(n.MontoCuota)} cada una, " +
+              $"por concepto de intereses y capital, calculada a una tasa de un " +
+              $"{NumeroALetras.Porcentaje(n.TasaMensual)} de interés mensual";
+
         return
             $"Que reconoce que adeuda y pagará a {string.Join(", ", empresa)}, la suma de " +
             $"{NumeroALetras.PesosConCifra(d.MontoPrestado)}, dinero que {deudor} afirma haber " +
             $"recibido, en calidad de préstamo, de manos de {quienEntrego}. {deudor} se compromete " +
-            $"a pagar en un plazo de {DescribirPlazo(n)}, de la manera siguiente: en " +
-            $"{NumeroALetras.ConCifra(n.CantidadCuotas, genero: NumeroALetras.GeneroPalabra.Femenino)} " +
-            $"cuotas {NombreModalidad(n.Modalidad)}, por " +
-            $"la suma de {NumeroALetras.PesosConCifra(n.MontoCuota)} cada una, por concepto de " +
-            $"intereses y capital, calculada a una tasa de un {NumeroALetras.Porcentaje(n.TasaMensual)} " +
-            $"de interés mensual, iniciando los pagos {NumeroALetras.FechaEnTexto(n.FechaPrimerPago)} " +
-            $"y concluyendo {NumeroALetras.FechaEnTexto(n.FechaUltimoPago)}.";
+            $"a pagar en un plazo de {DescribirPlazo(n)}, de la manera siguiente: {comoSePaga}, " +
+            $"iniciando los pagos {NumeroALetras.FechaEnTexto(n.FechaPrimerPago)} " +
+            $"y concluyendo {NumeroALetras.FechaEnTexto(n.FechaUltimoPago)}." +
+            Abonos(n.Metodo, deudor);
+    }
+
+    /// <summary>
+    /// Cómo se aplican los pagos y los abonos en los préstamos ABIERTOS. Lo
+    /// pide la guía que mandó el cliente el 2026-09-11 ("Importante para el
+    /// contrato: debe establecerse claramente cómo se aplican los pagos, cuándo
+    /// se calcula el interés, cómo se registran los abonos extraordinarios y
+    /// que dichos abonos reduzcan el capital pendiente").
+    ///
+    /// Dice exactamente lo que hace el sistema al cobrar (PagoService y
+    /// ReprogramacionAbierta), ni más ni menos. En los métodos de tabla cerrada
+    /// no se agrega nada: ahí el cuadro firmado no se recalcula.
+    /// </summary>
+    private static string Abonos(MetodoAmortizacion metodo, string deudor)
+    {
+        const string aplicacion =
+            " Los pagos se aplicarán primero a los intereses y luego al capital, y el interés de cada " +
+            "cuota se calculará sobre el capital pendiente al inicio del período.";
+        var derecho =
+            $" {deudor} podrá realizar abonos extraordinarios a capital en cualquier momento; cada " +
+            "abono se hará constar en un recibo y reducirá el capital pendiente";
+
+        return metodo switch
+        {
+            MetodoAmortizacion.SoloInteres =>
+                " Cada cuota corresponde a los intereses del período y el capital se pagará al final " +
+                "del plazo." + derecho + ", y los intereses de las cuotas siguientes se calcularán " +
+                "sobre el nuevo saldo.",
+            MetodoAmortizacion.CapitalDiferidoAbierto =>
+                aplicacion + derecho + ", y las cuotas siguientes se recalcularán sobre el nuevo " +
+                "saldo, conservando el plazo acordado.",
+            MetodoAmortizacion.FrancesAbierto =>
+                aplicacion + derecho + ", y las cuotas siguientes se recalcularán sobre el nuevo " +
+                "saldo, conservando el monto de la cuota, por lo que el plazo se reducirá.",
+            _ => string.Empty
+        };
     }
 
     private static string Segundo(PagareNotarialImpreso n)
