@@ -84,7 +84,13 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             // la forma de prestar de "los clientes viejos", que no estaba en el
             // sistema y por eso no se les podía ni imprimir la cotización.
             new Opcion<MetodoAmortizacion>(MetodoAmortizacion.CapitalDiferido,
-                Textos.De(MetodoAmortizacion.CapitalDiferido))
+                Textos.De(MetodoAmortizacion.CapitalDiferido)),
+            // Los dos abiertos a abonos (2026-09-11): un abono a capital baja
+            // el saldo y reprograma las cuotas que faltan.
+            new Opcion<MetodoAmortizacion>(MetodoAmortizacion.CapitalDiferidoAbierto,
+                Textos.De(MetodoAmortizacion.CapitalDiferidoAbierto)),
+            new Opcion<MetodoAmortizacion>(MetodoAmortizacion.FrancesAbierto,
+                Textos.De(MetodoAmortizacion.FrancesAbierto))
         ];
         _modalidadSeleccionada = Modalidades[0];
         _metodoSeleccionado = Metodos[0];
@@ -572,6 +578,13 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             "Las primeras cuotas son solo interés. Desde la cuota que elijas se agrega un abono " +
             "a capital fijo y el interés empieza a bajar, así que la cuota va bajando mes a mes " +
             "hasta saldar todo.",
+        MetodoAmortizacion.CapitalDiferidoAbierto =>
+            "Como el anterior, pero abierto a abonos: si el cliente abona a capital, el saldo baja " +
+            "y las cuotas que faltan se recalculan con el mismo plazo, así que la cuota y el " +
+            "interés bajan desde el mes siguiente.",
+        MetodoAmortizacion.FrancesAbierto =>
+            "Primeras cuotas de solo interés y después una cuota fija. Si el cliente abona a " +
+            "capital, la cuota sigue igual pero va más a capital y el préstamo termina antes.",
         _ => string.Empty
     };
 
@@ -579,7 +592,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
 
     /// <summary>El campo de la cuota de inicio solo aparece con el método diferido.</summary>
     public bool EsCapitalDiferido =>
-        MetodoSeleccionado?.Valor == MetodoAmortizacion.CapitalDiferido && !EsPagoUnico;
+        MetodoSeleccionado?.Valor.UsaCuotaInicioCapital() == true && !EsPagoUnico;
 
     /// <summary>
     /// Modo automático (marcado por defecto): el sistema propone un tercio del
@@ -625,7 +638,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
 
     private void ActualizarAyudaInicioCapital(ParametrosAmortizacion? p)
     {
-        if (p is null || p.Metodo != MetodoAmortizacion.CapitalDiferido)
+        if (p is null || !p.Metodo.UsaCuotaInicioCapital())
         {
             InicioCapitalAyuda = string.Empty;
             return;
@@ -635,8 +648,11 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         var gracia = inicio - 1;
         InicioCapitalAyuda = gracia <= 0
             ? "Se cobra capital desde la primera cuota: no hay meses de solo interés."
-            : $"Cuotas 1 a {gracia}: solo interés. Desde la {inicio} se agrega el abono a capital " +
-              $"({p.PlazoCuotas - gracia} cuotas para saldar).";
+            : p.Metodo == MetodoAmortizacion.FrancesAbierto
+                ? $"Cuotas 1 a {gracia}: solo interés. Desde la {inicio}, cuota fija " +
+                  $"({p.PlazoCuotas - gracia} cuotas para saldar)."
+                : $"Cuotas 1 a {gracia}: solo interés. Desde la {inicio} se agrega el abono a capital " +
+                  $"({p.PlazoCuotas - gracia} cuotas para saldar).";
     }
 
     // ---------- Preview ----------
@@ -805,7 +821,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         // arranca el capital, así que se valida aquí y con el mensaje del
         // formulario. El Service vuelve a validarlo: esto es para la UX.
         int? inicioCapital = null;
-        if (metodo == MetodoAmortizacion.CapitalDiferido && modalidad != Modalidad.PagoUnico &&
+        if (metodo.UsaCuotaInicioCapital() && modalidad != Modalidad.PagoUnico &&
             !InicioCapitalAutomatico)
         {
             if (!int.TryParse(InicioCapitalTexto, NumberStyles.Integer, CulturaRd, out var inicio))

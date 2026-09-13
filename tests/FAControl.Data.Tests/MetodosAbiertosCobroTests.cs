@@ -1,0 +1,212 @@
+using FluentAssertions;
+using MySqlConnector;
+using FAControl.Common;
+using FAControl.Data;
+using FAControl.Models;
+using FAControl.Services;
+
+namespace FAControl.Data.Tests;
+
+/// <summary>
+/// Métodos abiertos a abonos (pedido del cliente 2026-09-11), de punta a
+/// punta contra MySQL: se crea el préstamo, se cobra con abono por el camino
+/// real de PagoService y se lee lo que quedó guardado.
+///
+/// Las pruebas de ReprogramacionAbiertaTests validan la matemática en memoria.
+/// Esta valida lo que no se ve ahí: que el ENUM acepte los métodos nuevos, que
+/// las cuotas reescritas se GUARDEN en la misma transacción del cobro, que el
+/// préstamo se dé por pagado cuando las cuotas que sobran quedan canceladas, y
+/// que el Historial diga lo que pasó.
+/// </summary>
+[Collection(ColeccionSesionData.Nombre)]
+public class MetodosAbiertosCobroTests : IAsyncLifetime
+{
+    private const string CadenaServidor = "Server=localhost;Port=3306;Uid=root;Pwd=root;";
+    private const string CadenaTest = CadenaServidor + "Database=facontrol_test;";
+
+    private ConexionFactory _factory = null!;
+    private PrestamoService _prestamos = null!;
+    private PagoService _pagos = null!;
+    private long _clienteId;
+
+    public async Task InitializeAsync()
+    {
+        await CrearBaseDeDatosDePruebaAsync();
+
+        _factory = new ConexionFactory(CadenaTest);
+        var prestamoRepo = new PrestamoRepository(_factory);
+        var clienteRepo = new ClienteRepository(_factory);
+        var pagoRepo = new PagoRepository(_factory);
+        var contadorRepo = new ContadorRepository();
+        var auditoria = new AuditoriaService(new AuditoriaRepository(_factory),
+            new SesionRepository(_factory), new UsuarioRepository(_factory));
+
+        _prestamos = new PrestamoService(_factory, prestamoRepo, contadorRepo,
+            new AmortizacionService(), auditoria, new VehiculoRepository(_factory),
+            new NcfRepository(_factory), pagoRepo, new PrestamoActaRepository(_factory));
+        _pagos = new PagoService(_factory, prestamoRepo, pagoRepo, clienteRepo,
+            contadorRepo, auditoria, new AjustesLocales(), new NcfRepository(_factory));
+
+        using var conexion = await _factory.AbrirAsync();
+        using (var cmd = conexion.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO usuario (username, password_hash, nombre)
+                VALUES ('test', 'hash-de-prueba', 'Usuario Test');
+                SELECT LAST_INSERT_ID();
+                """;
+            var usuarioId = Convert.ToInt64(await cmd.ExecuteScalarAsync());
+            SesionActual.Iniciar(usuarioId, "test", "Usuario Test", Roles.Admin,
+                Permisos.Todos, DateTime.UtcNow, 1);
+        }
+        using (var cmd = conexion.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO cliente (cedula, nombre, apellido)
+                VALUES ('001-0000002-2', 'María Teresa', 'Prueba');
+                SELECT LAST_INSERT_ID();
+                """;
+            _clienteId = Convert.ToInt64(await cmd.ExecuteScalarAsync());
+        }
+    }
+
+    public Task DisposeAsync()
+    {
+        SesionActual.Cerrar();
+        return Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Diferido_abierto_guarda_la_tabla_del_cliente_despues_del_abono_de_500_mil()
+    {
+        // La cuota 7 vence HOY: las 6 de solo interés ya pasaron.
+        var (prestamoId, codigo) = await _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 1_000_000m, 5m, 13, Modalidad.Mensual, MetodoAmortizacion.CapitalDiferidoAbierto,
+            FechaNegocio.Hoy.AddMonths(-6), Garantia: null, Notas: null, CuotaInicioCapital: 7));
+
+        // Meses 1 a 6 al día: 6 × 50,000
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, 300_000m, MetodoPago.Efectivo, null));
+
+        var antes = await _prestamos.ObtenerCuotasAsync(prestamoId);
+        var cuota7 = antes.Single(c => c.NumeroCuota == 7);
+
+        // Mes 7: 550,000 en total — la cuota y el resto como abono
+        var resultado = await _pagos.RegistrarPagoAsync(new SolicitudPago(
+            prestamoId, cuota7.MontoTotal, MetodoPago.Transferencia, "Abono extraordinario",
+            AbonoCapital: 500_000m - cuota7.Capital));
+
+        resultado.PrestamoQuedoPagado.Should().BeFalse();
+
+        var cuotas = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        cuotas[6].Capital.Should().Be(500_000m);
+        cuotas[6].MontoTotal.Should().Be(550_000m);
+        cuotas[6].Estado.Should().Be(EstadoCuota.Pagada);
+
+        cuotas.Skip(7).Select(c => c.Interes).Should().Equal(
+            25_000.00m, 20_833.33m, 16_666.67m, 12_500.00m, 8_333.33m, 4_166.67m);
+        cuotas.Skip(7).Select(c => c.MontoTotal).Should().Equal(
+            108_333.33m, 104_166.66m, 100_000.00m, 95_833.33m, 91_666.66m, 87_500.02m);
+        cuotas[^1].SaldoDespues.Should().Be(0m);
+        cuotas.Sum(c => c.Capital).Should().Be(1_000_000m);
+
+        resultado.Recibo.SaldoRestantePrestamo.Should().Be(cuotas.Skip(7).Sum(c => c.MontoTotal),
+            "el recibo dice lo que de verdad falta, con el interés ya rebajado");
+
+        (await DescripcionDelUltimoCobroAsync()).Should()
+            .Contain("abono de 357,142.86 DOP a capital en la cuota 7")
+            .And.Contain("6 cuota(s) reprogramada(s)");
+
+        _ = codigo;
+    }
+
+    [Fact]
+    public async Task Frances_abierto_cancela_las_cuotas_que_sobran_y_se_salda_antes()
+    {
+        var (prestamoId, _) = await _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto,
+            FechaNegocio.Hoy, Garantia: null, Notas: null, CuotaInicioCapital: 1));
+
+        var original = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        var cuotaPactada = original[0].MontoTotal;
+
+        // Hoy vence la 1: la paga y abona 60,000
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(
+            prestamoId, cuotaPactada, MetodoPago.Efectivo, null, AbonoCapital: 60_000m));
+
+        var cuotas = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        var vivas = cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).ToList();
+        var canceladas = cuotas.Where(c => c.Estado == EstadoCuota.Cancelada).ToList();
+
+        canceladas.Should().NotBeEmpty();
+        canceladas.Should().OnlyContain(c => c.MontoTotal == 0m);
+        vivas.SkipLast(1).Should().OnlyContain(c => c.MontoTotal == cuotaPactada, "la cuota no cambia");
+        cuotas.Sum(c => c.Capital).Should().Be(100_000m);
+
+        // Cobra todo lo que queda: el préstamo se salda aunque haya cuotas canceladas
+        var resto = vivas.Sum(c => c.SaldoPendiente);
+        var final = await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, resto, MetodoPago.Efectivo, null));
+
+        final.PrestamoQuedoPagado.Should().BeTrue(
+            "las cuotas canceladas en cero no se deben: si el préstamo no se diera por pagado " +
+            "quedaría activo para siempre en el Panel");
+        (await _prestamos.ObtenerCuotasAsync(prestamoId))
+            .Should().OnlyContain(c => c.Estado == EstadoCuota.Pagada || c.Estado == EstadoCuota.Cancelada);
+    }
+
+    [Fact]
+    public async Task Los_metodos_de_tabla_cerrada_siguen_exonerando_como_siempre()
+    {
+        // Mismo préstamo, método capital_diferido (el viejo): el abono paga las
+        // próximas cuotas y no reprograma nada. Si esto cambiara, se estarían
+        // reescribiendo contratos ya firmados.
+        var (prestamoId, _) = await _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 1_000_000m, 5m, 13, Modalidad.Mensual, MetodoAmortizacion.CapitalDiferido,
+            FechaNegocio.Hoy.AddMonths(-6), Garantia: null, Notas: null, CuotaInicioCapital: 7));
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, 300_000m, MetodoPago.Efectivo, null));
+
+        var antes = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(
+            prestamoId, antes[6].MontoTotal, MetodoPago.Efectivo, null, AbonoCapital: antes[7].Capital));
+
+        var despues = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        despues.Select(c => c.Capital).Should().Equal(antes.Select(c => c.Capital), "la tabla pactada no se toca");
+        despues[7].Estado.Should().Be(EstadoCuota.Pagada, "el abono pagó la cuota 8 y le exoneró el interés");
+    }
+
+    private async Task<string> DescripcionDelUltimoCobroAsync()
+    {
+        using var conexion = await _factory.AbrirAsync();
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = """
+            SELECT descripcion FROM auditoria
+            WHERE entidad = 'pago' ORDER BY id DESC LIMIT 1;
+            """;
+        return (string)(await cmd.ExecuteScalarAsync())!;
+    }
+
+    private static async Task CrearBaseDeDatosDePruebaAsync()
+    {
+        using var conexion = new MySqlConnection(CadenaServidor);
+        await conexion.OpenAsync();
+        using (var drop = conexion.CreateCommand())
+        {
+            drop.CommandText = "DROP DATABASE IF EXISTS facontrol_test;";
+            await drop.ExecuteNonQueryAsync();
+        }
+        using (var crear = conexion.CreateCommand())
+        {
+            crear.CommandText =
+                "CREATE DATABASE facontrol_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;";
+            await crear.ExecuteNonQueryAsync();
+        }
+        await conexion.ChangeDatabaseAsync("facontrol_test");
+
+        foreach (var bloque in VerificadorBaseDatos.ObtenerBloquesEjecutables())
+        {
+            using var cmd = conexion.CreateCommand();
+            cmd.CommandText = bloque;
+            cmd.CommandTimeout = 120;
+            await cmd.ExecuteNonQueryAsync();
+        }
+    }
+}

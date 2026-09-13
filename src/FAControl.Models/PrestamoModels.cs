@@ -86,7 +86,12 @@ public record PrestamoResumen(
     decimal TotalAPagar,
     decimal TotalPagado,
     int CuotasPagadas,
-    DateOnly? ProximoVencimiento)
+    DateOnly? ProximoVencimiento,
+    /// <summary>
+    /// Primera cuota con capital (040). Cobros la necesita para la vista previa
+    /// de un abono en los métodos abiertos (2026-09-11).
+    /// </summary>
+    int? CuotaInicioCapital = null)
 {
     public decimal SaldoPendiente => TotalAPagar - TotalPagado;
 }

@@ -236,10 +236,13 @@ CREATE TABLE prestamo (
   modalidad           ENUM('diaria','semanal','quincenal','mensual','pago_unico') NOT NULL,
   -- solo_interes (021): prestamo ABIERTO, paga solo interes y el capital queda abierto
   -- capital_diferido (040): interes fijo los primeros meses y capital despues
-  metodo_amortizacion ENUM('frances','cuota_fija','solo_interes','capital_diferido')
+  -- capital_diferido_abierto / frances_abierto (048): un abono a capital
+  -- reprograma las cuotas que faltan
+  metodo_amortizacion ENUM('frances','cuota_fija','solo_interes','capital_diferido',
+                           'capital_diferido_abierto','frances_abierto')
                       NOT NULL DEFAULT 'cuota_fija',
-  -- capital_diferido (040): primera cuota que ya lleva abono a capital.
-  -- NULL = automatico (un tercio del plazo). Se ignora en los otros metodos.
+  -- capital_diferido y los abiertos (040, 048): primera cuota que ya lleva
+  -- abono a capital. NULL = automatico (un tercio del plazo).
   cuota_inicio_capital INT UNSIGNED NULL,
   fecha_inicio        DATE          NOT NULL,     -- fecha del primer pago (hora local del negocio)
   -- TEXT y no VARCHAR(255) (044): la descripcion legal de un inmueble no entra

@@ -483,4 +483,31 @@ public class MigradorEsquemaTests : IAsyncLifetime
             """)).Should().Be(0, "darselos a un rol los regalaria a todos los de ese rol");
     }
 
+    /// <summary>
+    /// Los metodos abiertos a abonos (048) sobre una base VIEJA, con el ENUM
+    /// como lo tiene hoy el cliente. Sin esta migracion, guardar un prestamo
+    /// con uno de los metodos nuevos revienta con "Data truncated".
+    /// </summary>
+    [Fact]
+    public async Task Migracion048_AgregaLosMetodosAbiertosSinTocarLosExistentes()
+    {
+        await EjecutarAsync("""
+            ALTER TABLE prestamo MODIFY COLUMN metodo_amortizacion
+              ENUM('frances','cuota_fija','solo_interes','capital_diferido')
+              NOT NULL DEFAULT 'cuota_fija';
+            """);
+
+        var ejecutadas = await new MigradorEsquema(Cadena).AplicarPendientesAsync();
+
+        ejecutadas.Should().Contain("048_metodos_abiertos.sql");
+        var tipo = await EscalarAsync<string>($"""
+            SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = '{Bd}' AND TABLE_NAME = 'prestamo'
+              AND COLUMN_NAME = 'metodo_amortizacion';
+            """);
+        tipo.Should().Contain("'capital_diferido_abierto'").And.Contain("'frances_abierto'");
+        tipo.Should().Contain("'frances'").And.Contain("'cuota_fija'")
+            .And.Contain("'solo_interes'").And.Contain("'capital_diferido'");
+    }
+
 }

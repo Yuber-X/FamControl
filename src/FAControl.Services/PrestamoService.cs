@@ -112,9 +112,9 @@ public class PrestamoService
                 PlazoCuotas = solicitud.PlazoCuotas,
                 Modalidad = solicitud.Modalidad,
                 MetodoAmortizacion = solicitud.Metodo,
-                // Solo tiene sentido en el diferido: en los otros métodos se
+                // Solo tiene sentido en los métodos con meses de solo interés: en los otros se
                 // guarda NULL para que la ficha no muestre un dato que no aplica.
-                CuotaInicioCapital = solicitud.Metodo == MetodoAmortizacion.CapitalDiferido
+                CuotaInicioCapital = solicitud.Metodo.UsaCuotaInicioCapital()
                     ? solicitud.CuotaInicioCapital ??
                       AmortizacionService.CuotaInicioCapitalSugerida(solicitud.PlazoCuotas)
                     : null,
@@ -346,7 +346,7 @@ public class PrestamoService
             prestamo.PlazoCuotas = cambios.PlazoCuotas;
             prestamo.Modalidad = cambios.Modalidad;
             prestamo.MetodoAmortizacion = cambios.Metodo;
-            prestamo.CuotaInicioCapital = cambios.Metodo == MetodoAmortizacion.CapitalDiferido
+            prestamo.CuotaInicioCapital = cambios.Metodo.UsaCuotaInicioCapital()
                 ? cambios.CuotaInicioCapital ??
                   AmortizacionService.CuotaInicioCapitalSugerida(cambios.PlazoCuotas)
                 : null;

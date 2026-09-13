@@ -1,4 +1,4 @@
-using FAControl.Models;
+﻿using FAControl.Models;
 
 namespace FAControl.Data;
 
@@ -34,6 +34,8 @@ internal static class EnumMap
         MetodoAmortizacion.CuotaFija => "cuota_fija",
         MetodoAmortizacion.SoloInteres => "solo_interes",
         MetodoAmortizacion.CapitalDiferido => "capital_diferido",
+        MetodoAmortizacion.CapitalDiferidoAbierto => "capital_diferido_abierto",
+        MetodoAmortizacion.FrancesAbierto => "frances_abierto",
         _ => throw new ArgumentOutOfRangeException(nameof(m))
     };
 
@@ -43,6 +45,8 @@ internal static class EnumMap
         "cuota_fija" => MetodoAmortizacion.CuotaFija,
         "solo_interes" => MetodoAmortizacion.SoloInteres,
         "capital_diferido" => MetodoAmortizacion.CapitalDiferido,
+        "capital_diferido_abierto" => MetodoAmortizacion.CapitalDiferidoAbierto,
+        "frances_abierto" => MetodoAmortizacion.FrancesAbierto,
         _ => throw new ArgumentOutOfRangeException(nameof(valor), valor, "Método de amortización desconocido en BD.")
     };
 

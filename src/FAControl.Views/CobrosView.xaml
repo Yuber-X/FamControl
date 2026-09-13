@@ -134,7 +134,7 @@
           <TextBox Style="{DynamicResource Input.Texto}"
                    Text="{Binding AbonoTexto, UpdateSourceTrigger=PropertyChanged}"
                    IsEnabled="{Binding EsLiquidacion, Converter={StaticResource InversorBool}}" />
-          <TextBlock Text="Se aplica al capital de las próximas cuotas y exonera su interés."
+          <TextBlock Text="{Binding AyudaAbonoTexto}"
                      Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
 
           <CheckBox Style="{DynamicResource Switch.Moderno}" Margin="0,12,0,0"
@@ -199,6 +199,9 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <TextBlock Text="{Binding AvisoReprogramacion}" TextWrapping="Wrap"
+                       Style="{DynamicResource Texto.Caption}" Margin="0,8,0,0"
+                       Foreground="{DynamicResource Brush.Primario}" />
           </StackPanel>
 
           <Button Content="Registrar pago" Style="{DynamicResource Boton.Primario}"

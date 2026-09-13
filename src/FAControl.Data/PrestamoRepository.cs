@@ -167,6 +167,34 @@ public class PrestamoRepository
     }
 
     /// <summary>
+    /// Reescribe una cuota que se reprogramó por un abono (métodos abiertos,
+    /// 2026-09-11). A diferencia de <see cref="ActualizarInteresCuotaAsync"/>
+    /// aquí SÍ cambia el capital: en estos métodos la tabla se rehace con cada
+    /// abono, y el Historial guarda cómo quedó.
+    /// </summary>
+    public async Task ActualizarCuotaReprogramadaAsync(long cuotaId, decimal capital, decimal interes,
+        decimal montoTotal, decimal saldoDespues, EstadoCuota estado,
+        MySqlConnection conexion, MySqlTransaction transaccion,
+        CancellationToken ct = default)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.Transaction = transaccion;
+        cmd.CommandText = $"""
+            UPDATE {DbNames.Cuota}
+            SET capital = @capital, interes = @interes, monto_total = @montoTotal,
+                saldo_despues = @saldoDespues, estado = @estado, updated_at = UTC_TIMESTAMP()
+            WHERE id = @id;
+            """;
+        cmd.Parameters.AddWithValue("@capital", capital);
+        cmd.Parameters.AddWithValue("@interes", interes);
+        cmd.Parameters.AddWithValue("@montoTotal", montoTotal);
+        cmd.Parameters.AddWithValue("@saldoDespues", saldoDespues);
+        cmd.Parameters.AddWithValue("@estado", EnumMap.ADb(estado));
+        cmd.Parameters.AddWithValue("@id", cuotaId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
     /// Cuotas cobrables de un préstamo, bloqueadas con FOR UPDATE: nadie más
     /// puede modificarlas hasta que la transacción del pago termine.
     /// </summary>
@@ -211,7 +239,7 @@ public class PrestamoRepository
         cmd.CommandText = $"""
             SELECT p.id, p.codigo, p.cliente_id, CONCAT(c.nombre, ' ', c.apellido) AS cliente_nombre,
                    p.monto_capital, p.tasa_interes, p.plazo_cuotas, p.modalidad,
-                   p.metodo_amortizacion, p.fecha_inicio, p.estado,
+                   p.metodo_amortizacion, p.cuota_inicio_capital, p.fecha_inicio, p.estado,
                    COALESCE(SUM(q.monto_total), 0)  AS total_a_pagar,
                    COALESCE(SUM(q.monto_pagado), 0) AS total_pagado,
                    COALESCE(SUM(q.estado = 'pagada'), 0) AS cuotas_pagadas,
@@ -225,7 +253,8 @@ public class PrestamoRepository
                    OR (@soloVehiculares = 1 AND p.vehiculo_id IS NOT NULL)
                    OR (@soloVehiculares = 0 AND p.vehiculo_id IS NULL))
             GROUP BY p.id, p.codigo, p.cliente_id, cliente_nombre, p.monto_capital, p.tasa_interes,
-                     p.plazo_cuotas, p.modalidad, p.metodo_amortizacion, p.fecha_inicio, p.estado
+                     p.plazo_cuotas, p.modalidad, p.metodo_amortizacion, p.cuota_inicio_capital,
+                     p.fecha_inicio, p.estado
             ORDER BY p.id DESC;
             """;
         cmd.Parameters.AddWithValue("@soloVehiculares",
@@ -252,7 +281,10 @@ public class PrestamoRepository
                 reader.GetInt32("cuotas_pagadas"),
                 reader.IsDBNull(reader.GetOrdinal("proximo_vencimiento"))
                     ? null
-                    : DateOnly.FromDateTime(reader.GetDateTime("proximo_vencimiento"))));
+                    : DateOnly.FromDateTime(reader.GetDateTime("proximo_vencimiento")),
+                reader.IsDBNull(reader.GetOrdinal("cuota_inicio_capital"))
+                    ? null
+                    : reader.GetInt32("cuota_inicio_capital")));
         }
         return resumenes;
     }

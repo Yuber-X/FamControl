@@ -1,4 +1,4 @@
-using FAControl.Models;
+﻿using FAControl.Models;
 
 namespace FAControl.Services;
 
@@ -51,6 +51,10 @@ public class AmortizacionService
             MetodoAmortizacion.Frances => CalcularFrances(p),
             MetodoAmortizacion.SoloInteres => CalcularSoloInteres(p),
             MetodoAmortizacion.CapitalDiferido => CalcularCapitalDiferido(p),
+            // Nace con la misma tabla que el diferido; lo que cambia es qué
+            // hace un abono (ver ReprogramacionAbierta).
+            MetodoAmortizacion.CapitalDiferidoAbierto => CalcularCapitalDiferido(p),
+            MetodoAmortizacion.FrancesAbierto => CalcularFrancesAbierto(p),
             _ => throw new ArgumentOutOfRangeException(nameof(p.Metodo))
         };
     }
@@ -137,7 +141,7 @@ public class AmortizacionService
 
         // Modo manual del método diferido: el usuario escribe la cuota donde
         // arranca el capital, así que puede escribir cualquier cosa.
-        if (p.Metodo == MetodoAmortizacion.CapitalDiferido &&
+        if (p.Metodo.UsaCuotaInicioCapital() &&
             p.Modalidad != Modalidad.PagoUnico &&
             p.CuotaInicioCapital is { } inicio)
         {
@@ -373,6 +377,79 @@ public class AmortizacionService
         }
 
         return tabla;
+    }
+
+    /// <summary>
+    /// Francés abierto (cliente 2026-09-11): meses de solo interés y después
+    /// una cuota francesa FIJA sobre el capital completo.
+    ///
+    ///   cuotas 1 .. (inicio-1)   interés = P × i,  capital = 0
+    ///   cuotas inicio .. n       cuota   = francesa de P a (n − inicio + 1) períodos
+    ///                            interés = saldo × i,  capital = cuota − interés
+    ///
+    /// Con inicio = 1 es exactamente el sistema francés. Lo que lo hace
+    /// "abierto" no está acá sino en <see cref="ReprogramacionAbierta"/>: un
+    /// abono baja el saldo y se conserva esta misma cuota.
+    /// </summary>
+    private static List<CuotaCalculada> CalcularFrancesAbierto(ParametrosAmortizacion p)
+    {
+        var i = TasaPorPeriodo(p.TasaInteresMensual, p.Modalidad);
+        var n = PlazoEfectivo(p);
+        var inicio = p.CuotaInicioCapital ?? CuotaInicioCapitalSugerida(n);
+        var cuotaFija = CuotaFrancesa(p.MontoCapital, i, n - inicio + 1);
+
+        var tabla = new List<CuotaCalculada>(n);
+        var saldo = p.MontoCapital;
+
+        for (var k = 1; k <= n; k++)
+        {
+            var interes = Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
+            decimal capital;
+            if (k < inicio)
+                capital = 0m;
+            else if (k < n)
+                // Nunca más que el saldo: el mismo cuidado que en el francés
+                // (corrección del 07/08/2026, saldo negativo con tasas altas).
+                capital = Math.Min(cuotaFija - interes, saldo);
+            else
+                capital = saldo;   // la última liquida el saldo exacto
+
+            saldo -= capital;
+            tabla.Add(new CuotaCalculada(
+                k,
+                FechaDeCuota(p.FechaPrimerPago, p.Modalidad, k),
+                capital,
+                interes,
+                capital + interes,
+                saldo));
+        }
+
+        return tabla;
+    }
+
+    /// <summary>
+    /// La cuota francesa de un préstamo abierto, la que se PACTÓ: se reprograma
+    /// con ella después de cada abono. Sale de los datos del contrato (capital
+    /// original, tasa, plazo y cuota de inicio), no de la tabla guardada, que
+    /// un abono ya pudo haber cambiado.
+    /// </summary>
+    public static decimal CuotaPactadaFrancesAbierto(decimal montoCapital, decimal tasaMensual,
+        int plazoCuotas, Modalidad modalidad, int? cuotaInicioCapital)
+    {
+        var n = modalidad == Modalidad.PagoUnico ? 1 : plazoCuotas;
+        var inicio = cuotaInicioCapital ?? CuotaInicioCapitalSugerida(n);
+        return CuotaFrancesa(montoCapital, TasaPorPeriodo(tasaMensual, modalidad), n - inicio + 1);
+    }
+
+    /// <summary>cuota = P × [i(1+i)^n] / [(1+i)^n − 1], o P/n sin interés. Redondeada a 2.</summary>
+    private static decimal CuotaFrancesa(decimal capital, decimal i, int n)
+    {
+        if (n <= 0)
+            return capital;
+        if (i == 0m)
+            return Math.Round(capital / n, 2, MidpointRounding.AwayFromZero);
+        var factor = PotenciaDecimal(1m + i, n);
+        return Math.Round(capital * i * factor / (factor - 1m), 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Fecha de vencimiento de la cuota k (k inicia en 1; la cuota 1 vence en la fecha del primer pago).</summary>

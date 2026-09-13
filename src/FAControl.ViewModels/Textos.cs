@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using FAControl.Models;
 
 namespace FAControl.ViewModels;
@@ -34,6 +34,8 @@ public static class Textos
         MetodoAmortizacion.Frances => "Sistema francés (sobre saldo)",
         MetodoAmortizacion.SoloInteres => "Abierto (solo interés)",
         MetodoAmortizacion.CapitalDiferido => "Interés fijo primero, capital después",
+        MetodoAmortizacion.CapitalDiferidoAbierto => "Interés fijo primero, capital después (abierto a abonos)",
+        MetodoAmortizacion.FrancesAbierto => "Sistema francés abierto (abonos a capital)",
         _ => m.ToString()
     };
 

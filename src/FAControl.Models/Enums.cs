@@ -55,7 +55,70 @@ public enum MetodoAmortizacion
     /// Es distinto del ABIERTO (aquí el capital sí se termina de pagar) y del
     /// FRANCÉS (aquí la cuota no es fija: va bajando).
     /// </summary>
-    CapitalDiferido
+    CapitalDiferido,
+
+    /// <summary>
+    /// Interés fijo primero, capital después — ABIERTO A ABONOS (pedido del
+    /// cliente 2026-09-11, Marleni: "trae hasta 500,000... necesito que reste al
+    /// capital y reduzca interés para pagar el siguiente mes").
+    ///
+    /// La tabla nace IGUAL que <see cref="CapitalDiferido"/>. La diferencia es
+    /// qué hace un abono extraordinario a capital: baja el saldo y las cuotas
+    /// que todavía no vencen se REPROGRAMAN con el MISMO PLAZO — capital
+    /// restante ÷ cuotas que faltan, interés sobre el saldo (regla confirmada
+    /// por Yuber el 2026-09-13).
+    ///
+    /// Ejemplo del cliente: 1,000,000 al 5%, 6 meses de interés, abono de
+    /// 500,000 en el mes 7 → meses 8 a 13 con 83,333.33 de capital y el interés
+    /// bajando desde 25,000.
+    /// </summary>
+    CapitalDiferidoAbierto,
+
+    /// <summary>
+    /// Sistema francés ABIERTO A ABONOS (pedido del cliente 2026-09-11).
+    ///
+    /// Las primeras cuotas pueden ser de solo interés (igual que el diferido) y
+    /// desde la cuota elegida se paga una cuota francesa fija. Un abono
+    /// extraordinario baja el saldo y se conserva la MISMA CUOTA: como el
+    /// interés baja, va más a capital y el préstamo termina antes (regla
+    /// confirmada por Yuber el 2026-09-13). Las cuotas que sobran quedan
+    /// canceladas en cero.
+    ///
+    /// Es la tabla real que mandó el cliente: 2,500,000 al 1.5%, primer
+    /// depósito de 37,500 (solo interés) y después 50,000 fijos al mes.
+    /// </summary>
+    FrancesAbierto
+}
+
+/// <summary>Preguntas sobre un método que se hacen desde varias capas.</summary>
+public static class MetodosAmortizacion
+{
+    /// <summary>
+    /// El método tiene cuotas de solo interés al principio y se guarda en qué
+    /// cuota empieza el capital (prestamo.cuota_inicio_capital).
+    /// </summary>
+    public static bool UsaCuotaInicioCapital(this MetodoAmortizacion metodo) =>
+        metodo is MetodoAmortizacion.CapitalDiferido
+            or MetodoAmortizacion.CapitalDiferidoAbierto
+            or MetodoAmortizacion.FrancesAbierto;
+
+    /// <summary>
+    /// Un abono a capital reprograma las cuotas que no han vencido (en vez de
+    /// pagar las próximas y exonerar su interés, que es lo que hace en los
+    /// métodos de tabla cerrada).
+    /// </summary>
+    public static bool ReprogramaConAbonos(this MetodoAmortizacion metodo) =>
+        metodo is MetodoAmortizacion.CapitalDiferidoAbierto or MetodoAmortizacion.FrancesAbierto;
+
+    /// <summary>
+    /// Las cuotas NO miden todas lo mismo. El acta no puede decir "cuotas de
+    /// X cada una" porque sería falso.
+    /// </summary>
+    public static bool TieneCuotasVariables(this MetodoAmortizacion metodo) =>
+        metodo is MetodoAmortizacion.SoloInteres
+            or MetodoAmortizacion.CapitalDiferido
+            or MetodoAmortizacion.CapitalDiferidoAbierto
+            or MetodoAmortizacion.FrancesAbierto;
 }
 
 /// <summary>Estado del contrato de préstamo. Coincide con ENUM prestamo.estado.</summary>

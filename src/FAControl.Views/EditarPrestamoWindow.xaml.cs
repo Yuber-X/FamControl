@@ -146,7 +146,7 @@ public partial class EditarPrestamoWindow : Window
 
         ZonaInicioCapital.Visibility =
             ComboMetodo.SelectedItem is Opcion<MetodoAmortizacion> m &&
-            m.Valor == MetodoAmortizacion.CapitalDiferido &&
+            m.Valor.UsaCuotaInicioCapital() &&
             ComboModalidad.SelectedItem is Opcion<Modalidad> mod &&
             mod.Valor != Modalidad.PagoUnico
                 ? Visibility.Visible
@@ -196,7 +196,7 @@ public partial class EditarPrestamoWindow : Window
         // Cuota donde arranca el capital. Vacío = que lo decida el sistema, la
         // misma regla que el formulario de préstamo nuevo.
         int? inicioCapital = null;
-        if (metodo.Valor == MetodoAmortizacion.CapitalDiferido &&
+        if (metodo.Valor.UsaCuotaInicioCapital() &&
             modalidad.Valor != Modalidad.PagoUnico &&
             !string.IsNullOrWhiteSpace(CajaInicioCapital.Text))
         {

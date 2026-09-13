@@ -261,11 +261,23 @@ public class PagoService
             if (cuotas.Count == 0)
                 throw new InvalidOperationException($"El préstamo {prestamo.Codigo} no tiene cuotas pendientes.");
 
-            var aplicaciones = solicitud.EsLiquidacion
-                ? DistribuirLiquidacion(cuotas, hoy)
-                : solicitud.AbonoCapital > 0m
-                    ? DistribuirConAbono(solicitud.Monto, solicitud.AbonoCapital, cuotas, hoy)
-                    : DistribuirPago(solicitud.Monto, cuotas);
+            // En los métodos abiertos a abonos (2026-09-11) el abono no paga
+            // cuotas: baja el saldo y reprograma las que faltan. Ver
+            // ReprogramacionAbierta.
+            DistribucionAbierta? abierta = null;
+            List<AplicacionPago> aplicaciones;
+            if (solicitud.EsLiquidacion)
+                aplicaciones = DistribuirLiquidacion(cuotas, hoy);
+            else if (solicitud.AbonoCapital > 0m && prestamo.MetodoAmortizacion.ReprogramaConAbonos())
+            {
+                abierta = ReprogramacionAbierta.DistribuirConAbono(
+                    solicitud.Monto, solicitud.AbonoCapital, cuotas, hoy);
+                aplicaciones = abierta.Aplicaciones;
+            }
+            else if (solicitud.AbonoCapital > 0m)
+                aplicaciones = DistribuirConAbono(solicitud.Monto, solicitud.AbonoCapital, cuotas, hoy);
+            else
+                aplicaciones = DistribuirPago(solicitud.Monto, cuotas);
 
             // Comprobante fiscal del cobro (041). Se resuelve ACA ADENTRO, con
             // las cuotas ya bloqueadas: la reserva de la secuencia usa FOR
@@ -331,7 +343,13 @@ public class PagoService
                 // lee estas mismas cuotas para saber cuanto capital falta.
                 aplicacion.Cuota.MontoPagado = nuevoAcumulado;
                 aplicacion.Cuota.CapitalPagado = nuevoCapital;
+                aplicacion.Cuota.Estado = nuevoEstado;
             }
+
+            // Reprogramación de las cuotas que faltan (métodos abiertos).
+            var reprogramadas = abierta is null
+                ? []
+                : await ReprogramarAsync(prestamo, cuotas, abierta, conexion, transaccion, ct);
 
             // Recalculo del interes sobre el capital rebajado (pedido del
             // cliente 2026-08-27). Ver RecalcularInteresAbiertoAsync.
@@ -339,8 +357,11 @@ public class PagoService
             var interesRecalculado = await RecalcularInteresAbiertoAsync(
                 prestamo, cuotas, capitalAbonado, hoy, conexion, transaccion, ct);
 
-            // Si el cobro cubrió TODAS las cuotas impagas, el préstamo queda pagado
-            var prestamoQuedoPagado = aplicaciones.Count == cuotas.Count && aplicaciones.All(a => a.QuedaPagada);
+            // Si no queda ninguna cuota por cobrar, el préstamo queda pagado. Se
+            // mira el estado de las cuotas y no solo el reparto: en un método
+            // abierto un abono puede dejar cuotas CANCELADAS en cero, y esas
+            // tampoco se deben.
+            var prestamoQuedoPagado = cuotas.All(c => c.Estado is EstadoCuota.Pagada or EstadoCuota.Cancelada);
             if (prestamoQuedoPagado)
                 await _prestamos.ActualizarEstadoAsync(solicitud.PrestamoId, EstadoPrestamo.Pagado, conexion, transaccion, ct);
 
@@ -353,6 +374,12 @@ public class PagoService
                 $"({lineas.Count} cuota(s), {solicitud.MetodoPago})" +
                 (solicitud.EsLiquidacion ? $" — liquidación anticipada, interés exonerado {interesExonerado:N2} DOP" : string.Empty) +
                 (prestamoQuedoPagado ? " — préstamo saldado" : string.Empty) +
+                (abierta is null ? string.Empty :
+                    $" — abono de {abierta.Abono:N2} DOP a capital en la cuota {abierta.CuotaDelAbono.NumeroCuota}: " +
+                    $"{reprogramadas.Count(r => r.Estado != EstadoCuota.Cancelada && r.Cuota.Id != abierta.CuotaDelAbono.Id)} cuota(s) reprogramada(s)" +
+                    (reprogramadas.Any(r => r.Estado == EstadoCuota.Cancelada)
+                        ? $", {reprogramadas.Count(r => r.Estado == EstadoCuota.Cancelada)} cancelada(s) porque el préstamo termina antes"
+                        : string.Empty)) +
                 (interesRecalculado is null ? string.Empty :
                     $" — interés recalculado a {interesRecalculado.Value.Interes:N2} DOP " +
                     $"sobre el capital pendiente de {interesRecalculado.Value.Capital:N2} DOP " +
@@ -377,7 +404,13 @@ public class PagoService
                 lineas,
                 totalPagado,
                 solicitud.MetodoPago,
-                Math.Max(0m, saldoAntes - totalPagado - interesExonerado),
+                // En un método abierto el abono también baja el interés de lo
+                // que viene, así que el saldo se lee de las cuotas ya
+                // reprogramadas y no se deduce restando.
+                abierta is not null
+                    ? cuotas.Where(c => c.Estado is not (EstadoCuota.Pagada or EstadoCuota.Cancelada))
+                        .Sum(c => Math.Max(0m, c.SaldoPendiente))
+                    : Math.Max(0m, saldoAntes - totalPagado - interesExonerado),
                 interesExonerado,
                 solicitud.Notas,
                 SesionActual.Nombre,
@@ -401,6 +434,42 @@ public class PagoService
             await transaccion.RollbackAsync(CancellationToken.None);
             throw;
         }
+    }
+
+    // ============================================================
+    // Reprogramacion de los metodos abiertos a abonos (2026-09-11)
+    // ============================================================
+
+    /// <summary>
+    /// Escribe la reprogramación en la misma transacción del cobro y deja las
+    /// cuotas en memoria al día (el recibo y el estado del préstamo las leen).
+    /// </summary>
+    private async Task<IReadOnlyList<CuotaReprogramada>> ReprogramarAsync(
+        Prestamo prestamo, IReadOnlyList<Cuota> cuotas, DistribucionAbierta abierta,
+        MySqlConnection conexion, MySqlTransaction transaccion, CancellationToken ct)
+    {
+        var cambios = ReprogramacionAbierta.Reprogramar(
+            prestamo.MetodoAmortizacion, prestamo.MontoCapital, prestamo.TasaInteres,
+            prestamo.PlazoCuotas, prestamo.Modalidad, prestamo.CuotaInicioCapital,
+            cuotas, abierta);
+
+        foreach (var r in cambios)
+        {
+            await _prestamos.ActualizarCuotaReprogramadaAsync(r.Cuota.Id, r.Capital, r.Interes,
+                r.MontoTotal, r.SaldoDespues, r.Estado, conexion, transaccion, ct);
+
+            r.Cuota.Capital = r.Capital;
+            r.Cuota.Interes = r.Interes;
+            r.Cuota.MontoTotal = r.MontoTotal;
+            r.Cuota.SaldoDespues = r.SaldoDespues;
+            r.Cuota.Estado = r.Estado;
+        }
+
+        Log.Information(
+            "Prestamo {Codigo} ({Metodo}): abono de {Abono:N2} DOP en la cuota {Cuota}, {Cambios} cuota(s) reescrita(s)",
+            prestamo.Codigo, prestamo.MetodoAmortizacion, abierta.Abono, abierta.CuotaDelAbono.NumeroCuota, cambios.Count);
+
+        return cambios;
     }
 
     // ============================================================

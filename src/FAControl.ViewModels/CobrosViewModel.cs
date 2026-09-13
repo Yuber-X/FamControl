@@ -246,11 +246,29 @@ public partial class CobrosViewModel : ObservableObject
             PagosRecientes.Add(new PagoFila(pago));
     }
 
+    /// <summary>
+    /// En los métodos abiertos a abonos (2026-09-11), cómo quedan las cuotas
+    /// que faltan después del abono. Vacío en los demás métodos.
+    /// </summary>
+    [ObservableProperty] private string _avisoReprogramacion = string.Empty;
+
+    /// <summary>La leyenda bajo el abono cambia con el método: no hace lo mismo en todos.</summary>
+    public string AyudaAbonoTexto => PrestamoSeleccionado?.Metodo switch
+    {
+        MetodoAmortizacion.CapitalDiferidoAbierto =>
+            "Baja el saldo: las cuotas que faltan se recalculan con el mismo plazo y bajan desde el mes siguiente.",
+        MetodoAmortizacion.FrancesAbierto =>
+            "Baja el saldo: la cuota sigue igual, va más a capital y el préstamo termina antes.",
+        _ => "Se aplica al capital de las próximas cuotas y exonera su interés."
+    };
+
     private void RecalcularPreview()
     {
         PreviewDistribucion.Clear();
         TienePreview = false;
         MensajeValidacion = string.Empty;
+        AvisoReprogramacion = string.Empty;
+        OnPropertyChanged(nameof(AyudaAbonoTexto));
 
         if (_cuotasImpagas.Count == 0 || string.IsNullOrWhiteSpace(MontoTexto))
         {
@@ -264,6 +282,8 @@ public partial class CobrosViewModel : ObservableObject
             List<AplicacionPago> aplicaciones;
             if (EsLiquidacion)
                 aplicaciones = PagoService.DistribuirLiquidacion(_cuotasImpagas, FechaNegocio.Hoy);
+            else if (abono > 0m && PrestamoSeleccionado?.Metodo.ReprogramaConAbonos() == true)
+                aplicaciones = PreviewAbierto(ParsearMonto() - abono, abono);
             else if (abono > 0m)
                 // El monto base es lo que va a las cuotas normal; el resto es abono
                 aplicaciones = PagoService.DistribuirConAbono(
@@ -281,6 +301,52 @@ public partial class CobrosViewModel : ObservableObject
         }
 
         RegistrarCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Vista previa del abono en un método abierto. Trabaja sobre COPIAS de las
+    /// cuotas: el reparto las modifica en memoria y la pantalla tiene que poder
+    /// recalcular a cada tecla sin arrastrar lo de la tecla anterior.
+    /// </summary>
+    private List<AplicacionPago> PreviewAbierto(decimal montoBase, decimal abono)
+    {
+        var p = PrestamoSeleccionado!;
+        var copias = _cuotasImpagas.Select(c => new Cuota
+        {
+            Id = c.Id, PrestamoId = c.PrestamoId, NumeroCuota = c.NumeroCuota,
+            FechaVencimiento = c.FechaVencimiento, Capital = c.Capital, Interes = c.Interes,
+            MontoTotal = c.MontoTotal, SaldoDespues = c.SaldoDespues, MontoPagado = c.MontoPagado,
+            CapitalPagado = c.CapitalPagado, Estado = c.Estado
+        }).ToList();
+
+        var hoy = FechaNegocio.Hoy;
+        var distribucion = ReprogramacionAbierta.DistribuirConAbono(montoBase, abono, copias, hoy);
+        var cambios = ReprogramacionAbierta.Reprogramar(p.Metodo, p.MontoCapital, p.TasaInteres,
+            p.PlazoCuotas, p.Modalidad, p.CuotaInicioCapital, copias, distribucion);
+
+        var reprogramadas = cambios
+            .Where(r => r.Cuota.Id != distribucion.CuotaDelAbono.Id && r.Estado != EstadoCuota.Cancelada)
+            .ToList();
+        var canceladas = cambios.Count(r => r.Estado == EstadoCuota.Cancelada);
+
+        if (reprogramadas.Count > 0)
+        {
+            var proxima = reprogramadas[0];
+            AvisoReprogramacion =
+                $"Con el abono, la cuota {proxima.Cuota.NumeroCuota} pasa de " +
+                $"RD$ {proxima.Cuota.MontoTotal.ToString("N2", CulturaRd)} a " +
+                $"RD$ {proxima.MontoTotal.ToString("N2", CulturaRd)} " +
+                $"({proxima.Interes.ToString("N2", CulturaRd)} de interés)." +
+                (canceladas > 0
+                    ? $" El préstamo termina {canceladas} cuota(s) antes."
+                    : $" Se recalculan {reprogramadas.Count} cuota(s).");
+        }
+        else if (canceladas > 0)
+        {
+            AvisoReprogramacion = "Con el abono ya no queda capital en las cuotas que faltan: se cancelan.";
+        }
+
+        return distribucion.Aplicaciones;
     }
 
     private decimal ParsearMonto()
