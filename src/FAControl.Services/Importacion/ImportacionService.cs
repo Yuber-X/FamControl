@@ -1,0 +1,139 @@
+using System.IO;
+using FAControl.Common;
+using FAControl.Data;
+using FAControl.Models;
+using Serilog;
+
+namespace FAControl.Services.Importacion;
+
+/// <summary>Un préstamo creado por la importación.</summary>
+public sealed record PrestamoImportado(long PrestamoId, string Codigo);
+
+/// <summary>Lo que dejó registrar un cliente con sus préstamos.</summary>
+public sealed record ResultadoRegistroImportacion(
+    long ClienteId,
+    bool ClienteNuevo,
+    IReadOnlyList<PrestamoImportado> Prestamos);
+
+/// <summary>
+/// Importar préstamos (pedido del cliente 2026-09-14): leer un documento y
+/// registrar lo revisado.
+///
+/// REGISTRAR USA LOS MISMOS SERVICIOS QUE LAS PANTALLAS. El cliente se crea con
+/// <see cref="ClienteService"/> y cada préstamo con <see cref="PrestamoService"/>,
+/// así que las validaciones, los códigos P-0001, la tabla de cuotas y la
+/// auditoría salen idénticos a haberlos tecleado. Nada de INSERT por fuera.
+///
+/// NO ES UNA SOLA TRANSACCIÓN. Cada servicio tiene la suya. Si falla el segundo
+/// préstamo de un cliente, el cliente y el primer préstamo ya quedaron creados;
+/// el error lo dice con nombres, y al volver a registrar ese cliente se reconoce
+/// por la cédula y no se duplica.
+/// </summary>
+public sealed class ImportacionService
+{
+    private readonly ExtractorTexto _extractor;
+    private readonly ClienteService _clientes;
+    private readonly ClienteRepository _clientesRepo;
+    private readonly PrestamoService _prestamos;
+
+    public ImportacionService(ExtractorTexto extractor, ClienteService clientes,
+        ClienteRepository clientesRepo, PrestamoService prestamos)
+    {
+        _extractor = extractor;
+        _clientes = clientes;
+        _clientesRepo = clientesRepo;
+        _prestamos = prestamos;
+    }
+
+    /// <summary>Lee el documento. Lanza <see cref="DocumentoNoReconocidoException"/> con la explicación.</summary>
+    public async Task<ResultadoImportacion> LeerAsync(string ruta, FormatoImportacion formato, CancellationToken ct = default)
+    {
+        Exigir(Permisos.PrestamosCrear, "importar préstamos");
+
+        if (formato == FormatoImportacion.Excel && PlantillaImportacion.EsPlantilla(ruta))
+            return PlantillaImportacion.Leer(ruta);
+
+        var texto = await _extractor.ExtraerAsync(ruta, formato, ct);
+        var resultado = LectorDocumentos.Leer(texto.Texto, texto.DesdeOcr, Path.GetFileName(ruta));
+
+        Log.Information("Importación: {Archivo} leído como {Tipo} ({Fichas} cliente(s), OCR={Ocr})",
+            resultado.NombreArchivo, resultado.Tipo, resultado.Fichas.Count, resultado.DesdeOcr);
+        return resultado;
+    }
+
+    /// <summary>El cliente que ya existe con esa cédula en esta estancia, si hay.</summary>
+    public async Task<Cliente?> BuscarClienteAsync(string? cedula, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(cedula))
+            return null;
+        string normalizada;
+        try
+        {
+            normalizada = ClienteService.NormalizarCedula(cedula);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        return await _clientesRepo.ObtenerPorCedulaAsync(normalizada, SesionActual.Modo, ct);
+    }
+
+    /// <summary>
+    /// Registra un cliente (o usa el que ya existe con esa cédula) y sus
+    /// préstamos. Los préstamos llegan sin ClienteId: se lo pone este método.
+    /// </summary>
+    /// <param name="autorizacion">
+    /// La misma regla que Nuevo Préstamo: si quien importa no es administrador,
+    /// un administrador tiene que autorizar. Importar no es un atajo.
+    /// </param>
+    public async Task<ResultadoRegistroImportacion> RegistrarAsync(ClienteDatos cliente,
+        IReadOnlyList<NuevoPrestamo> prestamos, string nombreArchivo,
+        AutorizacionPrestamo? autorizacion = null, CancellationToken ct = default)
+    {
+        Exigir(Permisos.PrestamosCrear, "importar préstamos");
+        if (prestamos.Count == 0)
+            throw new ArgumentException("No hay ningún préstamo para registrar.");
+
+        var existente = await BuscarClienteAsync(cliente.Cedula, ct);
+        long clienteId;
+        if (existente is not null)
+        {
+            clienteId = existente.Id;
+        }
+        else
+        {
+            Exigir(Permisos.ClientesEditar, "crear clientes");
+            clienteId = await _clientes.CrearAsync(cliente, ct);
+        }
+
+        var creados = new List<PrestamoImportado>();
+        var marca = $"Importado de \"{nombreArchivo}\" el {FechaNegocio.Hoy:dd/MM/yyyy}.";
+        foreach (var p in prestamos)
+        {
+            try
+            {
+                var notas = string.IsNullOrWhiteSpace(p.Notas) ? marca : $"{p.Notas}{Environment.NewLine}{marca}";
+                var (id, codigo) = await _prestamos.CrearAsync(p with { ClienteId = clienteId, Notas = notas }, autorizacion, ct);
+                creados.Add(new PrestamoImportado(id, codigo));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                var hecho = (existente is null ? "El cliente ya quedó creado" : "El cliente ya existía") +
+                            (creados.Count > 0 ? $" y se registraron {string.Join(", ", creados.Select(c => c.Codigo))}" : string.Empty) +
+                            ". Al volver a registrar se reconoce por la cédula y no se duplica: quita de la lista los préstamos que ya entraron.";
+                throw new InvalidOperationException(
+                    $"No se pudo registrar el préstamo {creados.Count + 1} de {prestamos.Count}: {ex.Message} {hecho}", ex);
+            }
+        }
+
+        Log.Information("Importación: {Cliente} ({Nuevo}) con {Cantidad} préstamo(s) desde {Archivo}",
+            clienteId, existente is null ? "nuevo" : "existente", creados.Count, nombreArchivo);
+        return new ResultadoRegistroImportacion(clienteId, existente is null, creados);
+    }
+
+    private static void Exigir(string permiso, string queHacer)
+    {
+        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(permiso))
+            throw new UnauthorizedAccessException($"No tienes permiso para {queHacer}. Pídeselo al administrador.");
+    }
+}

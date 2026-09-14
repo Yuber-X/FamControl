@@ -184,15 +184,15 @@ public static class ValidadorImportacion
     }
 
     /// <summary>
-    /// Confirmar un campo apaga sus ⚠ (nunca sus ⓘ). Un ⓘ gana sobre un ⚠ del
-    /// mismo campo: si está vacío, lo que había que "confirmar" ya no existe.
+    /// Confirmar un campo apaga sus ⚠ (nunca sus ⓘ). Un campo vacío puede
+    /// tener los dos a la vez: el ⓘ pide llenarlo y el ⚠ dice qué traía el
+    /// documento ("a redicto" no es un método de la lista), que es la pista
+    /// para llenarlo bien.
     /// </summary>
     private static IReadOnlyList<Hallazgo> Depurar(List<Hallazgo> h, IReadOnlySet<string> confirmados)
     {
-        var faltan = h.Where(x => x.Nivel == NivelHallazgo.Falta).Select(x => x.Campo).ToHashSet();
         return [.. h
-            .Where(x => x.Nivel == NivelHallazgo.Falta ||
-                        (!confirmados.Contains(x.Campo) && !faltan.Contains(x.Campo)))
+            .Where(x => x.Nivel == NivelHallazgo.Falta || !confirmados.Contains(x.Campo))
             .GroupBy(x => (x.Campo, x.Nivel, x.Mensaje))
             .Select(g => g.First())];
     }

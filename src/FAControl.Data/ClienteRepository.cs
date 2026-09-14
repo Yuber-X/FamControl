@@ -417,6 +417,28 @@ public class ClienteRepository
         return await reader.ReadAsync(ct) ? Mapear(reader) : null;
     }
 
+    /// <summary>
+    /// El cliente vivo con esa cédula en la estancia (importación de préstamos,
+    /// 2026-09-14: un documento puede traer a alguien que ya existe, y hay que
+    /// colgarle el préstamo en vez de fallar por cédula duplicada).
+    /// </summary>
+    public async Task<Cliente?> ObtenerPorCedulaAsync(string cedula, ModoApp ambito, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT id, cedula, nombre, apellido, telefono, direccion, email, notas, created_at, updated_at
+            FROM {DbNames.Cliente}
+            WHERE cedula = @cedula AND ambito = @ambito AND deleted_at IS NULL
+            LIMIT 1;
+            """;
+        cmd.Parameters.AddWithValue("@cedula", cedula);
+        cmd.Parameters.AddWithValue("@ambito", ambito.ClaveDb());
+
+        using var reader = await cmd.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct) ? Mapear(reader) : null;
+    }
+
     private static Cliente Mapear(MySqlDataReader reader) => new()
     {
         Id = reader.GetInt64("id"),
