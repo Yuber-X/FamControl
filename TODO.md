@@ -2,6 +2,34 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Importar préstamos (2.5.0)
+
+- [x] Lectores: fichas de clientes, pagaré notarial, pagaré, tabla de amortización
+- [x] Extractor: PDF (PdfPig, con OCR de las páginas escaneadas), Word, Excel, foto
+- [x] Plantilla de Excel (crear y leer exacto)
+- [x] Validador: avisos amarillo/gris, cruce de números, OCR siempre se confirma
+- [x] Pantalla con dos contadores, scroll por sección, cliente manual cuando el
+      documento trae solo el préstamo, cliente existente por cédula
+- [x] Imprimir contratos (borrador o real) e imprimir todos
+- [x] Probado con los archivos reales de Active\FamControl\Old (fuera del repo):
+      los 10 préstamos de la cartera, el pagaré, el acta y las fotos
+
+### Limitaciones que hay que decirle al cliente
+- [ ] Una FOTO de una pantalla chica sale ilegible para números (la tabla del
+      millón: el capital salió "RD$I"). Queda vacío con su aviso gris; no inventa.
+      Capturas de pantalla y PDF se leen mucho mejor
+- [ ] Los pagos anotados en los papeles NO se registran: van a las notas del
+      préstamo y se cargan en Cobros
+- [ ] Windows necesita el reconocimiento de texto en español instalado para las
+      fotos; si falta, la pantalla explica cómo agregarlo
+
+### Pendiente de probar a mano
+- [ ] Importar la cartera en PDF, registrar un cliente con autorización de admin
+      desde un usuario cobrador, y ver el préstamo en Préstamos con su nota
+- [ ] Descargar la plantilla, llenarla en Excel con dos préstamos del mismo
+      cliente e importarla
+- [ ] Una foto con el celular de una ficha en papel
+
 ## Ronda del 2026-09-14 — detalle, cobros, permisos y actualizador (2.4.0)
 
 - [x] Launcher: version en insignia dorada arriba a la derecha (la del pie

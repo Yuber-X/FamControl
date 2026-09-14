@@ -2,6 +2,43 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.5.0] — 2026-09-14 · Importar préstamos desde PDF, Word, Excel o una foto
+
+Pedido del 2026-09-14.
+
+### Agregado
+
+- **PrestControl › Importar préstamos.** Lee un documento y llena el cliente y el
+  préstamo. Reconoce los papeles con los que trabaja el cliente: las fichas de
+  clientes (varios por archivo), el pagaré notarial, el pagaré con su tabla y la
+  tabla de amortización (solo el préstamo: el cliente se llena en la misma pantalla).
+- **Avisos por campo:** ⚠ amarillo cuando el dato no cuadra, se leyó dudoso o
+  salió de una foto (con botón Confirmar), y ⓘ gris cuando falta. El mensaje va
+  escrito debajo del campo. Registrar no se habilita con avisos pendientes.
+- **Cero errores en números:** toda duda de lectura bloquea; todo número leído de
+  una foto se confirma; y los números se cruzan entre sí (capital × tasa contra el
+  interés anotado, capital ÷ cuotas contra el abono, la cuota calculada contra la
+  anotada, al peso). Con la cartera real marcó sola cada inconsistencia que en
+  julio se encontró a mano.
+- **Dos contadores:** clientes que faltan por registrar y préstamos del cliente
+  en pantalla.
+- **Cliente que ya existe:** se reconoce por la cédula y se le agregan los préstamos.
+- **Plantilla de Excel** para llenar a mano: la forma exacta.
+- **Imprimir contratos** apenas están los datos (borrador), o el contrato real con
+  expediente una vez registrado; **Imprimir todos** los del cliente.
+- PDF escaneado: se lee la imagen de cada página con reconocimiento de texto.
+- El reconocimiento de texto es el que trae Windows: no agrega peso al instalador.
+
+### Corregido
+
+- **Los botones secundarios no se veían deshabilitados** en ninguna pantalla (por
+  ejemplo, Restaurar en Reciclaje sin nada elegido parecía activo).
+
+### Dependencias
+
+- **PdfPig 0.1.16** para leer PDF (licencia Apache 2.0). Es el paquete oficial de
+  UglyToad; el que en NuGet se llama "UglyToad.PdfPig" es de un tercero y no se usó.
+
 ## [2.4.0] — 2026-09-14 · Cuotas pagadas que salían morosas, y un actualizador anti-tontos
 
 Pedidos del 2026-09-14 (Marleni).

@@ -465,6 +465,74 @@ cliente).
 └────────────────────────────────────────────────────────────────┘
 ```
 
+#### Importar préstamos desde un documento
+
+Si ya tienes los préstamos escritos en otro lado —una lista en PDF, un pagaré, un
+Word, una hoja de Excel o la foto de un papel—, no hace falta teclearlos uno por
+uno. En el menú, **Importar préstamos**.
+
+1. Arriba, elige el tipo de archivo: **PDF**, **Word**, **Excel** o **Foto**.
+2. FAControl lee el documento y **llena los campos** con lo que encuentra.
+3. Revisa **cada aviso** y corrige o confirma.
+4. Aprieta **Registrar cliente y préstamos**.
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│  📷 IMAGEN — Importar préstamos con un cliente cargado y avisos │
+└────────────────────────────────────────────────────────────────┘
+```
+
+**Qué documentos reconoce:**
+
+| Documento | Qué trae |
+|---|---|
+| Fichas de clientes (Nombre, Cédula, Capital, Porcentaje, Cuotas…) | Clientes y préstamos, **varios en el mismo archivo** |
+| Pagaré notarial | El deudor completo y el préstamo |
+| Pagaré con su tabla de cuotas | El préstamo y el nombre y la cédula del deudor |
+| Tabla de amortización | **Solo el préstamo**: los datos del cliente los llenas tú en la misma pantalla |
+| La **plantilla de Excel** de FAControl | Todo, y **exacto** |
+
+**Los dos avisos:**
+
+| Aviso | Qué significa | Qué hacer |
+|---|---|---|
+| ⚠ amarillo | Hay un dato, pero no cuadra, se leyó dudoso o salió de una foto | Compáralo con el papel. Si está bien, **Confirmar**; si no, corrígelo |
+| ⓘ gris | Falta el dato | Llénalo |
+
+Debajo de cada aviso está **escrito** qué pasa, por ejemplo: *"El documento anota
+16,000 de interés, pero el 2% de 400,000 es 8,000. Cuadraría con una tasa de 4% o
+con un capital de 800,000."* **Registrar** no se habilita hasta que no quede
+ningún aviso pendiente. Si cambias un valor, ya cuenta como revisado.
+
+**Varios clientes en un documento.** Arriba hay dos contadores: *"Cliente 2 de
+10 — Faltan 8 por registrar"* y *"Préstamo 1 de 2 de este cliente"*. Registras un
+cliente y el programa pasa solo al siguiente. Con **Omitir cliente** saltas uno
+que no quieres cargar.
+
+**Un cliente que ya existe.** Si la cédula ya está en FAControl, la pantalla lo
+avisa: los préstamos se le agregan a ese cliente y sus datos no se tocan.
+
+**Contratos.** **Imprimir contratos** se habilita apenas el préstamo tiene los
+datos completos. Si todavía no lo registraste, sale un borrador para revisarlo
+con el cliente; si ya está registrado, sale el contrato de verdad y queda
+guardado en el expediente.
+
+> ⚠️ **Fotos: lee cada número con el papel en la mano.** El reconocimiento de
+> texto confunde números (un 1 con una I, un 0 con una O). Por eso **todo número
+> que sale de una foto hay que confirmarlo**, aunque se vea bien. Si la foto tenía
+> letras mezcladas con el monto, el aviso te muestra lo que decía la foto para
+> que lo compares. Una **captura de pantalla** o un **PDF** se leen mucho mejor
+> que una foto de una pantalla.
+
+> 💡 **La forma exacta: la plantilla de Excel.** Con **Descargar plantilla de
+> Excel** te llevas una hoja lista para llenar: una fila por préstamo, el método y
+> la frecuencia de una lista, y una hoja *"Cómo llenar"* con un ejemplo. Los
+> números se leen como números: no hay nada que adivinar.
+
+> 💡 Lo que el papel decía y no tiene campo —pagos anotados, aclaraciones— queda
+> en las **notas del préstamo**. Los pagos anotados **no se registran solos**:
+> se cargan después en Cobros, el día que se hicieron.
+
 ### 7.4. Préstamos
 
 La lista de todos los préstamos. Cada fila tiene un **color** que dice cómo
