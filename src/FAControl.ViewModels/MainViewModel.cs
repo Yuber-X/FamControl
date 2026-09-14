@@ -122,6 +122,7 @@ public partial class MainViewModel : ObservableObject
         _nuevoVm.PrestamoCreado += id => _ = AbrirDetalleAsync(id);
         _detalleVm.VolverSolicitado += () => _ = NavegarAsync(Pagina.Prestamos);
         _detalleVm.CobrarSolicitado += id => _ = AbrirCobrosAsync(id);
+        _cobrosVm.PrestamoSolicitado += id => _ = AbrirDetalleAsync(id);
 
         // Clientes: lista → ficha → formulario / nuevo préstamo
         _clientesVm.NuevoSolicitado += AbrirClienteNuevo;

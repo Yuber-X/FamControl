@@ -48,7 +48,15 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
 
-          <WrapPanel Grid.Row="0" Margin="0,0,0,10">
+          <!-- Los tres cálculos a la izquierda y "Ir al préstamo" al costado
+               (pedido del cliente 2026-09-14): abre el detalle del préstamo que
+               se está cobrando, sin tener que buscarlo en la lista. -->
+          <Grid Grid.Row="0" Margin="0,0,0,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <WrapPanel Grid.Column="0">
             <StackPanel Margin="0,0,28,0">
               <TextBlock Text="DEUDA PENDIENTE" Style="{DynamicResource Texto.MicroLabel}" />
               <TextBlock Text="{Binding DeudaTotal, Converter={StaticResource Money}}"
@@ -65,6 +73,11 @@
                          Style="{DynamicResource Texto.CuerpoEnfatizado}" FontSize="16" />
             </StackPanel>
           </WrapPanel>
+          <Button Grid.Column="1" Content="Ir al préstamo" Style="{DynamicResource Boton.Secundario}"
+                  VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="130"
+                  Visibility="{Binding PuedeIrAlPrestamo, Converter={StaticResource BoolAVisibilidad}}"
+                  Command="{Binding IrAlPrestamoCommand}" />
+          </Grid>
 
           <DataGrid Grid.Row="1" Style="{DynamicResource Tabla}"
                     ItemsSource="{Binding CuotasPendientes}">

@@ -375,9 +375,7 @@ public partial class App : Application
                     .GetName().Version?.ToString(3) ?? "—";
                 MessageBox.Show(
                     $"Esta computadora tiene FAControl {version}, pero otra computadora de la red " +
-                    "ya instaló una versión más nueva.
-
-" +
+                    "ya instaló una versión más nueva." + Environment.NewLine + Environment.NewLine +
                     "Puedes seguir trabajando, pero aquí van a faltar las funciones y los permisos " +
                     "nuevos. Ejecuta el actualizador de FAControl en ESTA computadora.",
                     titulo + " — Versión desactualizada", MessageBoxButton.OK, MessageBoxImage.Warning);

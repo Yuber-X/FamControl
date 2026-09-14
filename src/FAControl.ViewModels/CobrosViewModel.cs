@@ -27,6 +27,22 @@ public partial class CobrosViewModel : ObservableObject
 
     public event Action<ReciboPago>? PagoRegistrado;
 
+    /// <summary>
+    /// "Ir al préstamo" (pedido del cliente 2026-09-14): abre el detalle del
+    /// préstamo que se está cobrando. La navegación la resuelve MainViewModel.
+    /// </summary>
+    public event Action<long>? PrestamoSolicitado;
+
+    /// <summary>El botón solo aparece a quien puede ver préstamos.</summary>
+    public bool PuedeIrAlPrestamo => SesionActual.EsAdmin || SesionActual.TienePermiso(Permisos.Prestamos);
+
+    [RelayCommand]
+    private void IrAlPrestamo()
+    {
+        if (PrestamoSeleccionado is { } prestamo)
+            PrestamoSolicitado?.Invoke(prestamo.Id);
+    }
+
     public CobrosViewModel(PagoService pagos, PrestamoService prestamos, IDialogService dialogos,
         NcfService ncf)
     {
@@ -205,6 +221,8 @@ public partial class CobrosViewModel : ObservableObject
         PreviewDistribucion.Clear();
         _cuotasImpagas = [];
         TienePrestamo = PrestamoSeleccionado is not null;
+        // El ViewModel vive toda la corrida y la sesión cambia: se relee siempre.
+        OnPropertyChanged(nameof(PuedeIrAlPrestamo));
         TienePreview = false;
         MensajeValidacion = string.Empty;
         DeudaTotal = SaldoProximaCuota = MontoLiquidacion = 0m;
