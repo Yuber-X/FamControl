@@ -28,6 +28,15 @@ public static partial class LectorDocumentos
     public static ResultadoImportacion Leer(string texto, bool desdeOcr, string nombreArchivo)
     {
         var limpio = Normalizar(texto);
+        var correccionesOcr = new List<string>();
+        if (desdeOcr)
+            limpio = CorregirOcr(limpio, correccionesOcr);
+        var resultado = LeerNormalizado(limpio, desdeOcr, nombreArchivo);
+        return correccionesOcr.Count == 0 ? resultado : ConCorrecciones(resultado, correccionesOcr);
+    }
+
+    private static ResultadoImportacion LeerNormalizado(string limpio, bool desdeOcr, string nombreArchivo)
+    {
         if (limpio.Trim().Length < 20)
             throw new DocumentoNoReconocidoException(
                 "El documento no tiene texto que se pueda leer. Si es un PDF escaneado o una " +
@@ -484,10 +493,10 @@ public static partial class LectorDocumentos
         var avisos = new List<Hallazgo>();
         var sin = QuitarAcentos(texto);
 
-        var lineaMonto = LineaQueContiene(texto, sin, "monto del prestamo");
+        var lineaMonto = LineaQueContiene(texto, sin, "del prestamo");
         var capital = LeerMonto(DespuesDe(lineaMonto, ':'), CamposImportacion.Capital, avisos);
 
-        var lineaInteres = LineaQueContiene(texto, sin, "interes:") ?? LineaQueContiene(texto, sin, "tasa");
+        var lineaInteres = LineaQueContiene(texto, sin, "eres:") ?? LineaQueContiene(texto, sin, "tasa");
         var tasa = LeerPorcentaje(lineaInteres, CamposImportacion.Tasa, avisos);
 
         var lineaPlazo = QuitarAcentos(LineaQueContiene(texto, sin, "plazo") ?? string.Empty);
@@ -528,6 +537,67 @@ public static partial class LectorDocumentos
         };
         // Sin cliente: la pantalla pide que el usuario lo llene (pedido 2026-09-14)
         return new FichaImportada(new ClienteLeido(), [prestamo], []);
+    }
+
+    // ==================================================================
+    // Fotos: las confusiones típicas del OCR pegadas a un monto
+    // ==================================================================
+
+    /// <summary>
+    /// Corrige lo que el OCR confunde SIEMPRE igual alrededor de un monto, y
+    /// anota cada corrección para mostrarla en el aviso del campo. Probado con
+    /// las fotos reales del cliente: "RDSI 50,000" era RD$150,000 (el "$1" se
+    /// leyó "SI"); "RD$1Ñ00,ooo.oo"; "RDS25.t10Ü00".
+    ///
+    /// No es "arreglar en silencio": el número corregido entra con su ⚠, con el
+    /// texto ORIGINAL de la foto al lado, para que la persona compare con el papel.
+    /// </summary>
+    internal static string CorregirOcr(string texto, List<string> correcciones)
+    {
+        var lineas = texto.Split('\n');
+        for (var i = 0; i < lineas.Length; i++)
+        {
+            var original = lineas[i];
+            var linea = RegexSignoRd().Replace(original, "RD$");          // "RDS", "RD5", "R D $"
+            linea = RegexUnoTrasSigno().Replace(linea, "RD$1");            // "RD$I 50,000", "RD$l"
+            linea = RegexLetraEnCifra().Replace(linea, m => m.Value
+                .Replace('O', '0').Replace('o', '0').Replace('I', '1').Replace('l', '1'));
+            if (linea != original)
+            {
+                correcciones.Add($"\"{original.Trim()}\" → \"{linea.Trim()}\"");
+                lineas[i] = linea;
+            }
+        }
+        return string.Join('\n', lineas);
+    }
+
+    /// <summary>
+    /// Pone en el CAPITAL el aviso con la línea del monto tal como la leyó la
+    /// foto, si hubo que corregirla. Solo esa línea y solo ese campo: la lista
+    /// entera de correcciones de una tabla son decenas de filas, y un aviso que
+    /// no se puede leer es un aviso que se confirma sin mirar.
+    /// </summary>
+    private static ResultadoImportacion ConCorrecciones(ResultadoImportacion r, List<string> correcciones)
+    {
+        var delMonto = correcciones.FirstOrDefault(c =>
+        {
+            var sin = QuitarAcentos(c).ToLowerInvariant();
+            return sin.Contains("prestamo") || sin.Contains("capital") || sin.Contains("monto");
+        });
+        if (delMonto is null)
+            return r;
+
+        var aviso = $"La foto tenía letras mezcladas con el monto y se interpretó así: {delMonto}. " +
+                    "Compara cada cifra con el papel antes de confirmar.";
+        var fichas = r.Fichas.Select(f => f with
+        {
+            Prestamos = [.. f.Prestamos.Select(p => p.Capital is null ? p : p with
+            {
+                AvisosDeLectura = [.. p.AvisosDeLectura,
+                    new Hallazgo(CamposImportacion.Capital, NivelHallazgo.Advertencia, aviso, true)]
+            })]
+        }).ToList();
+        return r with { Fichas = fichas };
     }
 
     // ==================================================================
@@ -778,14 +848,28 @@ public static partial class LectorDocumentos
     [GeneratedRegex(@"^\s*(\d{1,3})\s+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\s+(?:RD\$?\s*)?([\d.,]+)", RegexOptions.Multiline)]
     private static partial Regex RegexFilaPagare();
 
-    [GeneratedRegex(@"monto\s+del\s+prestamo", RegexOptions.IgnoreCase)]
+    // "nto del préstamo:" — en una captura de WhatsApp el globo de la página
+    // tapa las primeras letras de la línea (foto real del cliente, 2026-09-14).
+    [GeneratedRegex(@"(?:monto\s+|\bn?to\s+)?del\s+prestamo\s*:|tabla\s+de\s+amortizaci", RegexOptions.IgnoreCase)]
     private static partial Regex RegexMontoDelPrestamo();
 
-    [GeneratedRegex(@"(\d+)\s*meses\s+de\s+interes\s+fijo", RegexOptions.IgnoreCase)]
+    // "interés fl'o", "interés fio": el OCR rompe "fijo" a menudo
+    [GeneratedRegex(@"(\d+)\s*meses\s+de\s+interes\s+f\S{0,3}o\b", RegexOptions.IgnoreCase)]
     private static partial Regex RegexMesesInteresFijo();
 
     [GeneratedRegex(@"\(([^)]*)\)")]
     private static partial Regex RegexParentesis();
+
+    [GeneratedRegex(@"R\s?D\s?[S5$]\s?(?=[\dIl|])")]
+    private static partial Regex RegexSignoRd();
+
+    [GeneratedRegex(@"RD\$\s?[Il|](?=[\s\d,.])")]
+    private static partial Regex RegexUnoTrasSigno();
+
+    // Una O/o/I/l entre cifras o separadores: "1,0oo.oo", "2O,000". También
+    // los dos decimales del final de un monto: "1,000.oo".
+    [GeneratedRegex(@"(?<=[\d,.])[OoIl]+(?=[\d,.OoIl]*\d)|(?<=\d)[OoIl]+(?=[,.])|(?<=[\dOo][.,])[Oo]{1,2}\b")]
+    private static partial Regex RegexLetraEnCifra();
 
     [GeneratedRegex(@"[A-Za-z]{3,}")]
     private static partial Regex RegexLetras();
