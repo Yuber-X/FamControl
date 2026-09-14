@@ -99,6 +99,7 @@ public partial class LauncherWindow : Window
         var version = System.Reflection.Assembly.GetEntryAssembly()?
             .GetName().Version?.ToString(3) ?? "—";
         TextoVersion.Text = $"Versión {version}";
+        InsigniaVersion.Text = $"Versión {version}";
 
         _codigosVm.RefrescarEstado();
         TextoLicencia.Text = _codigosVm.PermiteUsar

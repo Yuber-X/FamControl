@@ -361,8 +361,27 @@ public partial class App : Application
     {
         try
         {
-            var aplicadas = await _servicios!.GetRequiredService<MigradorEsquema>()
-                .AplicarPendientesAsync();
+            var migrador = _servicios!.GetRequiredService<MigradorEsquema>();
+            var aplicadas = await migrador.AplicarPendientesAsync();
+
+            // Otra PC de la red ya tiene una versión más nueva: esta sigue
+            // funcionando, pero le faltan pantallas y permisos. No se bloquea
+            // (la base es compatible hacia atrás), se avisa.
+            if (migrador.MigracionesMasNuevas.Count > 0)
+            {
+                Log.Warning("Esta PC tiene una version mas vieja que la base: faltan {Scripts}",
+                    string.Join(", ", migrador.MigracionesMasNuevas));
+                var version = System.Reflection.Assembly.GetEntryAssembly()?
+                    .GetName().Version?.ToString(3) ?? "—";
+                MessageBox.Show(
+                    $"Esta computadora tiene FAControl {version}, pero otra computadora de la red " +
+                    "ya instaló una versión más nueva.
+
+" +
+                    "Puedes seguir trabajando, pero aquí van a faltar las funciones y los permisos " +
+                    "nuevos. Ejecuta el actualizador de FAControl en ESTA computadora.",
+                    titulo + " — Versión desactualizada", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
 
             if (aplicadas.Count > 0)
                 Log.Information("Base actualizada: {Cantidad} migración/es aplicada/s ({Scripts})",
@@ -376,7 +395,7 @@ public partial class App : Application
             MessageBox.Show(
                 "FAControl se actualizó, pero no pudo acomodar la base de datos:\n\n" +
                 ex.Message + "\n\n" +
-                "Los datos NO se tocaron. Avisale a soporte antes de seguir usando el sistema; " +
+                "Los datos NO se tocaron. Avísale a soporte antes de seguir usando el sistema; " +
                 "mientras tanto, la versión anterior de FAControl sigue funcionando.",
                 titulo + " — Actualización", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;

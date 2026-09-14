@@ -484,6 +484,72 @@ public class MigradorEsquemaTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Una PC con una version VIEJA sobre una base que otra PC ya actualizo:
+    /// hoy pasaba en silencio y parecia un bug ("no salen los permisos").
+    /// </summary>
+    [Fact]
+    public async Task BaseConMigracionesQueEstaVersionNoTrae_SeAvisa()
+    {
+        var migrador = new MigradorEsquema(Cadena);
+        await migrador.AplicarPendientesAsync();
+        migrador.MigracionesMasNuevas.Should().BeEmpty("la base y la app son de la misma version");
+
+        await EjecutarAsync("INSERT INTO esquema_migracion (script) VALUES ('099_de_una_version_nueva.sql');");
+        await EjecutarAsync("INSERT INTO esquema_migracion (script) VALUES ('900_soporte.sql');");
+
+        var otraPc = new MigradorEsquema(Cadena);
+        await otraPc.AplicarPendientesAsync();
+
+        otraPc.MigracionesMasNuevas.Should().Equal("099_de_una_version_nueva.sql");
+    }
+
+    /// <summary>
+    /// Reclamo del cliente 2026-09-14: "no esta lo de prestamo eliminar" en
+    /// Usuarios > Permisos. La prueba de la 047 contaba filas en la base, pero
+    /// NO miraba lo que llega a la pantalla. Esta llama a la MISMA consulta que
+    /// arma los checkboxes, sobre una base vieja recien migrada, y con las
+    /// anteriores ya anotadas como en la PC del cliente (solo corren 046 en
+    /// adelante).
+    /// </summary>
+    [Fact]
+    public async Task BaseVieja_Migrada_LaPantallaDePermisosMuestraEliminarYReciclaje()
+    {
+        await EjecutarAsync("DROP TABLE IF EXISTS permiso_modo;");
+        await EjecutarAsync("DROP TABLE IF EXISTS ncf_liberado;");
+        await EjecutarAsync("""
+            ALTER TABLE prestamo
+              DROP COLUMN deleted_at,
+              DROP COLUMN deleted_by,
+              DROP COLUMN deleted_motivo;
+            """);
+        await EjecutarAsync("""
+            DELETE FROM permiso
+            WHERE codigo IN ('prestamos_eliminar', 'reciclaje',
+                             'reciclaje_restaurar', 'reciclaje_eliminar');
+            """);
+        // Como la base del cliente: hasta la 045 ya anotadas
+        await EjecutarAsync("""
+            CREATE TABLE IF NOT EXISTS esquema_migracion (
+              script VARCHAR(100) NOT NULL PRIMARY KEY,
+              aplicado_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+            """);
+        foreach (var anotada in new[] { "040_capital_diferido.sql", "041_ncf_por_cobro.sql",
+                     "042_ncf_en_cobros_del_dealer.sql", "043_capital_pagado_por_cuota.sql",
+                     "044_contrato_notarial.sql", "045_acta_congelada.sql" })
+            await EjecutarAsync($"INSERT IGNORE INTO esquema_migracion (script) VALUES ('{anotada}');");
+
+        await new MigradorEsquema(Cadena).AplicarPendientesAsync();
+
+        var repo = new UsuarioRepository(new ConexionFactory(Cadena));
+        foreach (var modo in new[] { "prestcontrol", "autocontrol" })
+        {
+            var codigos = (await repo.ObtenerCatalogoPermisosDeModoAsync(modo)).Select(p => p.Codigo).ToList();
+            codigos.Should().Contain(new[] { "prestamos_eliminar", "reciclaje",
+                "reciclaje_restaurar", "reciclaje_eliminar" }, $"son los checkboxes que faltan en {modo}");
+        }
+    }
+
+    /// <summary>
     /// Los metodos abiertos a abonos (048) sobre una base VIEJA, con el ENUM
     /// como lo tiene hoy el cliente. Sin esta migracion, guardar un prestamo
     /// con uno de los metodos nuevos revienta con "Data truncated".

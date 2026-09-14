@@ -71,6 +71,13 @@ public class MigradorEsquema
     }
 
     /// <summary>
+    /// Después de <see cref="AplicarPendientesAsync"/>: migraciones que la base
+    /// ya tiene aplicadas y que esta versión de FAControl no trae. Si hay
+    /// alguna, esta PC quedó con una versión más vieja que otra de la red.
+    /// </summary>
+    public IReadOnlyList<string> MigracionesMasNuevas { get; private set; } = [];
+
+    /// <summary>
     /// Aplica lo que falte y devuelve los nombres de los scripts ejecutados
     /// (lista vacía = la base ya estaba al día). Si uno falla, corta ahí y
     /// propaga: seguir con el siguiente sobre un esquema a medio migrar
@@ -92,6 +99,16 @@ public class MigradorEsquema
 
         var aplicados = await LeerAplicadosAsync(conexion, ct);
         var ejecutados = new List<string>();
+
+        // Migraciones que la base ya tiene y ESTA versión no conoce: otra PC de
+        // la red se actualizó y esta no (reclamo del 2026-09-14, permisos que
+        // "no aparecían" en la PC de Marleni). Solo las numeradas 0xx: las del
+        // tipo 9xx son de pruebas o de soporte.
+        var ultimaConocida = _scripts.Keys.Max()!;
+        MigracionesMasNuevas = [.. aplicados
+            .Where(a => a.Length > 0 && a[0] == '0' && !_scripts.ContainsKey(a) &&
+                        string.CompareOrdinal(a, ultimaConocida) > 0)
+            .OrderBy(a => a, StringComparer.Ordinal)];
 
         foreach (var (nombre, sql) in _scripts)
         {

@@ -150,6 +150,19 @@
                  Foreground="{StaticResource Launcher.TextoSuave}" Margin="0,12,0,0" />
     </StackPanel>
 
+    <!-- Versión en la esquina, en dorado (pedido del cliente 2026-09-14:
+         "launcher > agregar el número de versión"). La del pie existe desde la
+         2.1.1, pero en gris y a 12 px nadie la encontraba — y es lo PRIMERO
+         que hay que mirar cuando una PC de la red se comporta distinto que
+         otra: casi siempre es que no se actualizó. -->
+    <Border Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+            Margin="0,20,28,0" CornerRadius="14" Padding="14,6"
+            Background="#161D2B" BorderBrush="{StaticResource Launcher.Dorado}"
+            BorderThickness="1.2">
+      <TextBlock x:Name="InsigniaVersion" FontSize="14" FontWeight="SemiBold"
+                 Foreground="{StaticResource Launcher.Dorado}" />
+    </Border>
+
     <!-- ============ LAS 3 COLUMNAS ============ -->
     <ItemsControl Grid.Row="1" x:Name="ListaModos" Margin="48,36,48,0"
                   VerticalAlignment="Center">
