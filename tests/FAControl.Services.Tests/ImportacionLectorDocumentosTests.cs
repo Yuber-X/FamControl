@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using FAControl.Models;
 using FAControl.Services;
 using FAControl.Services.Importacion;
@@ -280,6 +280,27 @@ public class ImportacionLectorDocumentosTests
         p.Cuotas.Should().Be(18);
         p.Metodo.Should().Be(MetodoAmortizacion.CapitalDiferido);
         p.CuotaInicioCapital.Should().Be(7);
+    }
+
+    [Fact]
+    public void Un_segundo_nombre_no_se_toma_callado_como_apellido()
+    {
+        var (nombre, apellido, duda) = LectorDocumentos.PartirNombre("Miguel angel");
+        nombre.Should().Be("Miguel");
+        apellido.Should().Be("Angel");
+        duda.Should().Contain("nombre", "en el papel real \"Miguel angel\" no traía apellido");
+    }
+
+    [Fact]
+    public void La_garantia_termina_donde_empieza_la_autorizacion_y_la_duda_de_la_cuota_se_confirma_en_metodo()
+    {
+        var texto = Notarial.Replace("GARANTIA: UN SOLAR DE 200M2 EN LA VEGA. Por lo que",
+                                     "GARANTIA: UN SOLAR DE 200M2 EN LA VEGA, por lo que");
+        var p = LectorDocumentos.Leer(texto, false, "notarial.docx").Fichas.Single().Prestamos.Single();
+
+        p.Garantia.Should().Be("UN SOLAR DE 200M2 EN LA VEGA");
+        p.AvisosDeLectura.Should().Contain(h => h.Campo == CamposImportacion.Metodo && h.Mensaje.Contains("18,117,00"),
+            "la duda tiene que caer en un campo que se ve en pantalla, o no habría cómo confirmarla");
     }
 
     [Fact]

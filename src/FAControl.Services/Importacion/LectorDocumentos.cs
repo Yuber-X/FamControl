@@ -348,7 +348,9 @@ public static partial class LectorDocumentos
         decimal? cuota = null;
         var cuotaM = RegexCuotaNotarial().Match(plano);
         if (cuotaM.Success)
-            cuota = LeerMonto(cuotaM.Groups[1].Value, "cuota", avisos);
+            // La cuota anotada no tiene campo propio: sirve para decidir el
+            // método, así que su duda se confirma ahí.
+            cuota = LeerMonto(cuotaM.Groups[1].Value, CamposImportacion.Metodo, avisos);
 
         var tasaM = RegexTasaNotarial().Match(sin);
         var tasa = tasaM.Success ? LeerPorcentaje(tasaM.Value, CamposImportacion.Tasa, avisos) : null;
@@ -581,14 +583,23 @@ public static partial class LectorDocumentos
                 continue;
             }
 
-            var calculada = servicio.Calcular(new ParametrosAmortizacion(
-                capital, tasa, cuotas, modalidad, metodo, new DateOnly(2000, 1, 1)));
-            // La última fila absorbe el redondeo: se comparan todas menos esa.
-            var cuadra = calculada.Take(Math.Max(1, calculada.Count - 1))
-                .Select((c, i) => i < tabla.Count && Math.Abs(c.MontoTotal - tabla[i]) <= 0.05m)
-                .All(x => x);
-            if (cuadra)
-                return (metodo, Math.Round(tasa, 4, MidpointRounding.AwayFromZero));
+            // La tasa "redonda" más cercana (1.6 en vez de 1.5990) si reproduce la
+            // tabla igual de bien: es la que se escribió en el contrato.
+            foreach (var candidata in new[] { Math.Round(tasa, 2, MidpointRounding.AwayFromZero),
+                                              Math.Round(tasa * 4m, MidpointRounding.AwayFromZero) / 4m,
+                                              Math.Round(tasa, 4, MidpointRounding.AwayFromZero) })
+            {
+                if (candidata <= 0m)
+                    continue;
+                var calculada = servicio.Calcular(new ParametrosAmortizacion(
+                    capital, candidata, cuotas, modalidad, metodo, new DateOnly(2000, 1, 1)));
+                // La última fila absorbe el redondeo: se comparan todas menos esa.
+                var cuadra = calculada.Take(Math.Max(1, calculada.Count - 1))
+                    .Select((c, i) => i < tabla.Count && Math.Abs(c.MontoTotal - tabla[i]) <= 0.05m)
+                    .All(x => x);
+                if (cuadra)
+                    return (metodo, candidata);
+            }
         }
         return (null, null);
     }
@@ -639,6 +650,10 @@ public static partial class LectorDocumentos
         return palabras.Length switch
         {
             1 => (palabras[0], null, null),
+            2 when NombresDePila.Contains(LectorDocumentos.QuitarAcentos(palabras[1])) =>
+                (palabras[0], palabras[1],
+                 $"\"{palabras[1]}\" suele ser un nombre, no un apellido (\"{palabras[0]} {palabras[1]}\"). " +
+                 "Revisa el nombre y escribe el apellido."),
             2 => (palabras[0], palabras[1], null),
             3 => ($"{palabras[0]} {palabras[1]}", palabras[2],
                   $"\"{string.Join(' ', palabras)}\": se tomó \"{palabras[2]}\" como apellido. Revisa dónde termina el nombre."),
@@ -646,6 +661,17 @@ public static partial class LectorDocumentos
                   $"\"{string.Join(' ', palabras)}\": se tomaron las dos primeras palabras como nombre. Revísalo.")
         };
     }
+
+    /// <summary>
+    /// Segundos nombres frecuentes en RD. Con "Miguel angel" en el papel real,
+    /// "Angel" quedaba como apellido sin avisar.
+    /// </summary>
+    private static readonly HashSet<string> NombresDePila = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Angel", "Luis", "Jose", "Juan", "Antonio", "Manuel", "Carlos", "Miguel", "Rafael", "Ramon",
+        "Francisco", "Alberto", "Andres", "Enrique", "Maria", "Ana", "Rosa", "Carmen", "Mercedes",
+        "Altagracia", "Isabel", "Josefina", "Esther", "Elena", "Teresa", "Luisa", "Milagros", "Margarita"
+    };
 
     private static string Capitalizar(string palabra)
     {
@@ -740,7 +766,7 @@ public static partial class LectorDocumentos
     [GeneratedRegex(@"a\s+los\s+[a-z\s]*\(\s*(\d{1,2})\s*\)\s*dias\s+del\s+mes\s+de\s+([a-z]+)\s+del\s+ano\s+[a-z\s]*\(\s*(\d{4})\s*\)", RegexOptions.IgnoreCase)]
     private static partial Regex RegexFechaActo();
 
-    [GeneratedRegex(@"GARANT[IÍ]A:\s*(.+?)(?:\.\s*Por\s+lo\s+que|\.\s*[A-Z]{4,}\s*:|$)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"GARANT[IÍ]A:\s*(.+?)(?:[.,;]\s*por\s+lo\s+que|\.\s*[A-Z]{4,}\s*:|$)", RegexOptions.IgnoreCase)]
     private static partial Regex RegexGarantia();
 
     [GeneratedRegex(@"debo\s+pagar\s+a", RegexOptions.IgnoreCase)]

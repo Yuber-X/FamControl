@@ -178,7 +178,7 @@ public static partial class LectorValores
         ["noviembre"] = 11, ["diciembre"] = 12
     };
 
-    [GeneratedRegex(@"(\d{1,2})\s*\)?\s*(?:de\s+|del\s+mes\s+de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de(?:l\s+año)?\s+)?(?:[A-Za-zÁÉÍÓÚáéíóú\s]+\()?(\d{2,4}))?",
+    [GeneratedRegex(@"(\d{1,2})\s*\)?\s*(?:de\s+|del\s+mes\s+de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de(?:l\s+año)?\s+)?(?:[A-Za-zÁÉÍÓÚáéíóú\s]+\()?(\d{4}|\d{2}(?![\d.,])))?",
         RegexOptions.IgnoreCase)]
     private static partial Regex RegexFechaLarga();
 

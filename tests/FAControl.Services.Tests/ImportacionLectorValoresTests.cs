@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using FAControl.Services.Importacion;
 
 namespace FAControl.Services.Tests;
@@ -71,6 +71,15 @@ public class ImportacionLectorValoresTests
         var f = LectorValores.Fecha(texto);
         f.Should().NotBeNull();
         f!.Value.Valor.Should().Be(new DateOnly(anio, mes, dia));
+    }
+
+    [Fact]
+    public void Un_monto_despues_de_la_fecha_no_se_toma_como_anio()
+    {
+        // Papel real: "Primer pago 14 de mayo 10,000 pago junio y julio" se leía 14/05/2010
+        var f = LectorValores.Fecha("14 de mayo 10,000 pago junio y julio", anioSiFalta: 2026);
+        f!.Value.Valor.Should().Be(new DateOnly(2026, 5, 14));
+        f.Value.Duda.Should().Contain("año");
     }
 
     [Fact]
