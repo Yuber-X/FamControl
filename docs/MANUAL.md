@@ -16,7 +16,7 @@ Versión del programa: 2.0.2 · Fecha de este manual: 20 de agosto de 2026
 > ```
 >
 > Cada uno lleva un **número** y dice **exactamente qué pantalla** hay que
-> fotografiar. Guardá la captura con ese número (`imagen-00.png`) y pegala
+> fotografiar. Guarda la captura con ese número (`imagen-00.png`) y pegala
 > justo debajo del bloque.
 >
 > **Total de imágenes: 46.**
@@ -91,7 +91,7 @@ abierto, lo cierra solo y lo vuelve a abrir al terminar.
 ### 3.1. Se crea la base de datos
 
 La primera vez, FAControl pregunta si quiere crear su base de datos, que es
-donde se guarda toda la información. **Respondé que Sí.** Tarda unos segundos.
+donde se guarda toda la información. **Responde que Sí.** Tarda unos segundos.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -124,7 +124,7 @@ dueño (administrador). Te pide:
 └────────────────────────────────────────────────────────────────┘
 ```
 
-> ⚠️ **Anotá esa contraseña en un lugar seguro.** No hay recuperación por
+> ⚠️ **Anota esa contraseña en un lugar seguro.** No hay recuperación por
 > correo ni por teléfono. Si se pierde, hay que llamar al desarrollador.
 
 ### 3.3. Se activan las oficinas
@@ -132,7 +132,7 @@ dueño (administrador). Te pide:
 Cada oficina se **activa con un código** que entrega el desarrollador. Una
 oficina sin activar se ve en gris y no se puede abrir.
 
-Para activarla, en el launcher apretá el botón de **activación** y escribí el
+Para activarla, en el launcher aprieta el botón de **activación** y escribe el
 código.
 
 ```
@@ -155,9 +155,14 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Hacé clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
+**Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
-> 💡 **Para cambiar de oficina** más tarde: cerrá sesión (arriba a la
+**Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
+2.4.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
+que otra: casi siempre es que no se actualizó. Si esa computadora está más
+atrasada que otra de la red, FAControl además **lo avisa al abrir**.
+
+> 💡 **Para cambiar de oficina** más tarde: cierra sesión (arriba a la
 > izquierda, en tu nombre) y vuelves al launcher.
 
 ---
@@ -174,7 +179,7 @@ Después de elegir la oficina, el programa pide tu usuario y tu contraseña.
 
 **Si te equivocas 5 veces seguidas**, el programa bloquea el ingreso durante
 **5 minutos**. Es a propósito: evita que alguien pruebe contraseñas hasta
-acertar. Esperá y volvé a intentar.
+acertar. Espera y vuelve a intentar.
 
 ### El aviso de pagos vencidos
 
@@ -213,7 +218,7 @@ también se cierra la sesión.
 ### El modo oscuro
 
 FAControl tiene modo claro y modo oscuro. Se cambia en **Configuración →
-Apariencia**. Elegí el que te canse menos la vista.
+Apariencia**. Elige el que te canse menos la vista.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -323,7 +328,7 @@ cuotas y los pagos que ya están cargados.
 
 Acá se arma un préstamo. Se llena en orden:
 
-1. **Elegí el cliente** (si no está, hay que crearlo primero)
+1. **Elige el cliente** (si no está, hay que crearlo primero)
 2. **Monto** — cuánta plata le prestas
 3. **Tasa de interés** — el porcentaje por período
 4. **Cantidad de cuotas** — en cuántas veces lo va a pagar
@@ -482,6 +487,14 @@ va:
 Doble clic en una fila abre el **detalle**: todas las cuotas, cuáles están
 pagadas y cuánto falta.
 
+En la tabla de cuotas, la columna **Abonado** dice **cuánto de esa cuota fue a
+capital**, ya descontado el interés. Una cuota en la que el cliente pagó solo el
+interés muestra 0 en *Abonado*. Lo cobrado en total está arriba, en *Pagado*.
+
+Una cuota que quedó pagada gracias a un **abono a capital** sale **Pagada**,
+aunque se haya cobrado menos que su total: su interés se perdonó. Tampoco cuenta
+en el **saldo pendiente**.
+
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │  📷 IMAGEN 19 — Detalle de un préstamo con su tabla de cuotas  │
@@ -515,6 +528,10 @@ El programa **imprime el recibo** solo. Ese papel es del cliente.
 > ⚠️ **Un pago registrado no se borra nunca.** Si te equivocaste, no busques
 > el botón de eliminar: no existe, y es a propósito. La plata ya se movió y
 > el recibo ya está en la mano del cliente. Llama al desarrollador.
+
+Al elegir el préstamo aparecen arriba **Deuda pendiente**, **Próxima cuota** y
+**Liquidar hoy por**. Al costado está el botón **Ir al préstamo**: abre el
+detalle de ese préstamo, sin tener que buscarlo en la lista.
 
 **Dos botones que ahorran tiempo:**
 
@@ -691,7 +708,7 @@ cuando el alquiler se cierra vuelve a Disponible. No hay que tocarlo a mano.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Para agregar uno:** botón **Nuevo vehículo**. Cargá marca, modelo, año,
+**Para agregar uno:** botón **Nuevo vehículo**. Carga marca, modelo, año,
 color, chasis (VIN), placa y **matrícula**. Después lo que te costó y a
 cuánto lo vas a vender.
 
@@ -870,14 +887,14 @@ La oficina del mostrador.
 
 **La pantalla del día a día.** Así se hace una venta:
 
-1. **Pasá el producto por el lector de código de barras**, o escribí el
-   código y apretá Enter, o buscalo por nombre
-2. Repetí con todos los productos
-3. Si hace falta, cambiá la cantidad de alguna línea
-4. Elegí **cómo paga**: efectivo, tarjeta, transferencia o mixto
-5. Si es efectivo, escribí **con cuánto paga** y el programa dice **el
+1. **Pasa el producto por el lector de código de barras**, o escribe el
+   código y aprieta Enter, o buscalo por nombre
+2. Repite con todos los productos
+3. Si hace falta, cambia la cantidad de alguna línea
+4. Elige **cómo paga**: efectivo, tarjeta, transferencia o mixto
+5. Si es efectivo, escribe **con cuánto paga** y el programa dice **el
    vuelto**
-6. Apretá **Cobrar**
+6. Aprieta **Cobrar**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -1017,7 +1034,7 @@ quien puede todo.
 **Sobre el comprobante fiscal (NCF):** cuando marcas la casilla **"Usar
 secuencia local de comprobantes"**, los campos se **borran solos**. Es a
 propósito: lo que estaba escrito era solo un ejemplo y no hay que usarlo.
-Escribí ahí la secuencia que **la DGII le autorizó a tu negocio**.
+Escribe ahí la secuencia que **la DGII le autorizó a tu negocio**.
 
 > ⚠️ Cada oficina lleva **su propia** secuencia. Lo que configures en
 > DealControl no afecta a PrestControl ni al POS-500.
@@ -1049,7 +1066,7 @@ ellos si exportas las tres el mismo día.
 dónde guardar el archivo. Hacelo **antes de cualquier cosa importante**.
 
 **Respaldo automático** — en la misma pantalla se activa y se elige cada
-cuántos días. Poné como carpeta destino la de **Google Drive**: así el
+cuántos días. Pon como carpeta destino la de **Google Drive**: así el
 respaldo sube solo a internet y sobrevive aunque la computadora no.
 
 Debajo de la casilla dice **cuándo fue el último respaldo automático**. Miralo
@@ -1068,7 +1085,7 @@ motivo, y **no se va hasta que un respaldo salga bien**.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Si lo ves: **hacé un respaldo a mano con el botón de arriba** y avisá. Los
+Si lo ves: **haz un respaldo a mano con el botón de arriba** y avisa. Los
 motivos más comunes son que la carpeta de destino ya no existe (se borró la de
 Google Drive) o que el disco se llenó.
 
@@ -1089,15 +1106,15 @@ programa vuelve a como estaba ese día.
 
 | Lo que ves | Qué hacer |
 |---|---|
-| **"No se pudo conectar con MySQL"** | El motor de la base de datos está apagado. Reiniciá la computadora. Si sigue igual: tecla Windows → escribí `services.msc` → buscá **MySQL80** → clic derecho → **Iniciar** |
-| **"MySQL rechazó el usuario o la contraseña"** | La contraseña de MySQL no coincide con la configurada. Llamá al desarrollador |
+| **"No se pudo conectar con MySQL"** | El motor de la base de datos está apagado. Reinicia la computadora. Si sigue igual: tecla Windows → escribe `services.msc` → busca **MySQL80** → clic derecho → **Iniciar** |
+| **"MySQL rechazó el usuario o la contraseña"** | La contraseña de MySQL no coincide con la configurada. Llama al desarrollador |
 | **Un botón del menú no aparece** | No tienes permiso para esa pantalla. Pediselo al administrador |
-| **La impresora no imprime** | Revisá que esté encendida, con papel y elegida en Configuración |
-| **El lector de código no funciona** | Probá en el Bloc de notas: si ahí tampoco escribe, es el lector, no el programa |
-| **Me olvidé la contraseña** | El administrador la puede cambiar desde Usuarios. Si el que la olvidó es el administrador, llamá al desarrollador |
-| **El programa se cerró solo** | Volvé a abrirlo: no se pierde nada, todo se guarda al momento. Si pasa seguido, avisá |
+| **La impresora no imprime** | Revisa que esté encendida, con papel y elegida en Configuración |
+| **El lector de código no funciona** | Prueba en el Bloc de notas: si ahí tampoco escribe, es el lector, no el programa |
+| **Me olvidé la contraseña** | El administrador la puede cambiar desde Usuarios. Si el que la olvidó es el administrador, llama al desarrollador |
+| **El programa se cerró solo** | Vuelve a abrirlo: no se pierde nada, todo se guarda al momento. Si pasa seguido, avisa |
 
-**Antes de llamar, tené a mano:**
+**Antes de llamar, ten a mano:**
 
 1. **Qué estabas haciendo** exactamente cuando pasó
 2. **Una foto del mensaje de error** (con el celular alcanza)
@@ -1105,7 +1122,7 @@ programa vuelve a como estaba ese día.
 
 **Soporte:** Yuber Santana — **849-438-0242**
 
-Si tienes **AnyDesk** instalado (viene con el instalador), abrilo y pasá el
+Si tienes **AnyDesk** instalado (viene con el instalador), abrilo y pasa el
 número que muestra: con eso se puede entrar a la computadora a distancia y
 resolverlo sin moverse de donde estás.
 

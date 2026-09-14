@@ -2,6 +2,44 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.4.0] — 2026-09-14 · Cuotas pagadas que salían morosas, y un actualizador anti-tontos
+
+Pedidos del 2026-09-14 (Marleni).
+
+### Corregido
+
+- **Una cuota pagada con un abono salía "Al día", "Vencida" o "En mora".** Un
+  abono (o una liquidación) paga el capital de la cuota y le perdona el interés,
+  así que queda pagada con menos cobrado que su total. El semáforo miraba solo
+  los montos. Ahora manda el estado guardado.
+- **El mismo error en tres saldos**, que contaban ese interés perdonado como
+  deuda: el saldo pendiente del detalle del préstamo, el saldo y el "Total por
+  cobrar" de la lista de Préstamos, y el saldo del reporte por cliente. Un
+  préstamo liquidado seguía mostrando saldo.
+- **Permisos de "Préstamos (eliminar)" y Reciclaje que no aparecían.** Se
+  comprobó que la versión actual los muestra (prueba nueva que migra una base
+  vieja y usa la misma consulta que la pantalla). La computadora del reclamo
+  tenía una versión anterior a la 2.2.1. Ver *Agregado*: ahora eso se avisa.
+
+### Agregado
+
+- **Aviso de computadora desactualizada.** Si otra computadora de la red ya
+  instaló una versión más nueva, FAControl lo dice al abrir y pide correr el
+  actualizador en esa computadora.
+- **La versión, grande y en dorado** arriba a la derecha del launcher.
+- **Cobros › Ir al préstamo**: al costado de Deuda pendiente / Próxima cuota /
+  Liquidar hoy, abre el detalle del préstamo que se está cobrando.
+- **El instalador y el actualizador cierran FAControl solos.** Avisan una vez,
+  lo cierran por las buenas y, si no cierra en unos segundos, lo fuerzan. Ya no
+  hay que cerrarlo a mano ni apretar "Reintentar". Lo mismo al desinstalar.
+
+### Cambiado
+
+- **Detalle del préstamo › Abonado** muestra lo que fue a **capital**, ya
+  descontado el interés, en vez del total cobrado.
+- Manual y guía de instalación sin voseo. La guía explica que en una red hay
+  que actualizar **todas** las computadoras.
+
 ## [2.3.0] — 2026-09-13 · Préstamos abiertos a abonos y el pagaré notarial bien impreso
 
 Pedidos del 2026-09-11 y 2026-09-12 (Marleni y Jean Carlo).

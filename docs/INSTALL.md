@@ -1,10 +1,10 @@
-# Guía de instalación — FAControl
+﻿# Guía de instalación — FAControl
 
 **Familia Almonte Auto Import SRL**
 Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
 
 > Esta guía es para **quien instala el programa** en la computadora del
-> negocio. Está escrita paso por paso: si seguís el orden, no te podés perder.
+> negocio. Está escrita paso por paso: si sigues el orden, no te puedes perder.
 >
 > **Tiempo:** entre 25 y 40 minutos. No se descarga nada: todo viene adentro.
 
@@ -13,7 +13,7 @@ Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
 > ### 📷 Cómo usar los espacios para imágenes
 >
 > Igual que en el manual: cada bloque `📷 IMAGEN NN` dice qué pantalla
-> fotografiar. Guardá la captura con ese número y pegala justo debajo.
+> fotografiar. Guarda la captura con ese número y pegala justo debajo.
 >
 > **Total de imágenes en esta guía: 14** (numeradas de la I-01 a la I-14 para
 > no confundirlas con las del manual).
@@ -49,12 +49,12 @@ Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
 | Memoria (RAM) | 4 GB (8 GB va mucho mejor) |
 | Internet | Solo para configurar Google Drive. MySQL ya viene adentro |
 
-> ⚠️ **Windows de 32 bits no sirve.** Para saber cuál tenés: clic derecho en
-> **Este equipo** → **Propiedades** → mirá donde dice *Tipo de sistema*.
+> ⚠️ **Windows de 32 bits no sirve.** Para saber cuál tienes: clic derecho en
+> **Este equipo** → **Propiedades** → mira donde dice *Tipo de sistema*.
 
-### Lo que tenés que tener a mano
+### Lo que tienes que tener a mano
 
-- [ ] El archivo **`FAControl_Setup_2.0.1.exe`**
+- [ ] El archivo **`FAControl_Setup_2.4.0.exe`**
 - [ ] Los **códigos de activación** de las oficinas que compró el cliente
 - [ ] Una **contraseña para MySQL** ya pensada y anotada
 - [ ] La **cuenta de Google** del negocio (para Google Drive)
@@ -72,8 +72,8 @@ después (ver el paso 10):
 
 | Archivo | Para qué | Tamaño |
 |---|---|---|
-| `FAControl_Setup_2.0.1.exe` | **Computadora nueva.** Es el de esta guía | ~886 MB |
-| `FAControl_Update_2.0.1.exe` | Solo para actualizar una que ya lo tiene | ~63 MB |
+| `FAControl_Setup_2.4.0.exe` | **Computadora nueva.** Es el de esta guía | ~886 MB |
+| `FAControl_Update_2.4.0.exe` | Solo para actualizar una que ya lo tiene | ~63 MB |
 
 El Setup trae todo adentro. No hay que descargar nada por separado:
 
@@ -96,7 +96,7 @@ El Setup trae todo adentro. No hay que descargar nada por separado:
 
 ### 3.1. Ejecutar el instalador
 
-Clic derecho sobre `FAControl_Setup_2.0.1.exe` → **Ejecutar como
+Clic derecho sobre `FAControl_Setup_2.4.0.exe` → **Ejecutar como
 administrador**.
 
 ```
@@ -107,7 +107,7 @@ administrador**.
 ```
 
 > ⚠️ Si Windows muestra una pantalla azul que dice **"Windows protegió tu
-> PC"**, hacé clic en **Más información** y después en **Ejecutar de todas
+> PC"**, haz clic en **Más información** y después en **Ejecutar de todas
 > formas**. Sale porque el instalador no tiene firma digital comprada, no
 > porque tenga algo malo.
 
@@ -120,7 +120,7 @@ administrador**.
 
 ### 3.2. Elegir la carpeta
 
-Dejá la que propone (`C:\Program Files\FAControl`). **Siguiente.**
+Deja la que propone (`C:\Program Files\FAControl`). **Siguiente.**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -135,7 +135,7 @@ además de FAControl:
 
 - ☑️ **Instalar MySQL Server** — dejala marcada **siempre**, salvo que la
   computadora ya tenga MySQL andando
-- ☑️ **Instalar AnyDesk** — marcala si querés poder dar soporte a distancia
+- ☑️ **Instalar AnyDesk** — marcala si quieres poder dar soporte a distancia
 - ☑️ **Instalar Google Drive** — marcala si el cliente va a usar respaldo en
   la nube
 - ☑️ **Crear acceso directo en el escritorio** — marcala: el dueño la va a
@@ -148,7 +148,7 @@ además de FAControl:
 └────────────────────────────────────────────────────────────────┘
 ```
 
-> ⚠️ **Si la computadora ya tiene MySQL instalado, desmarcá esa casilla.**
+> ⚠️ **Si la computadora ya tiene MySQL instalado, desmarca esa casilla.**
 > Instalarlo dos veces genera un lío que después hay que desarmar a mano.
 
 ### 3.4. Instalar
@@ -163,20 +163,20 @@ además de FAControl:
 ```
 
 > 💡 **No cierres ninguna ventana que aparezca.** Cada una es un programa
-> instalándose. Seguí las instrucciones de las secciones 4, 5 y 6 según
+> instalándose. Sigue las instrucciones de las secciones 4, 5 y 6 según
 > vayan apareciendo.
 
 ---
 
 ## 4. Configurar MySQL
 
-Es el paso más largo. **Prestá atención acá**, el resto es fácil.
+Es el paso más largo. **Presta atención acá**, el resto es fácil.
 
 ### 4.1. Tipo de instalación
 
 Aparece la pantalla **Choosing a Setup Type** con varias opciones.
 
-Elegí **Server only** (solo el servidor). **Next.**
+Elige **Server only** (solo el servidor). **Next.**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -195,17 +195,17 @@ Elegí **Server only** (solo el servidor). **Next.**
 
 ### 4.2. Instalación
 
-**Execute** y esperá. **No descarga nada de internet**: los archivos ya vienen
+**Execute** y espera. **No descarga nada de internet**: los archivos ya vienen
 adentro, así que tarda uno o dos minutos.
 
 > ⚠️ Si en vez de esto ves una pantalla que dice **Download** o un título que
 > dice **"Adding Community"**, es que **esta computadora ya tenía MySQL
-> instalado de antes**. Pará y leé el recuadro rojo del final de la sección 4.4
+> instalado de antes**. Detente y lee el recuadro rojo del final de la sección 4.4
 > antes de seguir.
 
 ### 4.3. Configuración del servidor
 
-Van varias pantallas seguidas. En todas **dejá lo que viene puesto** salvo
+Van varias pantallas seguidas. En todas **deja lo que viene puesto** salvo
 donde diga lo contrario:
 
 | Pantalla | Qué elegir |
@@ -252,18 +252,18 @@ En la pantalla **Accounts and Roles** te pide la contraseña del usuario
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Escribí la contraseña que anotaste al principio.** Después:
+**Escribe la contraseña que anotaste al principio.** Después:
 
 1. **Anotala en papel** y dejásela al dueño
 2. **Guardala también** en el teléfono o el correo del dueño
 
-**Elegí una contraseña de solo letras y números**, tipo `FAControl2026`. Los
+**Elige una contraseña de solo letras y números**, tipo `FAControl2026`. Los
 símbolos traen dos problemas conocidos:
 
 - el punto y coma `;` **parte la cadena de conexión** de FAControl y el
   programa no abre aunque la contraseña sea correcta;
 - con el teclado en inglés (que es como suele venir configurado) varios
-  símbolos **salen en otra tecla**: escribís uno y se guarda otro.
+  símbolos **salen en otra tecla**: escribes uno y se guarda otro.
 
 > 🔴 **Si esta contraseña se pierde, FAControl no puede abrir su base de
 > datos.** Anotala **en el momento**, antes de seguir a la pantalla siguiente.
@@ -275,15 +275,15 @@ no vuelve a preguntar la contraseña: se queda con la que se puso la primera
 vez, que nadie sabe cuál es. FAControl va a abrir con el error
 *"MySQL rechazó el usuario o la contraseña configurados"*.
 
-No reinstales MySQL — reinstalar **no borra la contraseña vieja** y volvés al
+No reinstales MySQL — reinstalar **no borra la contraseña vieja** y vuelves al
 mismo punto. Se arregla así:
 
-1. Buscá el archivo **`reset_password_root_mysql.bat`**. Viene junto al
+1. Busca el archivo **`reset_password_root_mysql.bat`**. Viene junto al
    instalador, y también queda instalado en
    `C:\Program Files\FAControl\scripts\soporte\`
 2. Clic derecho → **Ejecutar como administrador**
-3. Escribí la contraseña nueva (letras y números)
-4. Cuando diga `[OK]`, seguí con el paso 4.6
+3. Escribe la contraseña nueva (letras y números)
+4. Cuando diga `[OK]`, sigue con el paso 4.6
 
 No borra ninguna base de datos: lo único que cambia es la contraseña de root.
 
@@ -303,12 +303,12 @@ instalador de FAControl sigue con lo que falte.
 FAControl viene configurado para conectarse con una contraseña de fábrica.
 **Si pusiste otra** (que es lo correcto), hay que decírselo:
 
-1. Andá a `C:\Program Files\FAControl`
-2. Abrí el archivo **`FAControl.App.dll.config`** con el Bloc de notas
+1. Ve a `C:\Program Files\FAControl`
+2. Abre el archivo **`FAControl.App.dll.config`** con el Bloc de notas
    *(clic derecho → Abrir con → Bloc de notas)*
-3. Buscá la línea que dice `Server=localhost;...;Pwd=...`
-4. Cambiá lo que está después de `Pwd=` por tu contraseña
-5. Guardá con **Ctrl+S**
+3. Busca la línea que dice `Server=localhost;...;Pwd=...`
+4. Cambia lo que está después de `Pwd=` por tu contraseña
+5. Guarda con **Ctrl+S**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -318,8 +318,8 @@ FAControl viene configurado para conectarse con una contraseña de fábrica.
 ```
 
 > ⚠️ Si el Bloc de notas no te deja guardar, es que la carpeta pide permisos
-> de administrador: cerralo y abrilo con clic derecho → **Ejecutar como
-> administrador**, y desde ahí abrí el archivo.
+> de administrador: ciérralo y ábrelo con clic derecho → **Ejecutar como
+> administrador**, y desde ahí abre el archivo.
 
 ---
 
@@ -327,8 +327,8 @@ FAControl viene configurado para conectarse con una contraseña de fábrica.
 
 Cuando aparezca la ventana de AnyDesk:
 
-1. Instalalo con las opciones que vienen por defecto
-2. Cuando abra, **anotá el número de 9 dígitos** que muestra en grande
+1. Instálalo con las opciones que vienen por defecto
+2. Cuando abra, **anota el número de 9 dígitos** que muestra en grande
 3. **Pasale ese número al desarrollador**: con eso puede entrar a la
    computadora para dar soporte
 
@@ -348,11 +348,11 @@ Cuando aparezca la ventana de AnyDesk:
 
 Cuando aparezca la ventana de Google Drive:
 
-1. Instalalo con las opciones por defecto
-2. **Iniciá sesión con la cuenta de Google del negocio**
+1. Instálalo con las opciones por defecto
+2. **Inicia sesión con la cuenta de Google del negocio**
 3. Cuando termine, en el explorador de archivos aparece una unidad nueva
    (normalmente **G:**)
-4. Adentro creá una carpeta llamada **`Respaldos FAControl`**
+4. Adentro crea una carpeta llamada **`Respaldos FAControl`**
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -361,18 +361,18 @@ Cuando aparezca la ventana de Google Drive:
 └────────────────────────────────────────────────────────────────┘
 ```
 
-> ⚠️ **Usá la cuenta del NEGOCIO, no la personal de un empleado.** Si esa
+> ⚠️ **Usa la cuenta del NEGOCIO, no la personal de un empleado.** Si esa
 > persona se va, los respaldos se van con ella.
 
 ---
 
 ## 7. Primer arranque de FAControl
 
-1. Abrí FAControl desde el acceso directo del escritorio
+1. Abre FAControl desde el acceso directo del escritorio
 2. Te pregunta si quiere **crear la base de datos** → **Sí**
-3. Creá la **cuenta del administrador** (usuario, nombre y contraseña de 8
+3. Crea la **cuenta del administrador** (usuario, nombre y contraseña de 8
    caracteres como mínimo)
-4. En el launcher, **activá las oficinas** con los códigos
+4. En el launcher, **activa las oficinas** con los códigos
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -384,14 +384,14 @@ Cuando aparezca la ventana de Google Drive:
 > 📖 Todo esto está explicado con más detalle en el **manual de usuario**
 > (`MANUAL.md`), secciones 3 y 4.
 
-**Probá que todo funciona:** entrá a una oficina, cargá un cliente de prueba
-y borralo. Si eso anda, la instalación está bien.
+**Prueba que todo funciona:** entra a una oficina, carga un cliente de prueba
+y bórralo. Si eso anda, la instalación está bien.
 
 ---
 
 ## 8. Cargar la cartera de préstamos
 
-> Este paso es **solo para Familia Almonte**. En otra instalación, salteálo.
+> Este paso es **solo para Familia Almonte**. En otra instalación, sáltalo.
 
 En el `.rar` viene el archivo **`FAControl_CarteraReal_v2_2026-08-02.sql`**: son
 los **10 clientes y 10 préstamos** que el dueño entregó en papel, ya
@@ -399,7 +399,7 @@ transcriptos, con sus 113 cuotas calculadas. Cargarlo evita tener que
 escribirlos a mano uno por uno.
 
 **Se corre DESPUÉS del paso anterior**, con la cuenta del administrador ya
-creada. Abrí **CMD como administrador** (no PowerShell) y escribí:
+creada. Abre **CMD como administrador** (no PowerShell) y escribe:
 
 ```
 cd "C:\Program Files\MySQL\MySQL Server 8.0\bin"
@@ -414,13 +414,13 @@ tabla que tiene que decir exactamente esto:
 | 10 | 10 | 113 | 0 | 0 | 4,500,000.00 |
 
 > ⚠️ **En PowerShell no funciona.** El símbolo `<` está reservado y da el error
-> *"The '<' operator is reserved for future use"*. Usá CMD. Si preferís
+> *"The '<' operator is reserved for future use"*. Usa CMD. Si prefieres
 > PowerShell, la forma equivalente es:
 > ```
 > Get-Content "ruta\archivo.sql" | mysql.exe -u root -p facontrol_db
 > ```
 
-**Verificá en la app:** entrá a PrestControl → **Clientes**. Tienen que
+**Verifica en la app:** entra a PrestControl → **Clientes**. Tienen que
 aparecer los 10. En **Préstamos**, los 10 en verde (al día, sin cobros
 todavía).
 
@@ -430,7 +430,7 @@ La cartera se carga **sin ningún cobro**, salvo un caso que hay que completar a
 mano: **Wendy Yocasta** ya abonó 15,000 a capital y su saldo real es **285,000**,
 no 300,000.
 
-Entrá a **Cobros**, buscá su préstamo (`P-0007`) y registrá estos tres pagos, en
+Entra a **Cobros**, busca su préstamo (`P-0007`) y registra estos tres pagos, en
 este orden:
 
 | Fecha | Monto | Qué es |
@@ -469,12 +469,12 @@ documentos legales y ahí va la cédula.
 **No te vayas sin hacer esto.** Es lo que salva al negocio si la computadora
 se rompe.
 
-1. Entrá a cualquier oficina
+1. Entra a cualquier oficina
 2. **Configuración → Respaldo**
-3. Marcá **Respaldo automático**
-4. En **Carpeta**, elegí la de Google Drive: `G:\Mi unidad\Respaldos FAControl`
+3. Marca **Respaldo automático**
+4. En **Carpeta**, elige la de Google Drive: `G:\Mi unidad\Respaldos FAControl`
 5. Cada cuántos días: **1** (todos los días)
-6. Apretá **Respaldar ahora** para probar que funciona
+6. Aprieta **Respaldar ahora** para probar que funciona
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -483,7 +483,7 @@ se rompe.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Verificá** que el archivo aparezca en la carpeta de Google Drive y que
+**Verifica** que el archivo aparezca en la carpeta de Google Drive y que
 tenga el ícono de "sincronizado" (una nube o una tilde verde).
 
 ---
@@ -507,10 +507,10 @@ junto a FAControl. Acá va el resumen y la única trampa que tiene.
 > 🔴 **La trampa.** Si vas directo al paso 2, Google contesta *"la configuración
 > que buscas no está disponible para tu cuenta"* y no dice por qué. **No es un
 > error**: la página de contraseñas de aplicación **no existe** hasta que la
-> cuenta tenga la verificación en 2 pasos prendida. Hacé el paso 1 primero.
+> cuenta tenga la verificación en 2 pasos prendida. Haz el paso 1 primero.
 >
 > La otra causa del mismo mensaje: estar con **otra cuenta de Google** abierta
-> en el navegador. Confirmá en `myaccount.google.com` que el correo que aparece
+> en el navegador. Confirma en `myaccount.google.com` que el correo que aparece
 > sea el del negocio.
 
 > ⚠️ La contraseña de aplicación se guarda **cifrada y atada a esta PC y a esta
@@ -526,8 +526,8 @@ junto a FAControl. Acá va el resumen y la única trampa que tiene.
 
 | Archivo | Cuándo | Tamaño |
 |---|---|---|
-| `FAControl_Update_2.0.1.exe` | La computadora **ya tiene FAControl** | ~63 MB |
-| `FAControl_Setup_2.0.1.exe` | Computadora **nueva**, sin nada instalado | ~886 MB |
+| `FAControl_Update_2.4.0.exe` | La computadora **ya tiene FAControl** | ~63 MB |
+| `FAControl_Setup_2.4.0.exe` | Computadora **nueva**, sin nada instalado | ~886 MB |
 
 Para actualizar se usa **siempre el Update**. El Setup completo solo sirve para
 una máquina nueva: trae MySQL, AnyDesk y Google Drive adentro, y por eso pesa
@@ -535,13 +535,31 @@ catorce veces más.
 
 ### Cómo se actualiza
 
-1. **Hacé un respaldo primero** (Configuración → Respaldo → Respaldar ahora)
-2. Ejecutá `FAControl_Update_2.0.1.exe` **como administrador**
+1. **Haz un respaldo primero** (Configuración → Respaldo → Respaldar ahora)
+2. Ejecuta `FAControl_Update_2.4.0.exe` **como administrador**
 3. Siguiente → Instalar
+4. Abre FAControl y mira **arriba a la derecha** de la pantalla de inicio: tiene
+   que decir **Versión 2.4.0**. Si dice otra, la actualización no entró.
 
-Y ya está. No pregunta carpeta, no pide la contraseña de MySQL y no hay
-casillas que desmarcar. **Si FAControl está abierto lo cierra solo** y lo vuelve
-a abrir al terminar.
+No pregunta carpeta, no pide la contraseña de MySQL y no hay casillas que
+desmarcar. **Si FAControl está abierto, el actualizador lo cierra solo**: avisa
+una vez antes, porque lo que alguien tenga escrito sin guardar en ese momento se
+pierde. Lo que ya está guardado no corre ningún riesgo.
+
+### Si hay varias computadoras: se actualizan TODAS
+
+Cuando varias computadoras usan la misma base de datos (ver la guía de red), el
+actualizador hay que correrlo **en cada una**. Actualizar solo la del servidor
+no alcanza: la base se pone al día, pero cada computadora sigue abriendo el
+programa que tiene instalado.
+
+Una computadora que se quedó atrás **sigue funcionando**, pero le faltan las
+pantallas y los permisos nuevos. Pasó el 2026-09-14: en una computadora no salían
+los permisos de Reciclaje porque tenía una versión vieja.
+
+Desde la 2.4.0, FAControl **avisa al abrir** si esa computadora está
+desactualizada respecto de otra de la red. Si ves ese aviso, corre el
+actualizador en esa computadora.
 
 ### Qué NO toca la actualización
 
@@ -560,12 +578,12 @@ al abrir**. Por eso el primer arranque después de actualizar puede tardar unos
 segundos más de lo normal. No hay que correr ningún script ni abrir Workbench.
 
 > ⚠️ Si algo saliera mal con esos cambios, **FAControl no abre** y muestra el
-> motivo en pantalla. Los datos no se tocan. En ese caso: sacale una foto al
-> mensaje, mandámelo, y mientras tanto volvé a instalar la versión anterior —
+> motivo en pantalla. Los datos no se tocan. En ese caso: sácale una foto al
+> mensaje, mándamelo, y mientras tanto vuelve a instalar la versión anterior —
 > sigue funcionando con la misma base.
 
-> 💡 Si por error corrés el Update en una computadora que **no** tiene FAControl,
-> el programa te avisa y no instala nada. No rompe nada: usá el Setup completo.
+> 💡 Si por error corres el Update en una computadora que **no** tiene FAControl,
+> el programa te avisa y no instala nada. No rompe nada: usa el Setup completo.
 
 ---
 
@@ -583,13 +601,13 @@ Panel de control → Programas → **FAControl** → Desinstalar.
 - La carpeta `expedientes` con los documentos del cliente
 
 > 💡 Para borrar **también** la base de datos hay que desinstalar MySQL por
-> separado. **Hacé un respaldo antes**: eso no tiene vuelta atrás.
+> separado. **Haz un respaldo antes**: eso no tiene vuelta atrás.
 
 ---
 
 ## 12. Lista de verificación final
 
-Antes de irte de la casa del cliente, repasá:
+Antes de irte de la casa del cliente, repasa:
 
 - [ ] FAControl abre desde el acceso directo del escritorio
 - [ ] La base de datos se creó (no aparece ningún error al abrir)

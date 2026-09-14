@@ -2,6 +2,38 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Ronda del 2026-09-14 — detalle, cobros, permisos y actualizador (2.4.0)
+
+- [x] Launcher: version en insignia dorada arriba a la derecha (la del pie
+      existia desde la 2.1.1 y nadie la veia)
+- [x] Cobros: boton "Ir al prestamo"
+- [x] Detalle: Abonado = capital_pagado
+- [x] BUG: semaforo ignoraba el estado guardado; cuotas pagadas por abono o
+      liquidacion salian morosas
+- [x] BUG: saldo del detalle, de la lista de prestamos y del reporte por
+      cliente contaban el interes exonerado
+- [x] Permisos que "no aparecen": verificado que la 2.3.0 los muestra; la PC
+      del cliente tiene una version < 2.2.1
+- [x] Aviso al abrir si la PC esta desactualizada respecto de la base
+- [x] Instalador/actualizador cierran FAControl solos (probado: por las
+      buenas en 2 s; proceso terco forzado a los 10 s)
+- [x] Voseo en MANUAL.md (el barrido anterior no agarraba "Hacé", "cerrá") e
+      INSTALL.md completo
+
+### Para confirmar con el cliente
+- [ ] En que version estaba la PC de Marleni (ahora se ve arriba a la
+      derecha del launcher). Actualizar TODAS las PCs de la red con la 2.4.0
+
+### Pendiente de probar a mano
+- [ ] Cobros > elegir un prestamo > "Ir al prestamo" abre su detalle
+- [ ] Prestamo con cuota pagada por abono: sale "Pagada" y el saldo baja
+- [ ] Actualizar con FAControl ABIERTO: el actualizador avisa, lo cierra y
+      queda en 2.4.0
+
+### Siguiente: Importar prestamos (para la proxima actualizacion)
+- [ ] Pedido completo en el txt del 2026-09-14. Pendiente de definir con
+      Yuber: librerias para leer PDF/DOCX/Excel
+
 ## Ronda del 2026-09-13 — metodos abiertos y pagare notarial (2.3.0)
 
 Pedidos del txt de `Freelancer - Claude Active\FamControl` (2026-09-12) y del
