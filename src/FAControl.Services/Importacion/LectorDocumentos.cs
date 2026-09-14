@@ -552,7 +552,7 @@ public static partial class LectorDocumentos
 
         var fija = Primera(MetodoAmortizacion.CuotaFija);
         var frances = Primera(MetodoAmortizacion.Frances);
-        var tolerancia = Math.Max(1m, q * 0.001m);
+        var tolerancia = ValidadorImportacion.ToleranciaCuota;
 
         if (Math.Abs(frances - q) <= tolerancia)
             return (MetodoAmortizacion.Frances, null);

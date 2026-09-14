@@ -12,6 +12,8 @@ public enum Pagina
     Clientes,
     Prestamos,
     NuevoPrestamo,
+    /// <summary>Importar clientes y préstamos desde un documento (2026-09-14).</summary>
+    ImportarPrestamos,
     Cobros,
     Contratos,
     Reportes,
@@ -51,6 +53,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ReportesViewModel _reportesVm;
     private readonly HistorialViewModel _historialVm;
     private readonly ReciclajeViewModel _reciclajeVm;
+    private readonly Importacion.ImportarPrestamosViewModel _importarVm;
     private readonly UsuariosViewModel _usuariosVm;
     private readonly ContratosViewModel _contratosVm;
     private readonly ExpedienteContratoViewModel _expedienteContratoVm;
@@ -76,7 +79,7 @@ public partial class MainViewModel : ObservableObject
         PrestamoDetalleViewModel detalleVm, CobrosViewModel cobrosVm,
         ClientesViewModel clientesVm, ClienteFichaViewModel fichaVm, ClienteFormViewModel clienteFormVm,
         PanelViewModel panelVm, ReportesViewModel reportesVm, HistorialViewModel historialVm,
-        ReciclajeViewModel reciclajeVm,
+        ReciclajeViewModel reciclajeVm, Importacion.ImportarPrestamosViewModel importarVm,
         UsuariosViewModel usuariosVm, ContratosViewModel contratosVm,
         ExpedienteContratoViewModel expedienteContratoVm, ConfiguracionViewModel configuracionVm,
         VehiculosViewModel vehiculosVm, VehiculoFormViewModel vehiculoFormVm,
@@ -97,6 +100,7 @@ public partial class MainViewModel : ObservableObject
         _reportesVm = reportesVm;
         _historialVm = historialVm;
         _reciclajeVm = reciclajeVm;
+        _importarVm = importarVm;
         _usuariosVm = usuariosVm;
         _contratosVm = contratosVm;
         _expedienteContratoVm = expedienteContratoVm;
@@ -256,6 +260,12 @@ public partial class MainViewModel : ObservableObject
     public bool PuedeVerClientes => SesionActual.TienePermiso(Permisos.Clientes);
     public bool PuedeVerPrestamos => EsPrestControl && SesionActual.TienePermiso(Permisos.Prestamos);
     public bool PuedeVerNuevoPrestamo => EsPrestControl && SesionActual.TienePermiso(Permisos.PrestamosCrear);
+    /// <summary>
+    /// Importar préstamos: solo PrestControl (en AutoControl un préstamo financia
+    /// un vehículo del inventario, y eso no sale de un papel), y solo quien puede
+    /// crear préstamos.
+    /// </summary>
+    public bool PuedeVerImportarPrestamos => EsPrestControl && SesionActual.TienePermiso(Permisos.PrestamosCrear);
     /// <summary>AutoControl: lista de créditos vehiculares (misma página, filtrada).</summary>
     public bool PuedeVerVentasFinanciadas => EsAutoControl && SesionActual.TienePermiso(Permisos.Prestamos);
     /// <summary>AutoControl: alta de crédito vehicular (mismo wizard, con picker de vehículo).</summary>
@@ -330,6 +340,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PuedeVerClientes));
         OnPropertyChanged(nameof(PuedeVerPrestamos));
         OnPropertyChanged(nameof(PuedeVerNuevoPrestamo));
+        OnPropertyChanged(nameof(PuedeVerImportarPrestamos));
         OnPropertyChanged(nameof(PuedeVerVentasFinanciadas));
         OnPropertyChanged(nameof(PuedeVerNuevaVentaFinanciada));
         OnPropertyChanged(nameof(PuedeVerCobros));
@@ -421,6 +432,9 @@ public partial class MainViewModel : ObservableObject
                 case Pagina.NuevoPrestamo:
                     await _nuevoVm.CargarAsync();
                     PaginaActualVm = _nuevoVm;
+                    break;
+                case Pagina.ImportarPrestamos:
+                    PaginaActualVm = _importarVm;
                     break;
                 case Pagina.Cobros:
                     await _cobrosVm.CargarAsync();
@@ -720,6 +734,7 @@ public partial class MainViewModel : ObservableObject
         Pagina.Ventas when EsDealerControl => "Ventas",
         Pagina.Historial => "Historial",
         Pagina.Reciclaje => "Reciclaje",
+        Pagina.ImportarPrestamos => "Importar préstamos",
         Pagina.Usuarios => "Usuarios",
         Pagina.Configuracion => "Configuración",
         Pagina.Vehiculos => "Inventario de vehículos",

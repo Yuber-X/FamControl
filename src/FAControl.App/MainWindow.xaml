@@ -141,6 +141,14 @@
                                    ConverterParameter={x:Static vm:Pagina.NuevoPrestamo}}"
                        Command="{Binding NavegarCommand}"
                        CommandParameter="{x:Static vm:Pagina.NuevoPrestamo}" />
+          <!-- Importar clientes y préstamos desde un documento (2026-09-14) -->
+          <RadioButton Content="Importar préstamos" Tag="&#xE8B5;" Style="{DynamicResource Sidebar.Item}"
+                       Visibility="{Binding PuedeVerImportarPrestamos, Converter={StaticResource BoolAVisibilidad}}"
+                       IsChecked="{Binding PaginaActual, Mode=OneWay,
+                                   Converter={StaticResource Igualdad},
+                                   ConverterParameter={x:Static vm:Pagina.ImportarPrestamos}}"
+                       Command="{Binding NavegarCommand}"
+                       CommandParameter="{x:Static vm:Pagina.ImportarPrestamos}" />
           <!-- AutoControl: mismas páginas de préstamo, con otra etiqueta -->
           <RadioButton Content="Ventas financiadas" Tag="&#xE825;" Style="{DynamicResource Sidebar.Item}"
                        Visibility="{Binding PuedeVerVentasFinanciadas, Converter={StaticResource BoolAVisibilidad}}"

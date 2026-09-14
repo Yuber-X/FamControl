@@ -110,6 +110,13 @@
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Fondo" Property="Background" Value="{DynamicResource Brush.PrimarioSutil}" />
             </Trigger>
+            <!-- Deshabilitado (2026-09-14): antes no cambiaba nada, así que un
+                 botón secundario apagado se veía igual que uno encendido en
+                 TODA la app (ej. Restaurar en Reciclaje sin selección). -->
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Fondo" Property="Opacity" Value="0.45" />
+              <Setter TargetName="Fondo" Property="BorderBrush" Value="{DynamicResource Brush.BordeEstandar}" />
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

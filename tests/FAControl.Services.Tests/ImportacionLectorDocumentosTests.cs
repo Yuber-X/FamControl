@@ -304,6 +304,20 @@ public class ImportacionLectorDocumentosTests
     }
 
     [Fact]
+    public void Una_tasa_redondeada_que_no_reproduce_la_cuota_del_documento_se_avisa()
+    {
+        // Pagaré real: 350,000 en 48 cuotas de 10,499.79. Con 1.6% la cuota da
+        // 10,502.02 — 2.23 de diferencia. Antes pasaba por la tolerancia del 0.1%.
+        var p = new PrestamoLeido
+        {
+            Capital = 350_000m, TasaMensual = 1.6m, Cuotas = 48, Metodo = MetodoAmortizacion.Frances,
+            Modalidad = Modalidad.Mensual, PrimerPago = new DateOnly(2025, 8, 5), CuotaAnotada = 10_499.79m
+        };
+        ValidadorImportacion.ValidarPrestamo(p, false, NadaConfirmado)
+            .Should().Contain(h => h.Campo == CamposImportacion.Metodo && h.Mensaje.Contains("10,499.79"));
+    }
+
+    [Fact]
     public void Un_documento_sin_prestamos_explica_que_se_puede_leer()
     {
         var accion = () => LectorDocumentos.Leer(

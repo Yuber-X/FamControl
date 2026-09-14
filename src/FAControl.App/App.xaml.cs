@@ -602,6 +602,11 @@ public partial class App : Application
         servicios.AddSingleton<PrestamoService>();
         servicios.AddSingleton<ReciclajeService>();
         servicios.AddSingleton<ContratoService>();
+        // Importar préstamos (2026-09-14). El OCR es el de Windows y vive acá
+        // porque necesita el target de Windows 10 (ver MotorOcrWindows).
+        servicios.AddSingleton<FAControl.Services.Importacion.IMotorOcr, MotorOcrWindows>();
+        servicios.AddSingleton<FAControl.Services.Importacion.ExtractorTexto>();
+        servicios.AddSingleton<FAControl.Services.Importacion.ImportacionService>();
         servicios.AddSingleton<EmailService>();
         servicios.AddSingleton<RecordatorioService>();
         servicios.AddSingleton<FAControl.Services.Pos.RecordatorioCaducidadService>();
@@ -673,6 +678,7 @@ public partial class App : Application
         servicios.AddSingleton<ReportesViewModel>();
         servicios.AddSingleton<HistorialViewModel>();
         servicios.AddSingleton<ReciclajeViewModel>();
+        servicios.AddSingleton<FAControl.ViewModels.Importacion.ImportarPrestamosViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
         servicios.AddSingleton<VehiculosViewModel>();
         servicios.AddSingleton<VehiculoFormViewModel>();

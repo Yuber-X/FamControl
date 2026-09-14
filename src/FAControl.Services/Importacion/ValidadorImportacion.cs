@@ -161,12 +161,19 @@ public static class ValidadorImportacion
                 return;
             }
             // En el abierto la "cuota" anotada es solo el interés: ya se cruzó arriba.
-            if (metodo != MetodoAmortizacion.SoloInteres && Math.Abs(calculada - cuota) > Math.Max(1m, cuota * 0.001m))
+            if (metodo != MetodoAmortizacion.SoloInteres && Math.Abs(calculada - cuota) > ToleranciaCuota)
                 h.Add(new(CamposImportacion.Metodo, NivelHallazgo.Advertencia,
                     $"Con estos datos la primera cuota da {calculada:N2}, pero el documento dice {cuota:N2}. " +
                     "Revisa el capital, la tasa, las cuotas y el método.", true));
         }
     }
+
+    /// <summary>
+    /// Un peso: los papeles redondean la cuota a unidades. Hasta el 2026-09-14
+    /// era el 0.1% de la cuota, más de 10 pesos en una de 10 mil: una tasa mal
+    /// escrita (1.6% en vez de 1.599%) pasaba sin aviso.
+    /// </summary>
+    internal const decimal ToleranciaCuota = 1m;
 
     private static void MarcarOcr(List<Hallazgo> h, Dictionary<string, bool> camposConValor)
     {
