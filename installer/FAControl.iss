@@ -38,9 +38,8 @@ AppId={{7E2B9C41-5D8F-4A36-9B1C-FACONTROL}
 AppName={#AppNombre}
 AppVersion={#AppVersion}
 AppPublisher={#AppEditor}
-; Bloquea la instalación mientras FAControl esté abierto: sus DLL
-; estarían en uso y la copia quedaría a medias (ver comun_defines.iss).
-AppMutex={#AppMutexNombre}
+; SIN AppMutex desde la 2.4.0: con AppMutex, Inno le PEDÍA al usuario que
+; cerrara FAControl. Ahora lo cierra el propio instalador (comun_cerrar_app.iss).
 AppSupportPhone={#AppTelefono}
 DefaultDirName={autopf}\{#AppNombre}
 DefaultGroupName={#AppNombre}
@@ -111,3 +110,8 @@ Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppNombre} ahora"; \
   Flags: nowait postinstall skipifsilent
 
 #include "comun_payload.iss"
+
+; [Code] va ÚLTIMO, después de los #include de secciones: todo lo que sigue se
+; lee como Pascal.
+[Code]
+#include "comun_cerrar_app.iss"

@@ -21,7 +21,8 @@
 ; El asistente igual dijo "terminó". CloseApplications solo no alcanzó — el
 ; Restart Manager no siempre ve el proceso, y una ventana modal no se cierra.
 ;
-; Con el mutex, Setup lo detecta ANTES de copiar y pide cerrar la aplicación.
+; Con el mutex, Setup lo detecta ANTES de copiar. Desde la 2.4.0 ya no le pide
+; al usuario que cierre: lo cierra solo (comun_cerrar_app.iss).
 ; Si alguna vez cambia, hay que cambiarlo TAMBIÉN en App.xaml.cs.
 #define AppMutexNombre "Global\FAControl.App.Instancia"
 

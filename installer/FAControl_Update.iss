@@ -34,9 +34,8 @@ AppId={{7E2B9C41-5D8F-4A36-9B1C-FACONTROL}
 AppName={#AppNombre}
 AppVersion={#AppVersion}
 AppPublisher={#AppEditor}
-; Bloquea la instalación mientras FAControl esté abierto: sus DLL
-; estarían en uso y la copia quedaría a medias (ver comun_defines.iss).
-AppMutex={#AppMutexNombre}
+; SIN AppMutex desde la 2.4.0: con AppMutex, Inno le PEDÍA al usuario que
+; cerrara FAControl. Ahora lo cierra el propio instalador (comun_cerrar_app.iss).
 AppSupportPhone={#AppTelefono}
 DefaultDirName={autopf}\{#AppNombre}
 DefaultGroupName={#AppNombre}
@@ -71,8 +70,8 @@ RestartApplications=yes
 
 [Messages]
 spanish.WelcomeLabel1=Actualizar [name]
-spanish.WelcomeLabel2=IMPORTANTE: cierre FAControl antes de continuar. Si el programa está abierto, Windows no puede reemplazar sus archivos y la actualización queda a medias.%n%nSe va a actualizar [name] a la versión {#AppVersion} en este equipo.%n%nSolo se reemplaza el programa. NO se toca la base de datos, ni los clientes, préstamos, cobros o documentos escaneados. La contraseña de MySQL y la licencia también se conservan.%n%nAl terminar, la pantalla de inicio de FAControl muestra abajo "Versión {#AppVersion}": ahí se confirma que entró.
-spanish.FinishedLabel=La actualización terminó. Al abrir FAControl por primera vez, el sistema acomoda la base de datos solo; puede tardar unos segundos más de lo normal.%n%nCompruebe abajo en la pantalla de inicio que diga "Versión {#AppVersion}".
+spanish.WelcomeLabel2=Si FAControl está abierto, el actualizador lo cierra solo antes de copiar (avisa antes).%n%nSe va a actualizar [name] a la versión {#AppVersion} en este equipo.%n%nSolo se reemplaza el programa. NO se toca la base de datos, ni los clientes, préstamos, cobros o documentos escaneados. La contraseña de MySQL y la licencia también se conservan.%n%nAl terminar, la pantalla de inicio de FAControl muestra arriba a la derecha "Versión {#AppVersion}": ahí se confirma que entró.
+spanish.FinishedLabel=La actualización terminó. Al abrir FAControl por primera vez, el sistema acomoda la base de datos solo; puede tardar unos segundos más de lo normal.%n%nCompruebe arriba a la derecha de la pantalla de inicio que diga "Versión {#AppVersion}".
 
 [Tasks]
 ; Va sin marcar: el acceso directo del escritorio ya existe de la instalación
@@ -90,6 +89,8 @@ Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppNombre} ahora"; \
 ; lee como Pascal, así que un include acá adentro haría que Inno intente
 ; compilar el [Files] como si fuera código.
 [Code]
+#include "comun_cerrar_app.iss"
+
 { Clave de desinstalación que escribió el instalador original. Si no está, en
   esta PC no hay FAControl y este .exe no es el que corresponde.
   El GUID va literal y tiene que coincidir con el AppId de arriba: ver la nota
@@ -145,9 +146,8 @@ begin
            ' y debía quedar en la {#AppVersion}.' + #13#10 + #13#10 +
            'Casi siempre es porque el programa estaba abierto y Windows no pudo ' +
            'reemplazar sus archivos.' + #13#10 + #13#10 +
-           'Qué hacer: cierre FAControl por completo (revise que no haya quedado ' +
-           'abierto en otra sesión de Windows) y vuelva a ejecutar esta ' +
-           'actualización.' + #13#10 + #13#10 +
+           'Qué hacer: reinicie la computadora y vuelva a ejecutar esta ' +
+           'actualización antes de abrir FAControl.' + #13#10 + #13#10 +
            'Si vuelve a pasar, llame al soporte: {#AppTelefono}.',
            mbCriticalError, MB_OK);
 end;
