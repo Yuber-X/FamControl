@@ -30,7 +30,12 @@ public static class CuotaEstadoCalculator
         if (estadoPersistido == EstadoCuota.Cancelada)
             return SemaforoCuota.Cancelada;
 
-        if (montoPagado >= montoTotal)
+        // El estado guardado MANDA (corregido el 2026-09-14). Una cuota que se
+        // pagó con un abono o una liquidación cobra solo su capital y exonera
+        // el interés: queda 'pagada' con menos plata que su total. Mirando solo
+        // los montos, el detalle la mostraba "Al día" y, al llegar la fecha,
+        // "Vencida" o "En mora" — una cuota pagada figurando como morosa.
+        if (estadoPersistido == EstadoCuota.Pagada || montoPagado >= montoTotal)
             return SemaforoCuota.Pagada;
 
         var diasParaVencer = fechaVencimiento.DayNumber - hoy.DayNumber;

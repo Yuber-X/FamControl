@@ -190,6 +190,21 @@ public class Cuota
     public DateTime? UpdatedAtUtc { get; set; }
 
     public decimal SaldoPendiente => MontoTotal - MontoPagado;
+
+    /// <summary>
+    /// Lo que la cuota de verdad debe HOY (corregido el 2026-09-14). Una cuota
+    /// PAGADA o CANCELADA no debe nada, aunque lo cobrado sea menos que su
+    /// total: cuando un abono o una liquidación la paga, se cobra solo su
+    /// capital y el interés se exonera. Contar ese interés como deuda mostraba
+    /// saldo en préstamos ya saldados.
+    ///
+    /// <see cref="SaldoPendiente"/> se queda como está: el reparto de los
+    /// cobros trabaja con él sobre cuotas que todavía están abiertas.
+    /// </summary>
+    public decimal SaldoPorCobrar =>
+        Estado is EstadoCuota.Pendiente or EstadoCuota.Vencida or EstadoCuota.EnMora
+            ? Math.Max(0m, MontoTotal - MontoPagado)
+            : 0m;
 }
 
 /// <summary>

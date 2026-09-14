@@ -198,7 +198,9 @@ public class ReporteRepository
                     JOIN {DbNames.Prestamo} p2 ON p2.id = q2.prestamo_id AND p2.deleted_at IS NULL
                     WHERE p2.cliente_id = c.id
                       AND p2.estado = 'activo'
-                      AND q2.estado <> 'cancelada'
+                      -- Solo cuotas abiertas (2026-09-14): una 'pagada' con
+                      -- interes exonerado no debe ese interes
+                      AND q2.estado IN ('pendiente', 'vencida', 'en_mora')
                       AND (@soloVehiculares IS NULL OR (p2.vehiculo_id IS NOT NULL) = @soloVehiculares)) AS saldo
             FROM {DbNames.Pago} g
             JOIN {DbNames.Cuota} q ON q.id = g.cuota_id

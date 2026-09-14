@@ -167,7 +167,9 @@ public partial class PrestamoDetalleViewModel : ObservableObject
 
             TotalAPagar = cuotas.Sum(c => c.MontoTotal);
             TotalPagado = cuotas.Sum(c => c.MontoPagado);
-            SaldoPendiente = TotalAPagar - TotalPagado;
+            // Lo que de verdad falta: las cuotas pagadas con interés exonerado y
+            // las canceladas no deben nada (2026-09-14).
+            SaldoPendiente = cuotas.Sum(c => c.SaldoPorCobrar);
             ProgresoTexto = $"{cuotas.Count(c => c.Estado == EstadoCuota.Pagada)}/{cuotas.Count} cuotas pagadas";
         }
         catch (Exception ex)

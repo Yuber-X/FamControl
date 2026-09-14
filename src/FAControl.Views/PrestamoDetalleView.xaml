@@ -269,8 +269,10 @@
               <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.MontoTotal}" />
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
+          <!-- Abonado = lo que fue a capital, ya descontado el interés (pedido
+               del cliente 2026-09-14). El total cobrado está arriba, en "Pagado". -->
           <DataGridTextColumn Header="Abonado"
-                              Binding="{Binding MontoPagado, Converter={StaticResource Money}}" Width="120">
+                              Binding="{Binding CapitalAbonado, Converter={StaticResource Money}}" Width="120">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
             </DataGridTextColumn.ElementStyle>

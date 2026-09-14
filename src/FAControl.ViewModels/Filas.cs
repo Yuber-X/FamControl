@@ -1,4 +1,4 @@
-using FAControl.Models;
+﻿using FAControl.Models;
 
 namespace FAControl.ViewModels;
 
@@ -30,6 +30,12 @@ public record CuotaFila(Cuota Cuota, SemaforoCuota Semaforo)
     public decimal Interes => Cuota.Interes;
     public decimal MontoTotal => Cuota.MontoTotal;
     public decimal MontoPagado => Cuota.MontoPagado;
+    /// <summary>
+    /// Columna "Abonado" del detalle (pedido del cliente 2026-09-14): lo que
+    /// fue a CAPITAL, después de cobrado el interés. Antes mostraba el total
+    /// cobrado (interés incluido), y una cuota de puro interés parecía abonar.
+    /// </summary>
+    public decimal CapitalAbonado => Cuota.CapitalPagado;
     public decimal SaldoPendiente => Cuota.SaldoPendiente;
     public decimal SaldoDespues => Cuota.SaldoDespues;
     public string SemaforoTexto => Textos.De(Semaforo);

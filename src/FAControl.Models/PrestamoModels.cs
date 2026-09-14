@@ -91,9 +91,18 @@ public record PrestamoResumen(
     /// Primera cuota con capital (040). Cobros la necesita para la vista previa
     /// de un abono en los métodos abiertos (2026-09-11).
     /// </summary>
-    int? CuotaInicioCapital = null)
+    int? CuotaInicioCapital = null,
+    /// <summary>
+    /// Lo que falta cobrar, contado solo en cuotas abiertas (2026-09-14). Null
+    /// = no vino de la base; se cae a la resta vieja.
+    /// </summary>
+    decimal? SaldoPorCobrar = null)
 {
-    public decimal SaldoPendiente => TotalAPagar - TotalPagado;
+    /// <summary>
+    /// Lo que falta cobrar. NO es "total − pagado": una cuota pagada con
+    /// interés exonerado queda con menos cobrado que su total y no debe nada.
+    /// </summary>
+    public decimal SaldoPendiente => SaldoPorCobrar ?? TotalAPagar - TotalPagado;
 }
 
 /// <summary>

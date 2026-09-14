@@ -173,6 +173,37 @@ public class MetodosAbiertosCobroTests : IAsyncLifetime
         despues[7].Estado.Should().Be(EstadoCuota.Pagada, "el abono pagó la cuota 8 y le exoneró el interés");
     }
 
+    /// <summary>
+    /// 2026-09-14: la lista de Préstamos calculaba el saldo como "total −
+    /// pagado", y un préstamo liquidado seguía mostrando como deuda el interés
+    /// que se le exoneró.
+    /// </summary>
+    [Fact]
+    public async Task Un_prestamo_con_abono_o_liquidado_no_muestra_interes_exonerado_como_saldo()
+    {
+        var (prestamoId, codigo) = await _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 12_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.CuotaFija,
+            FechaNegocio.Hoy, Garantia: null, Notas: null));
+        var cuotas = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+
+        // Paga la 1 y abona el capital de la 2: la 2 queda pagada con su interés exonerado
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, cuotas[0].MontoTotal,
+            MetodoPago.Efectivo, null, AbonoCapital: cuotas[1].Capital));
+
+        var resumen = (await _prestamos.ObtenerResumenesAsync()).Single(p => p.Codigo == codigo);
+        var despues = await _prestamos.ObtenerCuotasAsync(prestamoId);
+        resumen.SaldoPendiente.Should().Be(despues.Sum(c => c.SaldoPorCobrar));
+        resumen.SaldoPendiente.Should().Be(10 * cuotas[0].MontoTotal, "quedan 10 cuotas completas por cobrar");
+
+        // Liquida el resto
+        var impagas = despues.Where(c => c.Estado == EstadoCuota.Pendiente).ToList();
+        await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId,
+            PagoService.CalcularLiquidacion(impagas, FechaNegocio.Hoy), MetodoPago.Efectivo, null, EsLiquidacion: true));
+
+        (await _prestamos.ObtenerResumenesAsync()).Single(p => p.Codigo == codigo)
+            .SaldoPendiente.Should().Be(0m, "un préstamo liquidado no debe nada");
+    }
+
     private async Task<string> DescripcionDelUltimoCobroAsync()
     {
         using var conexion = await _factory.AbrirAsync();

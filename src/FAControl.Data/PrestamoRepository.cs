@@ -242,6 +242,9 @@ public class PrestamoRepository
                    p.metodo_amortizacion, p.cuota_inicio_capital, p.fecha_inicio, p.estado,
                    COALESCE(SUM(q.monto_total), 0)  AS total_a_pagar,
                    COALESCE(SUM(q.monto_pagado), 0) AS total_pagado,
+                   COALESCE(SUM(CASE WHEN q.estado IN ('pendiente', 'vencida', 'en_mora')
+                                     THEN GREATEST(q.monto_total - q.monto_pagado, 0) END), 0)
+                                                    AS saldo_por_cobrar,
                    COALESCE(SUM(q.estado = 'pagada'), 0) AS cuotas_pagadas,
                    MIN(CASE WHEN q.estado IN ('pendiente', 'vencida', 'en_mora')
                             THEN q.fecha_vencimiento END) AS proximo_vencimiento
@@ -284,7 +287,8 @@ public class PrestamoRepository
                     : DateOnly.FromDateTime(reader.GetDateTime("proximo_vencimiento")),
                 reader.IsDBNull(reader.GetOrdinal("cuota_inicio_capital"))
                     ? null
-                    : reader.GetInt32("cuota_inicio_capital")));
+                    : reader.GetInt32("cuota_inicio_capital"),
+                reader.GetDecimal("saldo_por_cobrar")));
         }
         return resumenes;
     }
