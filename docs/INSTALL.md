@@ -72,8 +72,8 @@ después (ver el paso 10):
 
 | Archivo | Para qué | Tamaño |
 |---|---|---|
-| `FAControl_Setup_2.6.0.exe` | **Computadora nueva.** Es el de esta guía | ~886 MB |
-| `FAControl_Update_2.6.0.exe` | Solo para actualizar una que ya lo tiene | ~63 MB |
+| `FAControl_Setup_2.6.0.exe` | **Computadora nueva.** Es el de esta guía | ~925 MB |
+| `FAControl_Update_2.6.0.exe` | Solo para actualizar una que ya lo tiene | ~103 MB |
 
 El Setup trae todo adentro. No hay que descargar nada por separado:
 
@@ -527,8 +527,8 @@ junto a FAControl. Acá va el resumen y la única trampa que tiene.
 
 | Archivo | Cuándo | Tamaño |
 |---|---|---|
-| `FAControl_Update_2.6.0.exe` | La computadora **ya tiene FAControl** | ~63 MB |
-| `FAControl_Setup_2.6.0.exe` | Computadora **nueva**, sin nada instalado | ~886 MB |
+| `FAControl_Update_2.6.0.exe` | La computadora **ya tiene FAControl** | ~103 MB |
+| `FAControl_Setup_2.6.0.exe` | Computadora **nueva**, sin nada instalado | ~925 MB |
 
 Para actualizar se usa **siempre el Update**. El Setup completo solo sirve para
 una máquina nueva: trae MySQL, AnyDesk y Google Drive adentro, y por eso pesa
