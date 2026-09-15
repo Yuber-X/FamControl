@@ -16,6 +16,18 @@ public sealed record ResultadoRegistroImportacion(
     IReadOnlyList<PrestamoImportado> Prestamos);
 
 /// <summary>
+/// Falló un préstamo a mitad del registro. Cada préstamo se guarda en su propia
+/// transacción, así que el cliente y los préstamos anteriores YA quedaron: la
+/// excepción los trae (en orden) para que la pantalla los marque como
+/// registrados y un reintento no los duplique.
+/// </summary>
+public sealed class RegistroImportacionParcialException(string mensaje, ResultadoRegistroImportacion parcial, Exception interna)
+    : InvalidOperationException(mensaje, interna)
+{
+    public ResultadoRegistroImportacion Parcial { get; } = parcial;
+}
+
+/// <summary>
 /// Importar préstamos (pedido del cliente 2026-09-14): leer un documento y
 /// registrar lo revisado.
 ///
@@ -150,9 +162,11 @@ public sealed class ImportacionService
             {
                 var hecho = (existente is null ? "El cliente ya quedó creado" : "El cliente ya existía") +
                             (creados.Count > 0 ? $" y se registraron {string.Join(", ", creados.Select(c => c.Codigo))}" : string.Empty) +
-                            ". Al volver a registrar se reconoce por la cédula y no se duplica: quita de la lista los préstamos que ya entraron.";
-                throw new InvalidOperationException(
-                    $"No se pudo registrar el préstamo {creados.Count + 1} de {prestamos.Count}: {ex.Message} {hecho}", ex);
+                            ". Lo que ya entró queda marcado como registrado; corrige el préstamo que falló y vuelve a " +
+                            "registrar: el cliente se reconoce por la cédula y no se duplica nada.";
+                throw new RegistroImportacionParcialException(
+                    $"No se pudo registrar el préstamo {creados.Count + 1} de {prestamos.Count}: {ex.Message} {hecho}",
+                    new ResultadoRegistroImportacion(clienteId, existente is null, creados), ex);
             }
         }
 

@@ -533,13 +533,19 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
             var resultado = await _importacion.RegistrarAsync(cliente.ADatos(),
                 [.. pendientes.Select(p => p.ANuevoPrestamo())], NombreArchivo, autorizacion);
 
-            for (var i = 0; i < resultado.Prestamos.Count; i++)
-            {
-                pendientes[i].CodigoRegistrado = resultado.Prestamos[i].Codigo;
-                pendientes[i].PrestamoIdRegistrado = resultado.Prestamos[i].PrestamoId;
-            }
+            MarcarRegistrados(pendientes, resultado);
             cliente.Registrado = true;
             return [.. resultado.Prestamos.Select(p => p.Codigo)];
+        }
+        catch (RegistroImportacionParcialException ex)
+        {
+            // Lo que entró queda marcado (no editable) para que el reintento
+            // registre SOLO lo que falta y no duplique préstamos.
+            MarcarRegistrados(pendientes, ex.Parcial);
+            await BuscarExistenteAsync(cliente);   // el cliente ya está en la base
+            Log.Warning(ex, "Importación: registro parcial de {Cliente}", cliente.TituloTexto);
+            _dialogos.MostrarError("No se pudo registrar todo", ex.Message);
+            return null;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -556,6 +562,15 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         {
             Ocupado = false;
             Refrescar();
+        }
+    }
+
+    private static void MarcarRegistrados(IReadOnlyList<PrestamoImportacionVm> pendientes, ResultadoRegistroImportacion resultado)
+    {
+        for (var i = 0; i < resultado.Prestamos.Count && i < pendientes.Count; i++)
+        {
+            pendientes[i].CodigoRegistrado = resultado.Prestamos[i].Codigo;
+            pendientes[i].PrestamoIdRegistrado = resultado.Prestamos[i].PrestamoId;
         }
     }
 

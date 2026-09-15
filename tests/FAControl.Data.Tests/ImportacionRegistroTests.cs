@@ -110,6 +110,26 @@ public class ImportacionRegistroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Si_falla_un_prestamo_a_mitad_la_excepcion_trae_lo_que_ya_entro_y_el_reintento_no_duplica()
+    {
+        var cliente = new ClienteDatos("40200000004", "Ana", "Mejia", null, "La Vega", null, null);
+
+        var accion = () => _importacion.RegistrarAsync(cliente,
+            [Prestamo(50_000m, 6, MetodoAmortizacion.CuotaFija), Prestamo(0m, 6, MetodoAmortizacion.CuotaFija)],
+            "tabla.jpeg");
+
+        var error = (await accion.Should().ThrowAsync<RegistroImportacionParcialException>()).Which;
+        error.Parcial.ClienteNuevo.Should().BeTrue();
+        error.Parcial.Prestamos.Should().ContainSingle().Which.Codigo.Should().Be("P-0001");
+
+        // El reintento manda solo el que faltaba (corregido): mismo cliente, sin repetir P-0001
+        var reintento = await _importacion.RegistrarAsync(cliente, [Prestamo(40_000m, 6, MetodoAmortizacion.CuotaFija)], "tabla.jpeg");
+        reintento.ClienteNuevo.Should().BeFalse();
+        reintento.ClienteId.Should().Be(error.Parcial.ClienteId);
+        reintento.Prestamos.Single().Codigo.Should().Be("P-0002");
+    }
+
+    [Fact]
     public async Task Sin_permiso_de_crear_prestamos_no_importa()
     {
         SesionActual.Iniciar(99, "cobrador", "Cobrador", Roles.Cobrador, [Permisos.Cobros], DateTime.UtcNow, 1);
