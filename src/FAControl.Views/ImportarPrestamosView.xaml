@@ -416,6 +416,10 @@
             Visibility="{Binding TieneDocumento, Converter={StaticResource BoolAVisibilidad}}">
       <DockPanel>
         <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+          <!-- Pedido 2026-09-14: para el documento o la foto equivocada, empezar de cero -->
+          <Button Content="Cancelar" Style="{DynamicResource Boton.Secundario}" Margin="0,4,8,4"
+                  ToolTip="Limpia todos los campos para empezar de nuevo. Lo que ya registraste queda guardado."
+                  Command="{Binding CancelarCommand}" />
           <Button Content="Omitir cliente" Style="{DynamicResource Boton.Terciario}" Margin="0,4,8,4"
                   Command="{Binding OmitirCommand}" />
           <Button Content="Imprimir contratos" Style="{DynamicResource Boton.Secundario}" Margin="0,4,8,4"

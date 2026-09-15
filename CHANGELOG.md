@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.6.1] — 2026-09-14 · Importar préstamos: Cancelar y aviso de préstamo repetido
+
+### Agregado
+
+- **Importar préstamos › Cancelar.** Limpia todos los campos para empezar de nuevo
+  cuando se eligió el documento o la foto equivocada. Pregunta antes; lo ya
+  registrado queda guardado.
+- **Aviso de préstamo duplicado.** Al registrar (o al imprimir contratos, que
+  registra), si el cliente ya tiene un préstamo activo idéntico —mismo capital,
+  tasa, cuotas, frecuencia, método y primer pago— se avisa y se elige:
+  **sobrescribirlo** (el viejo va a Reciclaje y entra el importado) o **cancelar**.
+  Si el existente ya tiene cobros no se puede sobrescribir: solo cancelar.
+  Sobrescribir pide el permiso de eliminar préstamos y no libera el NCF del viejo.
+
 ## [2.6.0] — 2026-09-14 · Importar préstamos: completar con otro archivo y fotos mejor leídas
 
 Correcciones de la prueba del 2026-09-14.

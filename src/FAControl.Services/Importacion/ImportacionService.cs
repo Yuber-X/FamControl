@@ -13,7 +13,11 @@ public sealed record PrestamoImportado(long PrestamoId, string Codigo);
 public sealed record ResultadoRegistroImportacion(
     long ClienteId,
     bool ClienteNuevo,
-    IReadOnlyList<PrestamoImportado> Prestamos);
+    IReadOnlyList<PrestamoImportado> Prestamos)
+{
+    /// <summary>Códigos de los préstamos existentes que se sobrescribieron (fueron a Reciclaje).</summary>
+    public IReadOnlyList<string> Reemplazados { get; init; } = [];
+}
 
 /// <summary>
 /// Falló un préstamo a mitad del registro. Cada préstamo se guarda en su propia
@@ -25,6 +29,16 @@ public sealed class RegistroImportacionParcialException(string mensaje, Resultad
     : InvalidOperationException(mensaje, interna)
 {
     public ResultadoRegistroImportacion Parcial { get; } = parcial;
+}
+
+/// <summary>
+/// Un préstamo a importar que es IDÉNTICO a uno que el cliente ya tiene.
+/// </summary>
+/// <param name="Indice">Posición en la lista de préstamos a registrar.</param>
+/// <param name="Cobros">Cobros vivos del existente: con uno o más no se puede sobrescribir.</param>
+public sealed record DuplicadoImportacion(int Indice, long PrestamoId, string Codigo, int Cobros)
+{
+    public bool SePuedeSobrescribir => Cobros == 0;
 }
 
 /// <summary>
@@ -103,6 +117,39 @@ public sealed class ImportacionService
         return resultado;
     }
 
+    /// <summary>
+    /// Préstamos a importar IDÉNTICOS a uno activo que el cliente (por cédula)
+    /// ya tiene: mismo capital, tasa, cuotas, frecuencia, método, fecha del
+    /// primer pago y cuota de inicio del capital (pedido 2026-09-14). Lo típico
+    /// es volver a importar el mismo papel. Un cliente nuevo no tiene duplicados.
+    /// </summary>
+    public async Task<IReadOnlyList<DuplicadoImportacion>> BuscarDuplicadosAsync(string? cedula,
+        IReadOnlyList<NuevoPrestamo> prestamos, CancellationToken ct = default)
+    {
+        if (await BuscarClienteAsync(cedula, ct) is not { } cliente)
+            return [];
+
+        var existentes = (await _prestamos.ObtenerResumenesDelClienteAsync(cliente.Id, ct))
+            .Where(e => e.Estado == EstadoPrestamo.Activo)
+            .ToList();
+        var duplicados = new List<DuplicadoImportacion>();
+        for (var i = 0; i < prestamos.Count; i++)
+        {
+            var p = prestamos[i];
+            var igual = existentes.FirstOrDefault(e =>
+                e.MontoCapital == p.MontoCapital && e.TasaInteres == p.TasaInteresMensual &&
+                e.PlazoCuotas == p.PlazoCuotas && e.Modalidad == p.Modalidad && e.Metodo == p.Metodo &&
+                e.FechaInicio == p.FechaPrimerPago &&
+                (!p.Metodo.UsaCuotaInicioCapital() || e.CuotaInicioCapital == p.CuotaInicioCapital));
+            if (igual is null)
+                continue;
+            duplicados.Add(new DuplicadoImportacion(i, igual.Id, igual.Codigo,
+                await _prestamos.ContarCobrosAsync(igual.Id, ct)));
+            existentes.Remove(igual);   // dos importados iguales no apuntan al mismo existente
+        }
+        return duplicados;
+    }
+
     /// <summary>El cliente que ya existe con esa cédula en esta estancia, si hay.</summary>
     public async Task<Cliente?> BuscarClienteAsync(string? cedula, CancellationToken ct = default)
     {
@@ -128,15 +175,41 @@ public sealed class ImportacionService
     /// La misma regla que Nuevo Préstamo: si quien importa no es administrador,
     /// un administrador tiene que autorizar. Importar no es un atajo.
     /// </param>
+    /// <param name="reemplazos">
+    /// Préstamos existentes a SOBRESCRIBIR (índice del importado → id del existente),
+    /// elegidos por el usuario al avisarle del duplicado. El existente se elimina
+    /// (va a Reciclaje, se puede restaurar) DESPUÉS de crear el nuevo, así un fallo
+    /// nunca deja al cliente sin ninguno de los dos. Solo sin cobros.
+    /// </param>
     public async Task<ResultadoRegistroImportacion> RegistrarAsync(ClienteDatos cliente,
         IReadOnlyList<NuevoPrestamo> prestamos, string nombreArchivo,
-        AutorizacionPrestamo? autorizacion = null, CancellationToken ct = default)
+        AutorizacionPrestamo? autorizacion = null, CancellationToken ct = default,
+        IReadOnlyDictionary<int, long>? reemplazos = null)
     {
         Exigir(Permisos.PrestamosCrear, "importar préstamos");
         if (prestamos.Count == 0)
             throw new ArgumentException("No hay ningún préstamo para registrar.");
 
         var existente = await BuscarClienteAsync(cliente.Cedula, ct);
+
+        // Todo lo del reemplazo se comprueba ANTES de crear nada
+        var aReemplazar = new Dictionary<int, Prestamo>();
+        if (reemplazos is { Count: > 0 })
+        {
+            Exigir(Permisos.PrestamosEliminar, "sobrescribir préstamos (hace falta el permiso de eliminar préstamos)");
+            foreach (var (indice, prestamoId) in reemplazos)
+            {
+                var viejo = await _prestamos.ObtenerPorIdAsync(prestamoId, ct);
+                if (indice < 0 || indice >= prestamos.Count || viejo is null || viejo.DeletedAtUtc is not null ||
+                    existente is null || viejo.ClienteId != existente.Id)
+                    throw new InvalidOperationException(
+                        "El préstamo a sobrescribir ya no existe o no es de este cliente. Vuelve a registrar.");
+                if (await _prestamos.ContarCobrosAsync(prestamoId, ct) > 0)
+                    throw new InvalidOperationException(
+                        $"{viejo.Codigo} tiene cobros registrados: no se puede sobrescribir, se perderían sus pagos y recibos.");
+                aReemplazar[indice] = viejo;
+            }
+        }
         long clienteId;
         if (existente is not null)
         {
@@ -149,12 +222,16 @@ public sealed class ImportacionService
         }
 
         var creados = new List<PrestamoImportado>();
+        var reemplazados = new List<string>();
         var marca = $"Importado de \"{nombreArchivo}\" el {FechaNegocio.Hoy:dd/MM/yyyy}.";
-        foreach (var p in prestamos)
+        for (var i = 0; i < prestamos.Count; i++)
         {
+            var p = prestamos[i];
             try
             {
                 var notas = string.IsNullOrWhiteSpace(p.Notas) ? marca : $"{p.Notas}{Environment.NewLine}{marca}";
+                if (aReemplazar.TryGetValue(i, out var anterior))
+                    notas += $"{Environment.NewLine}Reemplaza a {anterior.Codigo}.";
                 var (id, codigo) = await _prestamos.CrearAsync(p with { ClienteId = clienteId, Notas = notas }, autorizacion, ct);
                 creados.Add(new PrestamoImportado(id, codigo));
             }
@@ -166,13 +243,31 @@ public sealed class ImportacionService
                             "registrar: el cliente se reconoce por la cédula y no se duplica nada.";
                 throw new RegistroImportacionParcialException(
                     $"No se pudo registrar el préstamo {creados.Count + 1} de {prestamos.Count}: {ex.Message} {hecho}",
-                    new ResultadoRegistroImportacion(clienteId, existente is null, creados), ex);
+                    new ResultadoRegistroImportacion(clienteId, existente is null, creados) { Reemplazados = reemplazados }, ex);
+            }
+
+            if (aReemplazar.TryGetValue(i, out var viejo))
+            {
+                try
+                {
+                    // Sin liberar el NCF: reusar un comprobante lo decide una persona (regla del 2026-09-10)
+                    await _prestamos.EliminarAsync(viejo.Id, liberarNcf: false,
+                        $"Sobrescrito por {creados[^1].Codigo} al importar \"{nombreArchivo}\".", ct);
+                    reemplazados.Add(viejo.Codigo);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    throw new RegistroImportacionParcialException(
+                        $"Se registró {creados[^1].Codigo}, pero no se pudo eliminar {viejo.Codigo} ({ex.Message}). " +
+                        $"Ahora el cliente tiene los dos: elimina {viejo.Codigo} desde Préstamos.",
+                        new ResultadoRegistroImportacion(clienteId, existente is null, creados) { Reemplazados = reemplazados }, ex);
+                }
             }
         }
 
-        Log.Information("Importación: {Cliente} ({Nuevo}) con {Cantidad} préstamo(s) desde {Archivo}",
-            clienteId, existente is null ? "nuevo" : "existente", creados.Count, nombreArchivo);
-        return new ResultadoRegistroImportacion(clienteId, existente is null, creados);
+        Log.Information("Importación: {Cliente} ({Nuevo}) con {Cantidad} préstamo(s) desde {Archivo}; sobrescritos: {Reemplazados}",
+            clienteId, existente is null ? "nuevo" : "existente", creados.Count, nombreArchivo, reemplazados);
+        return new ResultadoRegistroImportacion(clienteId, existente is null, creados) { Reemplazados = reemplazados };
     }
 
     private static void Exigir(string permiso, string queHacer)

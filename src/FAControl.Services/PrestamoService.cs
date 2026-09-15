@@ -525,6 +525,11 @@ public class PrestamoService
         }
     }
 
+    /// <summary>Los préstamos vivos (no eliminados) de un cliente.</summary>
+    public Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesDelClienteAsync(
+        long clienteId, CancellationToken ct = default) =>
+        _prestamos.ObtenerResumenesDelClienteAsync(clienteId, ct);
+
     public Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesAsync(
         bool? soloVehiculares = null, CancellationToken ct = default) =>
         _prestamos.ObtenerResumenesAsync(soloVehiculares, ct);

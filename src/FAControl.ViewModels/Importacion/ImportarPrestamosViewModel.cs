@@ -378,6 +378,7 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         OnPropertyChanged(nameof(EstadoRegistroTexto));
         RegistrarCommand.NotifyCanExecuteChanged();
         ImprimirContratosCommand.NotifyCanExecuteChanged();
+        CancelarCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnClienteActualChanged(ClienteImportacionVm? value)
@@ -470,6 +471,47 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     // Registrar
     // ==================================================================
 
+    // ==================================================================
+    // Cancelar (pedido 2026-09-14)
+    // ==================================================================
+
+    private bool PuedeCancelar() => TieneDocumento && !Ocupado;
+
+    /// <summary>
+    /// Limpia toda la pantalla para empezar de nuevo: para cuando se eligió el
+    /// documento o la foto equivocada y ya hay medio formulario lleno. Lo que ya
+    /// se registró queda guardado; solo se descarta lo que no.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(PuedeCancelar))]
+    private void Cancelar()
+    {
+        var nl = Environment.NewLine;
+        var registrados = Clientes.Count(c => c.Registrado);
+        if (HayPendientes &&
+            !_dialogos.Confirmar("Cancelar importación",
+                $"Se van a limpiar todos los campos y se descarta lo que no se registró.{nl}{nl}" +
+                (registrados > 0 ? $"Los {registrados} cliente(s) que ya registraste quedan guardados.{nl}{nl}" : string.Empty) +
+                "¿Cancelar la importación?"))
+            return;
+
+        Limpiar();
+    }
+
+    private void Limpiar()
+    {
+        foreach (var c in Clientes)
+            c.PropertyChanged -= ClienteCambio;
+        Clientes.Clear();
+        ClienteActual = null;
+        PrestamoActual = null;
+        NombreArchivo = string.Empty;
+        DocumentoTexto = string.Empty;
+        DesdeOcr = false;
+        AvisoLectura = null;
+        Refrescar();
+        OnPropertyChanged(nameof(EstadoRegistroTexto));
+    }
+
     private bool PuedeRegistrar() => ClienteActual is { Registrado: false, Omitido: false, Listo: true } && !Ocupado;
 
     [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
@@ -503,12 +545,38 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         if (pendientes.Count == 0)
             return [];
 
-        var total = pendientes.Sum(p => p.ANuevoPrestamo().MontoCapital);
+        var nuevos = pendientes.Select(p => p.ANuevoPrestamo()).ToList();
+
+        // Pedido 2026-09-14: un préstamo idéntico a uno que el cliente ya tiene
+        // (lo típico: importar dos veces el mismo papel) se avisa, y se elige
+        // sobrescribirlo o cancelar.
+        IReadOnlyDictionary<int, long>? reemplazos = null;
+        try
+        {
+            var duplicados = await _importacion.BuscarDuplicadosAsync(cliente.Cedula, nuevos);
+            if (duplicados.Count > 0)
+            {
+                reemplazos = PreguntarPorDuplicados(cliente, nuevos, duplicados);
+                if (reemplazos is null)
+                    return null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Importación: no se pudieron buscar duplicados de {Cliente}", cliente.TituloTexto);
+            _dialogos.MostrarError(titulo, $"No se pudo comprobar si los préstamos ya existen: {ex.Message}");
+            return null;
+        }
+
+        var total = nuevos.Sum(p => p.MontoCapital);
         if (!_dialogos.Confirmar(titulo,
                 (motivoExtra is null ? string.Empty : motivoExtra + Environment.NewLine + Environment.NewLine) +
                 $"Se va a registrar a {cliente.TituloTexto} con {pendientes.Count} préstamo(s) por un total de " +
                 $"RD$ {total.ToString("N2", Textos.CulturaRd)}.{Environment.NewLine}{Environment.NewLine}" +
                 (cliente.EsExistente ? "El cliente ya existe: solo se le agregan los préstamos." : "Se crea el cliente nuevo.") +
+                (reemplazos is { Count: > 0 }
+                    ? $"{Environment.NewLine}Se sobrescribe(n) {reemplazos.Count} préstamo(s) que ya tenía (van a Reciclaje)."
+                    : string.Empty) +
                 $"{Environment.NewLine}{Environment.NewLine}¿Registrar?"))
             return null;
 
@@ -530,8 +598,8 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
                 }
             }
 
-            var resultado = await _importacion.RegistrarAsync(cliente.ADatos(),
-                [.. pendientes.Select(p => p.ANuevoPrestamo())], NombreArchivo, autorizacion);
+            var resultado = await _importacion.RegistrarAsync(cliente.ADatos(), nuevos, NombreArchivo,
+                autorizacion, reemplazos: reemplazos);
 
             MarcarRegistrados(pendientes, resultado);
             cliente.Registrado = true;
@@ -563,6 +631,59 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
             Ocupado = false;
             Refrescar();
         }
+    }
+
+    /// <summary>
+    /// Avisa de los préstamos duplicados y pregunta. Devuelve los reemplazos
+    /// elegidos, o null si se cancela. Un existente con cobros NO se puede
+    /// sobrescribir (decisión de Yuber, 2026-09-14): se perderían pagos y recibos.
+    /// </summary>
+    private IReadOnlyDictionary<int, long>? PreguntarPorDuplicados(ClienteImportacionVm cliente,
+        IReadOnlyList<NuevoPrestamo> nuevos, IReadOnlyList<DuplicadoImportacion> duplicados)
+    {
+        var nl = Environment.NewLine;
+        string Describir(DuplicadoImportacion d)
+        {
+            var p = nuevos[d.Indice];
+            return $"• El préstamo {d.Indice + 1} de la importación (RD$ {p.MontoCapital.ToString("N2", Textos.CulturaRd)}, " +
+                   $"{p.TasaInteresMensual.ToString("0.##", Textos.CulturaRd)}% {Textos.De(p.Modalidad).ToLowerInvariant()}, " +
+                   $"{p.PlazoCuotas} cuotas, primer pago {p.FechaPrimerPago:dd/MM/yyyy}) es idéntico a {d.Codigo}" +
+                   (d.SePuedeSobrescribir ? "." : $", que ya tiene {d.Cobros} cobro(s).");
+        }
+
+        var conCobros = duplicados.Where(d => !d.SePuedeSobrescribir).ToList();
+        if (conCobros.Count > 0)
+        {
+            _dialogos.MostrarError("Préstamo duplicado",
+                $"{cliente.TituloTexto} ya tiene en FAControl un préstamo idéntico:{nl}{nl}" +
+                string.Join(nl, conCobros.Select(Describir)) + $"{nl}{nl}" +
+                "No se puede sobrescribir un préstamo que ya tiene cobros: se perderían sus pagos y recibos. " +
+                $"Se canceló el registro; no se guardó nada.{nl}{nl}" +
+                "Si es el mismo préstamo, quítalo de la importación con \"Quitar este préstamo\" (u \"Omitir cliente\"). " +
+                "Si es otro préstamo, revisa sus datos.");
+            return null;
+        }
+
+        if (!SesionActual.EsAdmin && !SesionActual.TienePermiso(Permisos.PrestamosEliminar))
+        {
+            _dialogos.MostrarError("Préstamo duplicado",
+                $"{cliente.TituloTexto} ya tiene en FAControl un préstamo idéntico:{nl}{nl}" +
+                string.Join(nl, duplicados.Select(Describir)) + $"{nl}{nl}" +
+                "Sobrescribirlo necesita el permiso de eliminar préstamos, y tu usuario no lo tiene. " +
+                "Se canceló el registro; pídeselo a un administrador o quita ese préstamo de la importación.");
+            return null;
+        }
+
+        var codigos = string.Join(", ", duplicados.Select(d => d.Codigo));
+        if (!_dialogos.Confirmar("Préstamo duplicado",
+                $"{cliente.TituloTexto} ya tiene en FAControl un préstamo idéntico:{nl}{nl}" +
+                string.Join(nl, duplicados.Select(Describir)) + $"{nl}{nl}" +
+                $"¿Sobrescribir {codigos}?{nl}{nl}" +
+                $"Sí: {codigos} se elimina (queda 15 días en Reciclaje por si hay que restaurarlo) y se registra el importado en su lugar.{nl}" +
+                "No: se cancela el registro y no se guarda nada."))
+            return null;
+
+        return duplicados.ToDictionary(d => d.Indice, d => d.PrestamoId);
     }
 
     private static void MarcarRegistrados(IReadOnlyList<PrestamoImportacionVm> pendientes, ResultadoRegistroImportacion resultado)
@@ -646,6 +767,7 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
 
     partial void OnOcupadoChanged(bool value)
     {
+        CancelarCommand.NotifyCanExecuteChanged();
         RegistrarCommand.NotifyCanExecuteChanged();
         ImprimirContratosCommand.NotifyCanExecuteChanged();
     }

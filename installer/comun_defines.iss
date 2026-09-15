@@ -7,7 +7,7 @@
 ; =============================================================
 
 #define AppNombre "FAControl"
-#define AppVersion "2.6.0"
+#define AppVersion "2.6.1"
 #define AppEditor "Yuber Santana"
 #define AppExe "FAControl.App.exe"
 #define AppTelefono "849-438-0242"

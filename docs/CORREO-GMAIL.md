@@ -1,7 +1,7 @@
 # Correo automático — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.6.0 · Fecha de esta guía: 14 de septiembre de 2026
+Versión del programa: 2.6.1 · Fecha de esta guía: 14 de septiembre de 2026
 
 > Guía paso a paso para configurar **Configuración → Recordatorios por correo**.
 > Se hace **una sola vez**. Toma unos 10 minutos.

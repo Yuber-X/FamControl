@@ -2,6 +2,17 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Importar préstamos: Cancelar y duplicados (2.6.1)
+
+- [x] Botón Cancelar: limpia todo (pregunta; lo registrado queda)
+- [x] Aviso de préstamo idéntico al registrar: sobrescribir (sin cobros) o cancelar
+- [x] Decisión de Yuber (2026-09-14): con cobros NO se sobrescribe
+
+### Pendiente de probar a mano
+- [ ] Importar dos veces el mismo papel: el aviso sale, Sí manda el viejo a Reciclaje
+- [ ] Mismo caso con un cobro en el viejo: solo deja cancelar
+- [ ] Usuario sin permiso de eliminar préstamos: explica y cancela
+
 ## Correcciones de la prueba de Importar préstamos (2.6.0)
 
 - [x] Texto oscuro ilegible en modo oscuro

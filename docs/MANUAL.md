@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.6.0 · Fecha de este manual: 14 de septiembre de 2026
+Versión del programa: 2.6.1 · Fecha de este manual: 14 de septiembre de 2026
 
 ---
 
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.6.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.6.1*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -529,6 +529,22 @@ que no quieres cargar.
 
 **Un cliente que ya existe.** Si la cédula ya está en FAControl, la pantalla lo
 avisa: los préstamos se le agregan a ese cliente y sus datos no se tocan.
+
+**Un préstamo repetido.** Si al registrar, el cliente ya tiene un préstamo
+**idéntico** (mismo capital, tasa, cuotas, frecuencia, método y fecha del primer
+pago; lo típico es importar dos veces el mismo papel), FAControl lo avisa antes
+de guardar:
+
+| El préstamo que ya existe… | Qué puedes hacer |
+|---|---|
+| **No tiene cobros** | **Sobrescribirlo** (Sí): el viejo se elimina —queda 15 días en Reciclaje por si hay que restaurarlo— y se registra el importado. O **cancelar** (No): no se guarda nada |
+| **Ya tiene cobros** | Solo cancelar: sobrescribirlo borraría sus pagos y recibos. Si es el mismo préstamo, quítalo de la importación con **Quitar este préstamo** |
+
+> 💡 Sobrescribir necesita el permiso de **eliminar préstamos**.
+
+**Cancelar.** Si elegiste el documento o la foto equivocada y ya se llenaron los
+campos, aprieta **Cancelar** (abajo): pregunta y limpia toda la pantalla para
+empezar de nuevo. Lo que ya registraste queda guardado.
 
 **Contratos.** **Imprimir contratos** se habilita apenas el cliente y sus
 préstamos tienen los datos completos. Al apretarlo, **primero se registra** el

@@ -130,6 +130,65 @@ public class ImportacionRegistroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Un_prestamo_identico_se_detecta_y_sobrescribirlo_manda_el_viejo_a_reciclaje()
+    {
+        var cliente = new ClienteDatos("00100000009", "Carmen", "Perez", null, "La Vega", null, null);
+        var primero = await _importacion.RegistrarAsync(cliente, [Prestamo(80_000m, 10, MetodoAmortizacion.CuotaFija)], "a.pdf");
+        var viejo = primero.Prestamos.Single();
+
+        // El mismo papel otra vez, y uno distinto al lado
+        IReadOnlyList<NuevoPrestamo> otraVez =
+            [Prestamo(80_000m, 10, MetodoAmortizacion.CuotaFija), Prestamo(80_000m, 12, MetodoAmortizacion.CuotaFija)];
+        var duplicados = await _importacion.BuscarDuplicadosAsync("001-0000000-9", otraVez);
+        var d = duplicados.Should().ContainSingle().Which;
+        d.Indice.Should().Be(0);
+        d.Codigo.Should().Be(viejo.Codigo);
+        d.SePuedeSobrescribir.Should().BeTrue();
+
+        var segundo = await _importacion.RegistrarAsync(cliente, otraVez, "a.pdf",
+            reemplazos: new Dictionary<int, long> { [0] = d.PrestamoId });
+
+        segundo.Reemplazados.Should().Equal(viejo.Codigo);
+        (await _prestamos.ObtenerPorIdAsync(viejo.PrestamoId))!.DeletedAtUtc.Should().NotBeNull("el viejo va a Reciclaje");
+        (await _prestamos.ObtenerResumenesDelClienteAsync(segundo.ClienteId)).Should().HaveCount(2);
+        (await _importacion.BuscarDuplicadosAsync("00100000009", otraVez)).Should().HaveCount(2,
+            "ahora los dos importados existen");
+    }
+
+    [Fact]
+    public async Task Un_duplicado_con_cobros_no_se_puede_sobrescribir_y_no_se_crea_nada()
+    {
+        var cliente = new ClienteDatos("40200000004", "Luis", "Diaz", null, null, null, null);
+        var primero = await _importacion.RegistrarAsync(cliente, [Prestamo(30_000m, 6, MetodoAmortizacion.CuotaFija)], "b.pdf");
+        var viejoId = primero.Prestamos.Single().PrestamoId;
+
+        await using (var c = await _factory.AbrirAsync())
+        await using (var cmd = c.CreateCommand())
+        {
+            // Un cobro vivo, sin pasar por la pantalla de Cobros
+            cmd.CommandText = """
+                INSERT INTO pago (cuota_id, numero_recibo, fecha_pago, monto_pagado, metodo_pago)
+                SELECT q.id, 'R-TEST-1', UTC_TIMESTAMP(), 100, 'efectivo'
+                FROM cuota q WHERE q.prestamo_id = @id AND q.numero_cuota = 1;
+                """;
+            cmd.Parameters.AddWithValue("@id", viejoId);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        IReadOnlyList<NuevoPrestamo> otraVez = [Prestamo(30_000m, 6, MetodoAmortizacion.CuotaFija)];
+        var d = (await _importacion.BuscarDuplicadosAsync(cliente.Cedula, otraVez)).Single();
+        d.Cobros.Should().Be(1);
+        d.SePuedeSobrescribir.Should().BeFalse();
+
+        var accion = () => _importacion.RegistrarAsync(cliente, otraVez, "b.pdf",
+            reemplazos: new Dictionary<int, long> { [0] = viejoId });
+        await accion.Should().ThrowAsync<InvalidOperationException>().WithMessage("*cobros*");
+
+        (await _prestamos.ObtenerResumenesDelClienteAsync(primero.ClienteId)).Should().ContainSingle("no se creó nada");
+        (await _prestamos.ObtenerPorIdAsync(viejoId))!.DeletedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Sin_permiso_de_crear_prestamos_no_importa()
     {
         SesionActual.Iniciar(99, "cobrador", "Cobrador", Roles.Cobrador, [Permisos.Cobros], DateTime.UtcNow, 1);

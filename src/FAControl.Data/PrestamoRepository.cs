@@ -231,8 +231,20 @@ public class PrestamoRepository
     /// <paramref name="soloVehiculares"/>: null = todos; true = solo créditos con
     /// vehículo (AutoControl); false = solo préstamos personales (PrestControl).
     /// </summary>
-    public async Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesAsync(
-        bool? soloVehiculares = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesAsync(
+        bool? soloVehiculares = null, CancellationToken ct = default) =>
+        ObtenerResumenesAsync(soloVehiculares, null, ct);
+
+    /// <summary>
+    /// Los préstamos vivos de UN cliente. Importar préstamos la usa para avisar
+    /// cuando se va a registrar un préstamo idéntico a uno que ya tiene (2026-09-14).
+    /// </summary>
+    public Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesDelClienteAsync(
+        long clienteId, CancellationToken ct = default) =>
+        ObtenerResumenesAsync(null, clienteId, ct);
+
+    private async Task<IReadOnlyList<PrestamoResumen>> ObtenerResumenesAsync(
+        bool? soloVehiculares, long? clienteId, CancellationToken ct)
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
@@ -255,6 +267,7 @@ public class PrestamoRepository
               AND (@soloVehiculares IS NULL
                    OR (@soloVehiculares = 1 AND p.vehiculo_id IS NOT NULL)
                    OR (@soloVehiculares = 0 AND p.vehiculo_id IS NULL))
+              AND (@clienteId IS NULL OR p.cliente_id = @clienteId)
             GROUP BY p.id, p.codigo, p.cliente_id, cliente_nombre, p.monto_capital, p.tasa_interes,
                      p.plazo_cuotas, p.modalidad, p.metodo_amortizacion, p.cuota_inicio_capital,
                      p.fecha_inicio, p.estado
@@ -262,6 +275,7 @@ public class PrestamoRepository
             """;
         cmd.Parameters.AddWithValue("@soloVehiculares",
             soloVehiculares is null ? DBNull.Value : (soloVehiculares.Value ? 1 : 0));
+        cmd.Parameters.AddWithValue("@clienteId", clienteId is null ? DBNull.Value : clienteId.Value);
 
         var resumenes = new List<PrestamoResumen>();
         using var reader = await cmd.ExecuteReaderAsync(ct);
