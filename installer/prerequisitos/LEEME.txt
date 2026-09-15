@@ -12,6 +12,11 @@ Los archivos tienen que llamarse EXACTAMENTE así (el .iss los busca por nombre)
   mysql-installer-community-8.0.46.0.msi   MySQL 8.0 (bundle COMPLETO, 593 MB)
   AnyDesk.exe                     AnyDesk para Windows
   GoogleDriveSetup.exe            Google Drive para escritorio
+  vc_redist.x64.exe               Runtime de Microsoft Visual C++ 2015-2022 x64 (desde la 2.6.0)
+
+El vc_redist va en el instalador Y en el actualizador, sin casilla: se instala
+en silencio solo si la PC no lo tiene (lo necesita el lector de fotos de
+Importar préstamos). Bajarlo de https://aka.ms/vs/17/release/vc_redist.x64.exe
 
 De dónde bajarlos:
 

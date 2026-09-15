@@ -54,10 +54,40 @@ public sealed class ImportacionService
             return PlantillaImportacion.Leer(ruta);
 
         var texto = await _extractor.ExtraerAsync(ruta, formato, ct);
-        var resultado = LectorDocumentos.Leer(texto.Texto, texto.DesdeOcr, Path.GetFileName(ruta));
+        var nombre = Path.GetFileName(ruta);
 
-        Log.Information("Importación: {Archivo} leído como {Tipo} ({Fichas} cliente(s), OCR={Ocr})",
-            resultado.NombreArchivo, resultado.Tipo, resultado.Fichas.Count, resultado.DesdeOcr);
+        ResultadoImportacion? segunda = null;
+        if (texto.SegundaLectura is { } otroTexto)
+        {
+            try
+            {
+                segunda = LectorDocumentos.Leer(otroTexto, true, nombre);
+            }
+            catch (DocumentoNoReconocidoException)
+            {
+                // El segundo lector no sacó nada útil: se sigue con el principal solo
+            }
+        }
+
+        ResultadoImportacion resultado;
+        try
+        {
+            resultado = LectorDocumentos.Leer(texto.Texto, texto.DesdeOcr, nombre);
+        }
+        catch (DocumentoNoReconocidoException) when (segunda is not null)
+        {
+            // El principal no entendió la foto pero el segundo sí: se usa ese, sin comparación
+            Log.Information("Importación: {Archivo} solo lo entendió la segunda lectura", nombre);
+            resultado = segunda with { AvisoLectura = "Solo uno de los dos lectores de texto pudo leer esta foto: revisa cada número con el papel con más cuidado." };
+            segunda = null;
+        }
+
+        // Solo se comparan lecturas del mismo tipo de documento
+        if (segunda is not null && segunda.Tipo == resultado.Tipo)
+            resultado = SegundaOpinionOcr.Aplicar(resultado, segunda);
+
+        Log.Information("Importación: {Archivo} leído como {Tipo} ({Fichas} cliente(s), OCR={Ocr}, {Aviso})",
+            resultado.NombreArchivo, resultado.Tipo, resultado.Fichas.Count, resultado.DesdeOcr, resultado.AvisoLectura);
         return resultado;
     }
 

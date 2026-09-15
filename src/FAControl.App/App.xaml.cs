@@ -602,8 +602,11 @@ public partial class App : Application
         servicios.AddSingleton<PrestamoService>();
         servicios.AddSingleton<ReciclajeService>();
         servicios.AddSingleton<ContratoService>();
-        // Importar préstamos (2026-09-14). El OCR es el de Windows y vive acá
-        // porque necesita el target de Windows 10 (ver MotorOcrWindows).
+        // Importar préstamos (2026-09-14). Dos lectores de fotos, EN ESTE ORDEN:
+        // Tesseract es el principal y el de Windows da la segunda opinión (el
+        // extractor recibe los dos y compara). Viven acá por sus dependencias
+        // de Windows 10 y nativas (ver MotorOcrTesseract y MotorOcrWindows).
+        servicios.AddSingleton<FAControl.Services.Importacion.IMotorOcr, MotorOcrTesseract>();
         servicios.AddSingleton<FAControl.Services.Importacion.IMotorOcr, MotorOcrWindows>();
         servicios.AddSingleton<FAControl.Services.Importacion.ExtractorTexto>();
         servicios.AddSingleton<FAControl.Services.Importacion.ImportacionService>();

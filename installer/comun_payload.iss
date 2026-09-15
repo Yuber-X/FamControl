@@ -16,10 +16,23 @@
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
+; --- Runtime de Visual C++ 2015-2022 x64 (desde la 2.6.0) ---
+; Lo necesita el lector de fotos de Importar préstamos (Tesseract, DLL nativas).
+; Va en el instalador Y en el actualizador: la PC que se actualiza desde la
+; 2.5.0 tampoco lo tiene garantizado. Se instala en silencio y SOLO si falta o
+; es viejo (FaltaRuntimeVC, en comun_runtime_vc.iss). Si no está en
+; prerequisitos\, compila igual: la app usa el lector de Windows.
+#define TieneVcRedist FileExists(AddBackslash(SourcePath) + "prerequisitos\vc_redist.x64.exe")
+
 [Files]
+#if TieneVcRedist
+Source: "prerequisitos\vc_redist.x64.exe"; DestDir: "{tmp}"; \
+  Flags: deleteafterinstall; Check: FaltaRuntimeVC
+#endif
 ; Aplicación publicada (self-contained: no requiere instalar .NET)
+; (x86\ son las DLL de 32 bits de Tesseract: FAControl es solo de 64 bits)
 Source: "..\publish\*"; DestDir: "{app}"; \
-  Excludes: "FAControl.App.dll.config"; \
+  Excludes: "FAControl.App.dll.config,\x86\*"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
 ; La configuración (cadena de conexión) NUNCA se pisa en actualizaciones.
 ; Se envía la de ESTA carpeta, no la de publish\: esa es la de desarrollo y
@@ -49,6 +62,13 @@ Source: "..\docs\CORREO-GMAIL.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 ; conecta, esta carpeta es lo unico que el tecnico tiene seguro a mano.
 Source: "..\scripts\soporte\reset_password_root_mysql.bat"; \
   DestDir: "{app}\scripts\soporte"; Flags: ignoreversion
+
+[Run]
+#if TieneVcRedist
+Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; \
+  StatusMsg: "Instalando componentes de Microsoft Visual C++…"; \
+  Flags: waituntilterminated; Check: FaltaRuntimeVC
+#endif
 
 [Dirs]
 ; La app escribe logs\, ajustes.json y licencia.json junto al ejecutable:

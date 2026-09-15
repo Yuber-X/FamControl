@@ -55,7 +55,7 @@ public class ImportacionRegistroTests : IAsyncLifetime
         _prestamos = new PrestamoService(_factory, new PrestamoRepository(_factory), new ContadorRepository(),
             new AmortizacionService(), auditoria, new VehiculoRepository(_factory),
             new NcfRepository(_factory), new PagoRepository(_factory), new PrestamoActaRepository(_factory));
-        _importacion = new ImportacionService(new ExtractorTexto(null),
+        _importacion = new ImportacionService(new ExtractorTexto([]),
             new ClienteService(clientesRepo, auditoria), clientesRepo, _prestamos);
 
         await using var c = await _factory.AbrirAsync();

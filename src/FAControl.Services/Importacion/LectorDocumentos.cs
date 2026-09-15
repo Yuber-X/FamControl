@@ -507,7 +507,9 @@ public static partial class LectorDocumentos
         var avisos = new List<Hallazgo>();
         var sin = QuitarAcentos(texto);
 
-        var lineaMonto = LineaQueContiene(texto, sin, "del prestamo");
+        // "Monto del préstamo:", pero también "Préstamo:", "Monto:", "Capital:" o
+        // "Monto prestado:" (2026-09-14: otras tablas no dicen "del")
+        var lineaMonto = LineaQueContiene(texto, sin, "del prestamo") ?? LineaQueCumple(texto, sin, RegexEtiquetaMontoTabla());
         var capital = LeerMonto(DespuesDe(lineaMonto, ':'), CamposImportacion.Capital, avisos);
 
         var lineaInteres = LineaQueContiene(texto, sin, "eres:") ?? LineaQueContiene(texto, sin, "tasa");
@@ -791,6 +793,16 @@ public static partial class LectorDocumentos
         return null;
     }
 
+    private static string? LineaQueCumple(string texto, string sinAcentos, Regex regex)
+    {
+        var lineas = texto.Split('\n');
+        var lineasSin = sinAcentos.Split('\n');
+        for (var i = 0; i < lineasSin.Length && i < lineas.Length; i++)
+            if (regex.IsMatch(lineasSin[i]))
+                return lineas[i];
+        return null;
+    }
+
     private static string? DespuesDe(string? texto, char separador)
     {
         if (texto is null)
@@ -866,6 +878,10 @@ public static partial class LectorDocumentos
     // tapa las primeras letras de la línea (foto real del cliente, 2026-09-14).
     [GeneratedRegex(@"(?:monto\s+|\bn?to\s+)?del\s+prestamo\s*:|tabla\s+de\s+amortizaci", RegexOptions.IgnoreCase)]
     private static partial Regex RegexMontoDelPrestamo();
+
+    // La línea del capital en una tabla: la etiqueta al principio y los dos puntos
+    [GeneratedRegex(@"^\s*(?:monto(?:\s+prestado)?|prestamo|capital(?:\s+prestado|\s+inicial)?)\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex RegexEtiquetaMontoTabla();
 
     // "interés fl'o", "interés fio": el OCR rompe "fijo" a menudo
     [GeneratedRegex(@"(\d+)\s*meses\s+de\s+interes\s+f\S{0,3}o\b", RegexOptions.IgnoreCase)]

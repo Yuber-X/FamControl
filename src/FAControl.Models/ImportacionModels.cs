@@ -137,4 +137,11 @@ public sealed record ResultadoImportacion(
     TipoDocumentoImportado Tipo,
     IReadOnlyList<FichaImportada> Fichas,
     bool DesdeOcr,
-    string NombreArchivo);
+    string NombreArchivo)
+{
+    /// <summary>
+    /// Qué salió de comparar los dos lectores de texto de una foto ("coincidieron
+    /// en 4 números"). Null si no hubo foto o si solo funcionó un lector.
+    /// </summary>
+    public string? AvisoLectura { get; init; }
+}

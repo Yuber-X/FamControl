@@ -12,12 +12,12 @@ namespace FAControl.App;
 /// <summary>
 /// El reconocimiento de texto que YA TRAE Windows 10/11 (Windows.Media.Ocr).
 ///
-/// POR QUÉ ESTE Y NO TESSERACT. No agrega nada al instalador (Tesseract son
-/// ~50 MB con el idioma español), es gratis y no hay que mantenerlo. Se probó
-/// el 2026-09-14 con las fotos reales del cliente: con una captura nítida lee
-/// casi todo; con una foto de una pantalla chica los números salen
-/// inservibles. Ningún OCR garantiza números exactos, por eso el validador
-/// obliga a confirmar TODO número leído así.
+/// Desde la 2.6.0 es la SEGUNDA OPINIÓN: el principal es Tesseract
+/// (MotorOcrTesseract), porque este leía "RD$1,000,000.00" como "RD$I" en la
+/// tabla que probó el cliente. Sigue siendo útil: falla distinto que Tesseract,
+/// y si los dos leen el mismo número la confianza es mucho mayor. Si Tesseract
+/// no arranca en una PC, este pasa a ser el principal. Ningún OCR garantiza
+/// números exactos, por eso el validador obliga a confirmar TODO número leído así.
 ///
 /// Vive en la App y no en Services: necesita el target de Windows 10.
 /// </summary>

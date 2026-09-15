@@ -148,12 +148,18 @@
       <Border CornerRadius="8" Padding="12,9" Margin="0,0,0,10"
               Background="{DynamicResource Brush.Aviso.Fondo}"
               Visibility="{Binding DesdeOcr, Converter={StaticResource BoolAVisibilidad}}">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center"
-                     Foreground="{StaticResource Importar.Amarillo}" Margin="0,0,10,0" />
-          <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Aviso.Texto}"
-                     Text="Este documento se leyó de una FOTO. El reconocimiento de texto puede confundir números: cada monto, tasa, fecha y cédula tiene que compararse con el papel y confirmarse." />
-        </StackPanel>
+        <!-- DockPanel y no StackPanel horizontal: dentro de un StackPanel el texto no se parte en líneas -->
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Top"
+                     Foreground="{StaticResource Importar.Amarillo}" Margin="0,1,10,0" />
+          <StackPanel>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Brush.Aviso.Texto}"
+                       Text="Este documento se leyó de una FOTO. El reconocimiento de texto puede confundir números: cada monto, tasa, fecha y cédula tiene que compararse con el papel y confirmarse." />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Brush.Aviso.Texto}" FontWeight="SemiBold" Margin="0,4,0,0"
+                       Text="{Binding AvisoLectura}"
+                       Visibility="{Binding AvisoLectura, Converter={StaticResource TextoAVisibilidad}}" />
+          </StackPanel>
+        </DockPanel>
       </Border>
 
       <Border Style="{DynamicResource Card}" Padding="14,10">

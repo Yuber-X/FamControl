@@ -115,3 +115,4 @@ Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppNombre} ahora"; \
 ; lee como Pascal.
 [Code]
 #include "comun_cerrar_app.iss"
+#include "comun_runtime_vc.iss"

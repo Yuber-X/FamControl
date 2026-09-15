@@ -1,0 +1,10 @@
+spa.traineddata — modelo de idioma español de Tesseract OCR (variante "best")
+
+Origen:   https://github.com/tesseract-ocr/tessdata_best (archivo spa.traineddata)
+Licencia: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+Autores:  Google / proyecto Tesseract OCR
+
+Lo usa MotorOcrTesseract (Importar préstamos, botón Foto). Se copia junto al
+ejecutable en tessdata\. No se modifica: si se reemplaza por otra variante
+(fast, 2 MB), volver a probar con las fotos del cliente — la "fast" leyó mal
+una celda de la tabla de amortización en la prueba del 2026-09-14.

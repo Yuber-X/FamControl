@@ -72,6 +72,8 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     [ObservableProperty] private bool _ocupado;
     [ObservableProperty] private string _documentoTexto = string.Empty;
     [ObservableProperty] private bool _desdeOcr;
+    /// <summary>Qué salió de comparar los dos lectores de texto de la foto.</summary>
+    [ObservableProperty] private string? _avisoLectura;
     [ObservableProperty] private string _nombreArchivo = string.Empty;
 
     public bool TieneDocumento => Clientes.Count > 0;
@@ -193,6 +195,7 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
 
         NombreArchivo = resultado.NombreArchivo;
         DesdeOcr = resultado.DesdeOcr;
+        AvisoLectura = resultado.AvisoLectura;
         DocumentoTexto = DescribirDocumento(resultado);
 
         ClienteActual = Clientes.FirstOrDefault();
@@ -222,6 +225,8 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         if (!NombreArchivo.Split(" + ").Contains(resultado.NombreArchivo))
             NombreArchivo = $"{NombreArchivo} + {resultado.NombreArchivo}";
         DesdeOcr |= resultado.DesdeOcr;
+        if (resultado.AvisoLectura is { } aviso)
+            AvisoLectura = AvisoLectura is null ? $"{resultado.NombreArchivo}: {aviso}" : $"{AvisoLectura}{Environment.NewLine}{resultado.NombreArchivo}: {aviso}";
         DocumentoTexto = $"{DocumentoTexto}{Environment.NewLine}+ {DescribirDocumento(resultado)}";
     }
 

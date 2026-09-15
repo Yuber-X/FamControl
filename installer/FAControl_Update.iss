@@ -90,6 +90,7 @@ Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppNombre} ahora"; \
 ; compilar el [Files] como si fuera código.
 [Code]
 #include "comun_cerrar_app.iss"
+#include "comun_runtime_vc.iss"
 
 { Clave de desinstalación que escribió el instalador original. Si no está, en
   esta PC no hay FAControl y este .exe no es el que corresponde.

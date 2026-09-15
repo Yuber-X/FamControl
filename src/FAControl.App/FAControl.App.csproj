@@ -13,6 +13,14 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.9" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Tesseract" Version="5.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Modelo de español de Tesseract ("best", Apache 2.0) para leer fotos en
+         Importar préstamos. Se eligió el best y no el fast (2 MB): en la tabla
+         de amortización del cliente el fast leyó una celda 550,000 en vez de 50,000. -->
+    <None Include="tessdata\spa.traineddata" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -1,16 +1,21 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
+using Serilog;
 
 namespace FAControl.Services.Importacion;
 
 /// <summary>
-/// Reconocimiento de texto en imágenes. La interfaz vive acá y la
-/// implementación en la App: el OCR que trae Windows necesita un target de
-/// Windows 10 que Services no tiene (ni debe tener: se prueba sin Windows).
+/// Reconocimiento de texto en imágenes. La interfaz vive acá y las
+/// implementaciones en la App: el OCR que trae Windows necesita un target de
+/// Windows 10 que Services no tiene, y Tesseract trae DLL nativas.
+///
+/// DOS LECTORES (2026-09-14). Se registran en orden: el primero es el
+/// principal (Tesseract) y el segundo da una SEGUNDA OPINIÓN (Windows). Si el
+/// principal no puede arrancar en esa PC, el segundo pasa a ser el principal.
 /// </summary>
 public interface IMotorOcr
 {
@@ -30,7 +35,11 @@ public enum FormatoImportacion
 }
 
 /// <summary>Texto sacado de un archivo, y si hubo que leerlo con OCR.</summary>
-public sealed record TextoExtraido(string Texto, bool DesdeOcr);
+/// <param name="SegundaLectura">
+/// Lo que leyó el segundo lector de la misma imagen, para comparar números.
+/// Null si no hubo foto o si en esa PC hay un solo lector que funcione.
+/// </param>
+public sealed record TextoExtraido(string Texto, bool DesdeOcr, string? SegundaLectura = null);
 
 /// <summary>
 /// Saca el texto de cada tipo de archivo. No interpreta nada: eso lo hace
@@ -40,9 +49,10 @@ public sealed record TextoExtraido(string Texto, bool DesdeOcr);
 /// </summary>
 public sealed class ExtractorTexto
 {
-    private readonly IMotorOcr? _ocr;
+    private readonly IReadOnlyList<IMotorOcr> _motores;
 
-    public ExtractorTexto(IMotorOcr? ocr) => _ocr = ocr;
+    /// <param name="motores">En orden: principal primero, segunda opinión después.</param>
+    public ExtractorTexto(IEnumerable<IMotorOcr> motores) => _motores = [.. motores];
 
     /// <summary>Extensiones que acepta cada botón.</summary>
     public static IReadOnlyList<string> Extensiones(FormatoImportacion formato) => formato switch
@@ -76,7 +86,7 @@ public sealed class ExtractorTexto
                 FormatoImportacion.Pdf => await LeerPdfAsync(ruta, ct),
                 FormatoImportacion.Word => new TextoExtraido(LeerWord(ruta), false),
                 FormatoImportacion.Excel => new TextoExtraido(LeerExcelComoTexto(ruta), false),
-                _ => new TextoExtraido(await LeerFotoAsync(ruta, ct), true)
+                _ => await LeerFotoAsync(ruta, ct)
             };
         }
         catch (DocumentoNoReconocidoException)
@@ -127,19 +137,22 @@ public sealed class ExtractorTexto
         if (imagenes.Count == 0)
             throw new DocumentoNoReconocidoException(
                 "El PDF no tiene texto ni imágenes que leer. Puede estar vacío o dañado.");
-        if (_ocr?.MotivoNoDisponible is { } motivo || _ocr is null)
-            throw new DocumentoNoReconocidoException(
-                "El PDF es un documento ESCANEADO (una foto dentro de un PDF) y no se puede leer como texto. " +
-                (_ocr?.MotivoNoDisponible ?? "El reconocimiento de texto no está disponible en esta computadora."));
-
-        var ocr = new StringBuilder();
+        var principal = new StringBuilder();
+        var segunda = new StringBuilder();
+        var haySegunda = true;
         foreach (var bytes in imagenes)
         {
             var temporal = Path.Combine(Path.GetTempPath(), $"facontrol-import-{Guid.NewGuid():N}.img");
             try
             {
                 await File.WriteAllBytesAsync(temporal, bytes, ct);
-                ocr.AppendLine(await _ocr.LeerImagenAsync(temporal, ct));
+                var (texto1, texto2) = await LeerConLectoresAsync(temporal,
+                    "El PDF es un documento ESCANEADO (una foto dentro de un PDF) y no se puede leer como texto. ", ct);
+                principal.AppendLine(texto1);
+                if (texto2 is null)
+                    haySegunda = false;
+                else
+                    segunda.AppendLine(texto2);
             }
             finally
             {
@@ -147,22 +160,66 @@ public sealed class ExtractorTexto
                     File.Delete(temporal);
             }
         }
-        return new TextoExtraido(ocr.ToString(), true);
+        return new TextoExtraido(principal.ToString(), true, haySegunda ? segunda.ToString() : null);
     }
 
-    private async Task<string> LeerFotoAsync(string ruta, CancellationToken ct)
+    private async Task<TextoExtraido> LeerFotoAsync(string ruta, CancellationToken ct)
     {
-        if (_ocr is null)
-            throw new DocumentoNoReconocidoException("El reconocimiento de texto no está disponible en esta computadora.");
-        if (_ocr.MotivoNoDisponible is { } motivo)
-            throw new DocumentoNoReconocidoException(motivo);
-
-        var texto = await _ocr.LeerImagenAsync(ruta, ct);
+        var (texto, segunda) = await LeerConLectoresAsync(ruta, string.Empty, ct);
         if (texto.Count(char.IsLetterOrDigit) < 20)
             throw new DocumentoNoReconocidoException(
                 "No se pudo leer texto en la foto. Tómala de frente, con buena luz, sin sombras y con el " +
                 "papel completo y enfocado. Una captura de pantalla se lee mejor que una foto a la pantalla.");
-        return texto;
+        return new TextoExtraido(texto, true, segunda);
+    }
+
+    /// <summary>
+    /// Lee la imagen con el primer lector que funcione y, si hay otro, con ese
+    /// también (segunda opinión). Que falle el segundo nunca impide importar:
+    /// solo se pierde la comparación.
+    /// </summary>
+    private async Task<(string Principal, string? Segunda)> LeerConLectoresAsync(string ruta, string contexto, CancellationToken ct)
+    {
+        // Averiguar si un lector sirve puede cargar su modelo (Tesseract: ~14 MB):
+        // fuera del hilo de la pantalla.
+        var disponibles = await Task.Run(() => _motores.Where(m => m.MotivoNoDisponible is null).ToList(), ct);
+        if (disponibles.Count == 0)
+            throw new DocumentoNoReconocidoException(contexto +
+                (_motores.Select(m => m.MotivoNoDisponible).FirstOrDefault(m => m is not null)
+                 ?? "El reconocimiento de texto no está disponible en esta computadora."));
+
+        string? principal = null;
+        var siguiente = 0;
+        Exception? ultimoError = null;
+        for (; siguiente < disponibles.Count && principal is null; siguiente++)
+        {
+            try
+            {
+                principal = await disponibles[siguiente].LeerImagenAsync(ruta, ct);
+            }
+            catch (Exception ex) when (ex is not DocumentoNoReconocidoException and not OperationCanceledException)
+            {
+                Log.Warning(ex, "Importación: el lector {Lector} falló; se prueba con el siguiente",
+                    disponibles[siguiente].GetType().Name);
+                ultimoError = ex;
+            }
+        }
+        if (principal is null)
+            throw new DocumentoNoReconocidoException(contexto +
+                $"No se pudo leer la imagen con el reconocimiento de texto ({ultimoError?.Message}).");
+
+        if (siguiente >= disponibles.Count)
+            return (principal, null);
+        try
+        {
+            return (principal, await disponibles[siguiente].LeerImagenAsync(ruta, ct));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "Importación: la segunda opinión ({Lector}) no pudo leer la imagen",
+                disponibles[siguiente].GetType().Name);
+            return (principal, null);
+        }
     }
 
     /// <summary>
