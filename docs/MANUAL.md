@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.0.2 · Fecha de este manual: 20 de agosto de 2026
+Versión del programa: 2.6.0 · Fecha de este manual: 14 de septiembre de 2026
 
 ---
 
@@ -16,7 +16,7 @@ Versión del programa: 2.0.2 · Fecha de este manual: 20 de agosto de 2026
 > ```
 >
 > Cada uno lleva un **número** y dice **exactamente qué pantalla** hay que
-> fotografiar. Guarda la captura con ese número (`imagen-00.png`) y pegala
+> fotografiar. Guarda la captura con ese número (`imagen-00.png`) y pégala
 > justo debajo del bloque.
 >
 > **Total de imágenes: 46.**
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.4.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.6.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -184,7 +184,7 @@ acertar. Espera y vuelve a intentar.
 ### El aviso de pagos vencidos
 
 Apenas entras, si algún cliente **se pasó de su fecha de pago**, aparece un
-aviso con el nombre, cuánto debe y desde cuándo. Cerralo con **OK**; si sigue
+aviso con el nombre, cuánto debe y desde cuándo. Ciérralo con **OK**; si sigue
 habiendo atrasos, vuelve a salir la próxima vez que entres.
 
 ```
@@ -282,7 +282,7 @@ sus préstamos, lo que debe y sus documentos.
 ```
 
 > ⚠️ La cédula **no se puede repetir**. Si el programa avisa que ya existe,
-> es que esa persona ya está cargada: buscala en la lista en vez de crearla
+> es que esa persona ya está cargada: búscala en la lista en vez de crearla
 > de nuevo.
 
 #### El historial de pago
@@ -993,7 +993,7 @@ La oficina del mostrador.
 **La pantalla del día a día.** Así se hace una venta:
 
 1. **Pasa el producto por el lector de código de barras**, o escribe el
-   código y aprieta Enter, o buscalo por nombre
+   código y aprieta Enter, o búscalo por nombre
 2. Repite con todos los productos
 3. Si hace falta, cambia la cantidad de alguna línea
 4. Elige **cómo paga**: efectivo, tarjeta, transferencia o mixto
@@ -1053,7 +1053,7 @@ conteo). Queda anotado en el historial: así después se sabe qué pasó.
 
 ### 9.4. Caducidad
 
-La lista de lo que **está por vencerse o ya se venció**. Miralo una vez por
+La lista de lo que **está por vencerse o ya se venció**. Míralo una vez por
 semana: es plata que se pierde si no la sacas a tiempo.
 
 El programa también puede **mandarte un correo** avisando. Se configura en
@@ -1168,13 +1168,13 @@ ellos si exportas las tres el mismo día.
 > con ella**. El respaldo es lo único que la salva.
 
 **Respaldo manual** — Configuración → Respaldo → **Respaldar ahora**. Eliges
-dónde guardar el archivo. Hacelo **antes de cualquier cosa importante**.
+dónde guardar el archivo. Hazlo **antes de cualquier cosa importante**.
 
 **Respaldo automático** — en la misma pantalla se activa y se elige cada
 cuántos días. Pon como carpeta destino la de **Google Drive**: así el
 respaldo sube solo a internet y sobrevive aunque la computadora no.
 
-Debajo de la casilla dice **cuándo fue el último respaldo automático**. Miralo
+Debajo de la casilla dice **cuándo fue el último respaldo automático**. Míralo
 de vez en cuando.
 
 #### Si el respaldo automático falla
@@ -1213,7 +1213,7 @@ programa vuelve a como estaba ese día.
 |---|---|
 | **"No se pudo conectar con MySQL"** | El motor de la base de datos está apagado. Reinicia la computadora. Si sigue igual: tecla Windows → escribe `services.msc` → busca **MySQL80** → clic derecho → **Iniciar** |
 | **"MySQL rechazó el usuario o la contraseña"** | La contraseña de MySQL no coincide con la configurada. Llama al desarrollador |
-| **Un botón del menú no aparece** | No tienes permiso para esa pantalla. Pediselo al administrador |
+| **Un botón del menú no aparece** | No tienes permiso para esa pantalla. Pídeselo al administrador |
 | **La impresora no imprime** | Revisa que esté encendida, con papel y elegida en Configuración |
 | **El lector de código no funciona** | Prueba en el Bloc de notas: si ahí tampoco escribe, es el lector, no el programa |
 | **Me olvidé la contraseña** | El administrador la puede cambiar desde Usuarios. Si el que la olvidó es el administrador, llama al desarrollador |
@@ -1227,7 +1227,7 @@ programa vuelve a como estaba ese día.
 
 **Soporte:** Yuber Santana — **849-438-0242**
 
-Si tienes **AnyDesk** instalado (viene con el instalador), abrilo y pasa el
+Si tienes **AnyDesk** instalado (viene con el instalador), ábrelo y pasa el
 número que muestra: con eso se puede entrar a la computadora a distancia y
 resolverlo sin moverse de donde estás.
 

@@ -1,7 +1,7 @@
 ﻿# Guía de instalación — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
+Versión del programa: 2.6.0 · Fecha de esta guía: 14 de septiembre de 2026
 
 > Esta guía es para **quien instala el programa** en la computadora del
 > negocio. Está escrita paso por paso: si sigues el orden, no te puedes perder.
@@ -13,7 +13,7 @@ Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
 > ### 📷 Cómo usar los espacios para imágenes
 >
 > Igual que en el manual: cada bloque `📷 IMAGEN NN` dice qué pantalla
-> fotografiar. Guarda la captura con ese número y pegala justo debajo.
+> fotografiar. Guarda la captura con ese número y pégala justo debajo.
 >
 > **Total de imágenes en esta guía: 14** (numeradas de la I-01 a la I-14 para
 > no confundirlas con las del manual).
@@ -60,7 +60,7 @@ Versión del programa: 2.0.2 · Fecha de esta guía: 20 de agosto de 2026
 - [ ] La **cuenta de Google** del negocio (para Google Drive)
 
 > 🔴 **La contraseña de MySQL es la más importante de toda la instalación.**
-> Anotala en papel y dejásela al dueño. Si se pierde, el programa deja de
+> Anótala en papel y déjasela al dueño. Si se pierde, el programa deja de
 > poder abrir su propia base de datos.
 
 ---
@@ -134,12 +134,12 @@ Deja la que propone (`C:\Program Files\FAControl`). **Siguiente.**
 **Esta es la pantalla más importante.** Acá se marca qué programas se instalan
 además de FAControl:
 
-- ☑️ **Instalar MySQL Server** — dejala marcada **siempre**, salvo que la
+- ☑️ **Instalar MySQL Server** — déjala marcada **siempre**, salvo que la
   computadora ya tenga MySQL andando
-- ☑️ **Instalar AnyDesk** — marcala si quieres poder dar soporte a distancia
-- ☑️ **Instalar Google Drive** — marcala si el cliente va a usar respaldo en
+- ☑️ **Instalar AnyDesk** — márcala si quieres poder dar soporte a distancia
+- ☑️ **Instalar Google Drive** — márcala si el cliente va a usar respaldo en
   la nube
-- ☑️ **Crear acceso directo en el escritorio** — marcala: el dueño la va a
+- ☑️ **Crear acceso directo en el escritorio** — márcala: el dueño la va a
   buscar ahí
 
 ```
@@ -255,8 +255,8 @@ En la pantalla **Accounts and Roles** te pide la contraseña del usuario
 
 **Escribe la contraseña que anotaste al principio.** Después:
 
-1. **Anotala en papel** y dejásela al dueño
-2. **Guardala también** en el teléfono o el correo del dueño
+1. **Anótala en papel** y déjasela al dueño
+2. **Guárdala también** en el teléfono o el correo del dueño
 
 **Elige una contraseña de solo letras y números**, tipo `FAControl2026`. Los
 símbolos traen dos problemas conocidos:
@@ -267,7 +267,7 @@ símbolos traen dos problemas conocidos:
   símbolos **salen en otra tecla**: escribes uno y se guarda otro.
 
 > 🔴 **Si esta contraseña se pierde, FAControl no puede abrir su base de
-> datos.** Anotala **en el momento**, antes de seguir a la pantalla siguiente.
+> datos.** Anótala **en el momento**, antes de seguir a la pantalla siguiente.
 
 #### 🔴 Si la pantalla "Accounts and Roles" nunca apareció
 
@@ -330,7 +330,7 @@ Cuando aparezca la ventana de AnyDesk:
 
 1. Instálalo con las opciones que vienen por defecto
 2. Cuando abra, **anota el número de 9 dígitos** que muestra en grande
-3. **Pasale ese número al desarrollador**: con eso puede entrar a la
+3. **Pásale ese número al desarrollador**: con eso puede entrar a la
    computadora para dar soporte
 
 ```
@@ -453,7 +453,7 @@ Al terminar, su saldo tiene que quedar en **285,000**.
 Su ficha viene con la cédula en **`PENDIENTE-001`**, porque el listado en papel
 no la trae. **No es una cédula real, es un marcador.**
 
-Pedísela al dueño y cargala desde **Clientes → Wendy Yocasta → Editar**. Hay que
+Pídesela al dueño y cárgala desde **Clientes → Wendy Yocasta → Editar**. Hay que
 hacerlo **antes de imprimirle cualquier pagaré o intimación de pago**: son
 documentos legales y ahí va la cédula.
 
