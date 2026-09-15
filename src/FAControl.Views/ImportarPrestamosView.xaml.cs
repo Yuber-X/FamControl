@@ -34,6 +34,19 @@ public partial class ImportarPrestamosView : UserControl
         if (_vm is null || sender is not Button { Tag: FormatoImportacion formato })
             return;
 
+        // Con algo ya cargado, primero se elige qué hacer con el archivo nuevo
+        var modo = ModoImportacion.Nuevo;
+        var reemplazar = false;
+        if (_vm.HayPendientes)
+        {
+            var ventana = new ModoImportacionWindow(_vm.NombreArchivo,
+                _vm.PuedeCompletarActual ? _vm.ClienteActualTexto : null);
+            if (ventana.MostrarDesde(this) != true)
+                return;
+            modo = ventana.Modo;
+            reemplazar = ventana.Reemplazar;
+        }
+
         var extensiones = ExtractorTexto.Extensiones(formato);
         var patron = string.Join(";", extensiones.Select(x => "*" + x));
         var dialogo = new OpenFileDialog
@@ -45,7 +58,7 @@ public partial class ImportarPrestamosView : UserControl
         if (dialogo.ShowDialog(Window.GetWindow(this)) != true)
             return;
 
-        await _vm.ImportarAsync(dialogo.FileName, formato);
+        await _vm.ImportarAsync(dialogo.FileName, formato, modo, reemplazar);
     }
 
     private static string Nombre(FormatoImportacion formato) => formato switch
@@ -73,12 +86,11 @@ public partial class ImportarPrestamosView : UserControl
     }
 
     /// <summary>
-    /// Registrado: el contrato real con su expediente (lo impreso queda archivado).
-    /// Borrador: sin expediente, porque el préstamo todavía no existe.
+    /// La vista previa de los tres contratos con casillas (2026-09-14). Lo que
+    /// se imprime queda en el expediente de cada préstamo.
     /// </summary>
-    private void MostrarContratos(PagareNotarialImpreso contrato, DuenoExpediente? dueno)
+    private void MostrarContratos(IReadOnlyList<ContratoParaImprimir> contratos)
     {
-        new ContratosWindow(contrato, TipoContrato.Pagare, dueno, dueno is null ? null : _vm?.Expediente)
-            .MostrarDesde(this);
+        new ImprimirContratosWindow(contratos, _vm?.Expediente).MostrarDesde(this);
     }
 }

@@ -1,0 +1,117 @@
+<Window x:Class="FAControl.Views.ImprimirContratosWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Imprimir contratos"
+        Width="1180" Height="880"
+        MinWidth="760" MinHeight="480"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Foreground="{DynamicResource Brush.TextoPrincipal}"
+        Background="{DynamicResource Brush.FondoApp}">
+
+  <!-- ===================== IMPRIMIR CONTRATOS =====================
+       Pedido del cliente 2026-09-14 (Importar préstamos): una vista previa con
+       los TRES contratos y casillas para marcar cuál o cuáles se imprimen, y si
+       el cliente tiene varios préstamos, de cuáles. Un solo "Imprimir" manda
+       todo lo marcado. Reemplaza al botón "Imprimir todos".
+
+       A la izquierda se ELIGE (casillas) y se MIRA (clic en el nombre); a la
+       derecha, la hoja tal cual va a salir. -->
+  <Grid Margin="20">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="290" />
+      <ColumnDefinition Width="16" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- ===== Qué imprimir ===== -->
+    <Border Grid.Row="0" Grid.Column="0" Style="{DynamicResource Card}" Padding="0">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14">
+        <StackPanel>
+          <StackPanel x:Name="PanelPrestamos">
+            <TextBlock Text="PRÉSTAMOS" Style="{DynamicResource Texto.MicroLabel}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="ListaPrestamos">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,0,0,6">
+                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Marcado, Mode=TwoWay}"
+                              VerticalAlignment="Center" Click="Casilla_Click"
+                              ToolTip="Imprimir los contratos de este préstamo" />
+                    <RadioButton GroupName="PrestamoVisto" Margin="8,0,0,0" VerticalAlignment="Center"
+                                 IsChecked="{Binding Visto, Mode=TwoWay}" Checked="Ver_Checked"
+                                 Content="{Binding Titulo}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Height="1" Background="{DynamicResource Brush.BordeEstandar}" Margin="0,8,0,14" />
+          </StackPanel>
+
+          <TextBlock Text="CONTRATOS" Style="{DynamicResource Texto.MicroLabel}" Margin="0,0,0,8" />
+          <ItemsControl x:Name="ListaTipos">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Margin="0,0,0,10" Padding="10,8" CornerRadius="8"
+                        BorderThickness="1" BorderBrush="{DynamicResource Brush.BordeEstandar}">
+                  <DockPanel>
+                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Marcado, Mode=TwoWay}"
+                              VerticalAlignment="Top" Margin="0,2,0,0" Click="Casilla_Click"
+                              ToolTip="Incluir este contrato en la impresión" />
+                    <StackPanel Margin="10,0,0,0">
+                      <RadioButton GroupName="TipoVisto" IsChecked="{Binding Visto, Mode=TwoWay}"
+                                   Checked="Ver_Checked" FontWeight="SemiBold" Content="{Binding Nombre}" />
+                      <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap"
+                                 Style="{DynamicResource Texto.Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                     Text="Marca las casillas de lo que quieres imprimir. Haz clic en el nombre para verlo a la derecha. Lo que se imprime queda guardado en el expediente del préstamo." />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- ===== Vista previa ===== -->
+    <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource Brush.FondoApp}" CornerRadius="8"
+            BorderBrush="{DynamicResource Brush.BordeEstandar}" BorderThickness="1">
+      <DocumentViewer x:Name="Visor" Background="Transparent" Zoom="100">
+        <DocumentViewer.Template>
+          <ControlTemplate TargetType="DocumentViewer">
+            <ScrollViewer x:Name="PART_ContentHost" CanContentScroll="True"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          Focusable="False" />
+          </ControlTemplate>
+        </DocumentViewer.Template>
+      </DocumentViewer>
+    </Border>
+
+    <!-- ===== Acciones ===== -->
+    <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="&#xE71F;" FontFamily="Segoe MDL2 Assets" Width="34" Height="34"
+                Style="{DynamicResource Boton.Terciario}" ToolTip="Alejar" Click="BotonAlejar_Click" />
+        <TextBlock x:Name="EtiquetaZoom" Text="100%" VerticalAlignment="Center"
+                   MinWidth="52" TextAlignment="Center" Style="{DynamicResource Texto.Cuerpo}" />
+        <Button Content="&#xE8A3;" FontFamily="Segoe MDL2 Assets" Width="34" Height="34"
+                Style="{DynamicResource Boton.Terciario}" ToolTip="Acercar" Click="BotonAcercar_Click" />
+        <TextBlock x:Name="TextoSeleccion" VerticalAlignment="Center" Margin="16,0,0,0"
+                   Style="{DynamicResource Texto.CuerpoEnfatizado}" />
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="BotonImprimir" Content="Imprimir" Style="{DynamicResource Boton.Primario}"
+                MinWidth="160" Click="BotonImprimir_Click" />
+        <Button Content="Cerrar" Style="{DynamicResource Boton.Secundario}" MinWidth="100"
+                Margin="8,0,0,0" Click="BotonCerrar_Click" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>

@@ -3,7 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:FAControl.Views"
              xmlns:imp="clr-namespace:FAControl.Services.Importacion;assembly=FAControl.Services"
+             Foreground="{DynamicResource Brush.TextoPrincipal}"
              DataContextChanged="Vista_DataContextChanged">
+  <!-- Foreground del tema en la raíz (2026-09-14): los textos sin estilo propio
+       lo heredan. Sin esto salían negros sobre el fondo del modo oscuro. -->
 
   <!-- ===================== IMPORTAR PRÉSTAMOS =====================
        Pedido del cliente 2026-09-14. Arriba el tipo de archivo y la plantilla;
@@ -245,7 +248,7 @@
               <Border CornerRadius="8" Padding="12,9" Margin="0,0,0,14" Background="{DynamicResource Brush.Aviso.Fondo}"
                       Visibility="{Binding SinDatosEnElDocumento, Converter={StaticResource BoolAVisibilidad}}">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Brush.Aviso.Texto}"
-                           Text="El documento trae solo el préstamo. Llena aquí los datos del cliente; si ya existe en FAControl, basta con la cédula." />
+                           Text="No hay datos del cliente en el documento. Llénalos aquí (si ya existe en FAControl, basta con la cédula) o trae el archivo que los tenga con cualquier botón de arriba y elige &quot;Completar&quot;." />
               </Border>
 
               <local:CampoImportacion Titulo="Cédula" Obligatorio="True" Campo="cedula"
@@ -310,6 +313,11 @@
                   <TextBlock Text="{Binding ResumenTexto}" Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
               </DockPanel>
+              <Border CornerRadius="8" Padding="12,9" Margin="0,0,0,14" Background="{DynamicResource Brush.Aviso.Fondo}"
+                      Visibility="{Binding MostrarAvisoSinDatos, Converter={StaticResource BoolAVisibilidad}}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Brush.Aviso.Texto}"
+                           Text="No hay datos del préstamo en el documento. Llénalos aquí o trae el archivo que los tenga (tabla de amortización, pagaré) con cualquier botón de arriba y elige &quot;Completar&quot;." />
+              </Border>
 
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -405,11 +413,8 @@
           <Button Content="Omitir cliente" Style="{DynamicResource Boton.Terciario}" Margin="0,4,8,4"
                   Command="{Binding OmitirCommand}" />
           <Button Content="Imprimir contratos" Style="{DynamicResource Boton.Secundario}" Margin="0,4,8,4"
-                  ToolTip="Los contratos de este préstamo. Sin registrar sale un borrador para revisar con el cliente."
+                  ToolTip="Registra el cliente si falta y abre la vista previa de los contratos para elegir cuáles imprimir"
                   Command="{Binding ImprimirContratosCommand}" />
-          <Button Content="Imprimir todos" Style="{DynamicResource Boton.Secundario}" Margin="0,4,8,4"
-                  ToolTip="Los contratos de todos los préstamos de este cliente, ya registrados"
-                  Command="{Binding ImprimirTodosCommand}" />
           <Button Content="Registrar cliente y préstamos" Style="{DynamicResource Boton.Primario}" Margin="0,4,0,4"
                   Command="{Binding RegistrarCommand}" />
         </WrapPanel>

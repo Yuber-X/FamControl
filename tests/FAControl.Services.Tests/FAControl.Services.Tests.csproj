@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FAControl.Services\FAControl.Services.csproj" />
+    <ProjectReference Include="..\..\src\FAControl.ViewModels\FAControl.ViewModels.csproj" />
   </ItemGroup>
 
 </Project>

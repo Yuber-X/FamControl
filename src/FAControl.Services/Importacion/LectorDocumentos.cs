@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using FAControl.Models;
@@ -58,9 +58,10 @@ public static partial class LectorDocumentos
             return new(TipoDocumentoImportado.TablaAmortizacion, [LeerTabla(limpio)], desdeOcr, nombreArchivo);
 
         throw new DocumentoNoReconocidoException(
-            "No se encontró ningún préstamo en el documento. FAControl reconoce: fichas de clientes " +
-            "(Nombre, Cédula, Capital, Porcentaje, Cuotas…), pagarés, pagarés notariales y tablas de " +
-            "amortización. Si el documento es otro, usa la plantilla de Excel.");
+            "No se encontró ningún préstamo ni datos de un cliente en el documento. FAControl reconoce: " +
+            "fichas de clientes (Nombre, Cédula, Capital, Porcentaje, Cuotas…), datos de un cliente solo " +
+            "(Nombre, Cédula, Dirección…), pagarés, pagarés notariales y tablas de amortización. Si el " +
+            "documento es otro, usa la plantilla de Excel.");
     }
 
     // ==================================================================
@@ -135,10 +136,21 @@ public static partial class LectorDocumentos
                 actual[^1].Extra.Add(linea.Trim());   // continuación del campo anterior
         }
 
-        // Un bloque sin capital no es un préstamo (un "Nombre" suelto en un encabezado)
+        // Un bloque vale si trae un préstamo (capital) o, aunque no lo traiga, un
+        // cliente identificable: cédula, o nombre con dirección o teléfono.
+        // Pedido 2026-09-14: un documento con SOLO los datos del cliente llena
+        // el cliente y deja el préstamo libre. Un "Nombre" suelto en un
+        // encabezado no alcanza.
         return [.. bloques
-            .Where(b => b.Any(c => c.Etiqueta == Etiqueta.Capital))
+            .Where(b => b.Any(c => c.Etiqueta == Etiqueta.Capital) || EsClienteIdentificable(b))
             .Select(ArmarFicha)];
+    }
+
+    private static bool EsClienteIdentificable(List<(Etiqueta Etiqueta, string Valor, List<string> Extra)> bloque)
+    {
+        bool Tiene(Etiqueta e) => bloque.Any(c => c.Etiqueta == e && !string.IsNullOrWhiteSpace(c.Valor));
+        return (Tiene(Etiqueta.Cedula) && LectorValores.Cedula(bloque.First(c => c.Etiqueta == Etiqueta.Cedula).Valor) is not null)
+               || (Tiene(Etiqueta.Nombre) && (Tiene(Etiqueta.Direccion) || Tiene(Etiqueta.Telefono)));
     }
 
     private static (Etiqueta? Etiqueta, string Valor) SepararEtiqueta(string linea)
@@ -291,6 +303,8 @@ public static partial class LectorDocumentos
             TasaMensual = tasa,
             Cuotas = cuotas,
             Metodo = metodo,
+            // Mensual es la de casi toda la cartera; si el papel no traía
+            // préstamo, igual se deja propuesta para no pedir un campo más.
             Modalidad = Modalidad.Mensual,
             FechaPrestamo = fecha,
             PrimerPago = primer,

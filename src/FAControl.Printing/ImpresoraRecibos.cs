@@ -51,6 +51,31 @@ public static class ImpresoraRecibos
     }
 
     /// <summary>
+    /// Varios documentos con UN solo diálogo de impresora (imprimir contratos
+    /// desde la importación, 2026-09-14): marcar tres contratos no tiene que
+    /// significar elegir la impresora tres veces. Cada uno sale como su propio
+    /// trabajo, con su nombre, para que en la cola se sepa qué es qué.
+    /// </summary>
+    public static bool ImprimirDocumentos(IReadOnlyList<(System.Windows.Documents.FlowDocument Documento, string Descripcion)> documentos)
+    {
+        if (documentos.Count == 0)
+            return false;
+
+        var dialogo = new PrintDialog();
+        if (dialogo.ShowDialog() != true)
+            return false;
+
+        var area = new Size(dialogo.PrintableAreaWidth, dialogo.PrintableAreaHeight);
+        foreach (var (documento, descripcion) in documentos)
+        {
+            var paginador = DocumentoImprimible.Paginar(documento,
+                area.Width > 0 && area.Height > 0 ? area : null);
+            dialogo.PrintDocument(paginador, descripcion);
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Guarda un FlowDocument (p. ej. el pagaré) como PDF MULTIPÁGINA en hoja
     /// carta. Rasteriza cada página a 192 DPI sobre fondo blanco y la coloca en
     /// su hoja PDF — fiel a lo que se imprime, con el logo vectorial incluido.

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FAControl.Common;
@@ -42,8 +42,11 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         Modalidades = [.. Enum.GetValues<Modalidad>().Select(m => new Opcion<Modalidad>(m, Textos.De(m)))];
     }
 
-    /// <summary>Contratos a mostrar. Dueño null = borrador todavía sin registrar.</summary>
-    public event Action<PagareNotarialImpreso, DuenoExpediente?>? ContratosSolicitados;
+    /// <summary>
+    /// Vista previa de contratos (2026-09-14): los préstamos registrados del
+    /// cliente, para elegir con casillas cuáles contratos se imprimen.
+    /// </summary>
+    public event Action<IReadOnlyList<ContratoParaImprimir>>? ContratosSolicitados;
 
     /// <summary>Donde se archivan los contratos impresos de un préstamo ya registrado.</summary>
     public ExpedienteViewModel Expediente { get; }
@@ -57,7 +60,7 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(TieneDocumento), nameof(ContadorClientesTexto), nameof(RestantesTexto))]
     [NotifyCanExecuteChangedFor(nameof(ClienteAnteriorCommand), nameof(ClienteSiguienteCommand),
         nameof(RegistrarCommand), nameof(OmitirCommand), nameof(ImprimirContratosCommand),
-        nameof(ImprimirTodosCommand), nameof(AgregarPrestamoCommand))]
+        nameof(AgregarPrestamoCommand))]
     private ClienteImportacionVm? _clienteActual;
 
     [ObservableProperty]
@@ -114,20 +117,47 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     // Leer un documento
     // ==================================================================
 
-    /// <summary>La vista elige el archivo; acá se lee.</summary>
-    public async Task ImportarAsync(string ruta, FormatoImportacion formato)
+    /// <summary>
+    /// Hay algo en pantalla sin registrar: al importar otro archivo, la vista
+    /// pregunta si se empieza de nuevo o se completa lo que ya está.
+    /// </summary>
+    public bool HayPendientes => Clientes.Any(c => !c.Registrado && !c.Omitido);
+
+    /// <summary>"Completar este cliente" solo tiene sentido si todavía se puede editar.</summary>
+    public bool PuedeCompletarActual => ClienteActual is { Registrado: false, Omitido: false };
+
+    public string ClienteActualTexto => ClienteActual?.TituloTexto ?? string.Empty;
+
+    /// <summary>La vista elige el archivo (y el modo, si ya había algo cargado); acá se lee.</summary>
+    public async Task ImportarAsync(string ruta, FormatoImportacion formato,
+        ModoImportacion modo = ModoImportacion.Nuevo, bool reemplazar = false)
     {
-        if (Clientes.Any(c => !c.Registrado && !c.Omitido) &&
+        if (modo == ModoImportacion.Nuevo && HayPendientes &&
             !_dialogos.Confirmar("Importar otro documento",
-                "Hay clientes de este documento que todavía no se registraron. Si importas otro, se pierde " +
-                "lo que no registraste. ¿Seguir?"))
+                "Hay clientes de este documento que todavía no se registraron. Si empiezas con otro documento, " +
+                "se pierde lo que no registraste. ¿Seguir?"))
             return;
+        if (modo == ModoImportacion.CompletarActual && !PuedeCompletarActual)
+            modo = ModoImportacion.AgregarClientes;
+        if (!TieneDocumento)
+            modo = ModoImportacion.Nuevo;
 
         Ocupado = true;
         try
         {
             var resultado = await _importacion.LeerAsync(ruta, formato);
-            Cargar(resultado);
+            switch (modo)
+            {
+                case ModoImportacion.Nuevo:
+                    Cargar(resultado);
+                    break;
+                case ModoImportacion.CompletarActual:
+                    CompletarActual(resultado, reemplazar);
+                    break;
+                default:
+                    AgregarClientes(resultado, reemplazar);
+                    break;
+            }
             foreach (var cliente in Clientes)
                 await BuscarExistenteAsync(cliente);
             Refrescar();
@@ -159,25 +189,129 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
         Clientes.Clear();
 
         foreach (var ficha in resultado.Fichas)
-        {
-            ClienteImportacionVm? clienteVm = null;
-            clienteVm = new ClienteImportacionVm(ficha, resultado.DesdeOcr, () => AlCambiar(clienteVm));
-            foreach (var p in ficha.Prestamos)
-                clienteVm.Prestamos.Add(new PrestamoImportacionVm(p, resultado.DesdeOcr,
-                    () => AlCambiar(clienteVm), Metodos, Modalidades));
-            clienteVm.PropertyChanged += ClienteCambio;
-            Clientes.Add(clienteVm);
-        }
+            Clientes.Add(NuevoCliente(ficha, resultado.DesdeOcr));
 
         NombreArchivo = resultado.NombreArchivo;
         DesdeOcr = resultado.DesdeOcr;
-        var prestamos = resultado.Fichas.Sum(f => f.Prestamos.Count);
-        DocumentoTexto =
-            $"{resultado.NombreArchivo}  ·  {NombreTipo(resultado.Tipo)}  ·  " +
-            $"{resultado.Fichas.Count} cliente(s), {prestamos} préstamo(s)";
+        DocumentoTexto = DescribirDocumento(resultado);
 
         ClienteActual = Clientes.FirstOrDefault();
         PrestamoActual = ClienteActual?.Prestamos.FirstOrDefault();
+    }
+
+    private ClienteImportacionVm NuevoCliente(FichaImportada ficha, bool desdeOcr)
+    {
+        ClienteImportacionVm? clienteVm = null;
+        clienteVm = new ClienteImportacionVm(ficha, desdeOcr, () => AlCambiar(clienteVm));
+        foreach (var p in ficha.Prestamos)
+            clienteVm.Prestamos.Add(NuevoPrestamo(clienteVm, p, desdeOcr));
+        clienteVm.PropertyChanged += ClienteCambio;
+        return clienteVm;
+    }
+
+    private PrestamoImportacionVm NuevoPrestamo(ClienteImportacionVm cliente, PrestamoLeido p, bool desdeOcr) =>
+        new(p, desdeOcr, () => AlCambiar(cliente), Metodos, Modalidades);
+
+    private static string DescribirDocumento(ResultadoImportacion r) =>
+        $"{r.NombreArchivo}  ·  {NombreTipo(r.Tipo)}  ·  " +
+        $"{r.Fichas.Count} cliente(s), {r.Fichas.Sum(f => f.Prestamos.Count)} préstamo(s)";
+
+    /// <summary>Anota el segundo archivo en el encabezado y en el origen que se guarda al registrar.</summary>
+    private void SumarDocumento(ResultadoImportacion resultado)
+    {
+        if (!NombreArchivo.Split(" + ").Contains(resultado.NombreArchivo))
+            NombreArchivo = $"{NombreArchivo} + {resultado.NombreArchivo}";
+        DesdeOcr |= resultado.DesdeOcr;
+        DocumentoTexto = $"{DocumentoTexto}{Environment.NewLine}+ {DescribirDocumento(resultado)}";
+    }
+
+    /// <summary>
+    /// COMPLETAR EL CLIENTE EN PANTALLA con otro archivo (pedido 2026-09-14): el
+    /// cliente en un documento y el préstamo en otro, o una foto con lo que al
+    /// PDF le faltaba. De ese archivo se toma la ficha con la misma cédula, o la
+    /// primera. Sus datos del cliente llenan lo vacío (o reemplazan, si el usuario
+    /// lo pidió); su primer préstamo completa el préstamo en pantalla y los demás
+    /// se agregan. Si el archivo traía más clientes, se suman a la lista.
+    /// </summary>
+    private void CompletarActual(ResultadoImportacion resultado, bool reemplazar)
+    {
+        var cliente = ClienteActual!;
+        var cedula = LectorValores.Cedula(cliente.Cedula)?.Valor;
+        var ficha = resultado.Fichas.FirstOrDefault(f =>
+                        cedula is not null && LectorValores.Cedula(f.Cliente.Cedula ?? string.Empty)?.Valor == cedula)
+                    ?? resultado.Fichas[0];
+
+        cliente.Completar(ficha, resultado.DesdeOcr, reemplazar);
+
+        var prestamos = ficha.Prestamos.Where(p => !p.EstaVacio).ToList();
+        if (prestamos.Count > 0)
+        {
+            var destino = PrestamoActual is { Editable: true } actual && cliente.Prestamos.Contains(actual)
+                ? actual
+                : cliente.Prestamos.FirstOrDefault(p => p.Editable);
+            if (destino is not null)
+            {
+                destino.Completar(prestamos[0], resultado.DesdeOcr, reemplazar);
+                prestamos.RemoveAt(0);
+            }
+            foreach (var p in prestamos)
+                cliente.Prestamos.Add(NuevoPrestamo(cliente, p, resultado.DesdeOcr));
+            PrestamoActual = destino ?? cliente.Prestamos.LastOrDefault();
+        }
+
+        var otros = resultado.Fichas.Where(f => !ReferenceEquals(f, ficha)).ToList();
+        foreach (var f in otros)
+            Clientes.Add(NuevoCliente(f, resultado.DesdeOcr));
+
+        SumarDocumento(resultado);
+        AlCambiar(cliente);
+
+        if (otros.Count > 0)
+            _dialogos.Informar("Completar con otro archivo",
+                $"Se completó a {cliente.TituloTexto} con {resultado.NombreArchivo}. Ese archivo traía " +
+                $"{otros.Count} cliente(s) más: se agregaron al final de la lista.");
+    }
+
+    /// <summary>
+    /// AGREGAR los clientes de otro archivo a la lista. Si alguno tiene la misma
+    /// cédula que un cliente que todavía no se registró, no se duplica: se
+    /// completa ese cliente.
+    /// </summary>
+    private void AgregarClientes(ResultadoImportacion resultado, bool reemplazar)
+    {
+        ClienteImportacionVm? primero = null;
+        foreach (var ficha in resultado.Fichas)
+        {
+            var cedula = LectorValores.Cedula(ficha.Cliente.Cedula ?? string.Empty)?.Valor;
+            var mismo = cedula is null ? null : Clientes.FirstOrDefault(c =>
+                !c.Registrado && !c.Omitido && LectorValores.Cedula(c.Cedula)?.Valor == cedula);
+            if (mismo is not null)
+            {
+                mismo.Completar(ficha, resultado.DesdeOcr, reemplazar);
+                foreach (var p in ficha.Prestamos.Where(p => !p.EstaVacio))
+                {
+                    if (mismo.Prestamos.FirstOrDefault(x => x.Editable && x.SinDatosEnElDocumento) is { } vacio)
+                        vacio.Completar(p, resultado.DesdeOcr, reemplazar);
+                    else
+                        mismo.Prestamos.Add(NuevoPrestamo(mismo, p, resultado.DesdeOcr));
+                }
+                primero ??= mismo;
+                AlCambiar(mismo);
+            }
+            else
+            {
+                var nuevo = NuevoCliente(ficha, resultado.DesdeOcr);
+                Clientes.Add(nuevo);
+                primero ??= nuevo;
+            }
+        }
+
+        SumarDocumento(resultado);
+        if (primero is not null)
+        {
+            ClienteActual = primero;
+            PrestamoActual = primero.Prestamos.FirstOrDefault();
+        }
     }
 
     private static string NombreTipo(TipoDocumentoImportado tipo) => tipo switch
@@ -231,19 +365,22 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     private void Refrescar()
     {
         OnPropertyChanged(nameof(TieneDocumento));
+        OnPropertyChanged(nameof(HayPendientes));
+        OnPropertyChanged(nameof(PuedeCompletarActual));
         OnPropertyChanged(nameof(ContadorClientesTexto));
         OnPropertyChanged(nameof(RestantesTexto));
         OnPropertyChanged(nameof(ContadorPrestamosTexto));
         OnPropertyChanged(nameof(EstadoRegistroTexto));
         RegistrarCommand.NotifyCanExecuteChanged();
         ImprimirContratosCommand.NotifyCanExecuteChanged();
-        ImprimirTodosCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnClienteActualChanged(ClienteImportacionVm? value)
     {
         PrestamoActual = value?.Prestamos.FirstOrDefault();
         OnPropertyChanged(nameof(EstadoRegistroTexto));
+        OnPropertyChanged(nameof(PuedeCompletarActual));
+        OnPropertyChanged(nameof(ClienteActualTexto));
     }
 
     // ==================================================================
@@ -303,8 +440,7 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     private void AgregarPrestamo()
     {
         var cliente = ClienteActual!;
-        var nuevo = new PrestamoImportacionVm(new PrestamoLeido { Modalidad = Modalidad.Mensual }, false,
-            () => AlCambiar(cliente), Metodos, Modalidades);
+        var nuevo = NuevoPrestamo(cliente, new PrestamoLeido { Modalidad = Modalidad.Mensual }, false);
         cliente.Prestamos.Add(nuevo);
         PrestamoActual = nuevo;
         AlCambiar(cliente);
@@ -335,17 +471,41 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     private async Task RegistrarAsync()
     {
         var cliente = ClienteActual!;
-        var pendientes = cliente.Prestamos.Where(p => p.Editable).ToList();
-        if (pendientes.Count == 0)
+        var codigos = await RegistrarClienteAsync(cliente, "Registrar");
+        if (codigos is null)
             return;
 
+        var siguiente = SiguientePendiente();
+        _dialogos.Informar("Registrado",
+            $"{cliente.TituloTexto}: {string.Join(", ", codigos)}." +
+            (siguiente is null ? $"{Environment.NewLine}{Environment.NewLine}Ya no queda ningún cliente por registrar."
+                               : $"{Environment.NewLine}{Environment.NewLine}Sigue {siguiente.TituloTexto}."));
+        if (siguiente is not null)
+            ClienteActual = siguiente;
+    }
+
+    /// <summary>
+    /// Registra al cliente y sus préstamos pendientes: confirma, pide la
+    /// autorización de administrador si hace falta, y marca todo como
+    /// registrado. Lo usan Registrar e Imprimir contratos (pedido 2026-09-14:
+    /// la importación de un cliente termina con cualquiera de los dos).
+    /// </summary>
+    /// <returns>Los códigos creados, o null si no se registró nada.</returns>
+    private async Task<IReadOnlyList<string>?> RegistrarClienteAsync(ClienteImportacionVm cliente, string titulo,
+        string? motivoExtra = null)
+    {
+        var pendientes = cliente.Prestamos.Where(p => p.Editable).ToList();
+        if (pendientes.Count == 0)
+            return [];
+
         var total = pendientes.Sum(p => p.ANuevoPrestamo().MontoCapital);
-        if (!_dialogos.Confirmar("Registrar",
+        if (!_dialogos.Confirmar(titulo,
+                (motivoExtra is null ? string.Empty : motivoExtra + Environment.NewLine + Environment.NewLine) +
                 $"Se va a registrar a {cliente.TituloTexto} con {pendientes.Count} préstamo(s) por un total de " +
                 $"RD$ {total.ToString("N2", Textos.CulturaRd)}.{Environment.NewLine}{Environment.NewLine}" +
                 (cliente.EsExistente ? "El cliente ya existe: solo se le agregan los préstamos." : "Se crea el cliente nuevo.") +
                 $"{Environment.NewLine}{Environment.NewLine}¿Registrar?"))
-            return;
+            return null;
 
         Ocupado = true;
         try
@@ -360,8 +520,8 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
                     "Un administrador debe autorizarlo.");
                 if (autorizacion is null)
                 {
-                    _dialogos.Informar("Registrar", "No se registró nada: falta la autorización de un administrador.");
-                    return;
+                    _dialogos.Informar(titulo, "No se registró nada: falta la autorización de un administrador.");
+                    return null;
                 }
             }
 
@@ -374,25 +534,18 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
                 pendientes[i].PrestamoIdRegistrado = resultado.Prestamos[i].PrestamoId;
             }
             cliente.Registrado = true;
-            Refrescar();
-
-            var siguiente = Clientes.Skip(IndiceCliente + 1).Concat(Clientes.Take(IndiceCliente))
-                .FirstOrDefault(c => !c.Registrado && !c.Omitido);
-            _dialogos.Informar("Registrado",
-                $"{cliente.TituloTexto}: {string.Join(", ", resultado.Prestamos.Select(p => p.Codigo))}." +
-                (siguiente is null ? $"{Environment.NewLine}{Environment.NewLine}Ya no queda ningún cliente por registrar."
-                                   : $"{Environment.NewLine}{Environment.NewLine}Sigue {siguiente.TituloTexto}."));
-            if (siguiente is not null)
-                ClienteActual = siguiente;
+            return [.. resultado.Prestamos.Select(p => p.Codigo)];
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             _dialogos.MostrarError("No se pudo registrar", ex.Message);
+            return null;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Importación: falló el registro de {Cliente}", cliente.TituloTexto);
             _dialogos.MostrarError("No se pudo registrar", ex.Message);
+            return null;
         }
         finally
         {
@@ -400,6 +553,10 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
             Refrescar();
         }
     }
+
+    private ClienteImportacionVm? SiguientePendiente() =>
+        Clientes.Skip(IndiceCliente + 1).Concat(Clientes.Take(IndiceCliente))
+            .FirstOrDefault(c => !c.Registrado && !c.Omitido);
 
     [RelayCommand(CanExecute = nameof(ClienteEditable))]
     private void Omitir()
@@ -418,74 +575,61 @@ public sealed partial class ImportarPrestamosViewModel : ObservableObject
     // ==================================================================
 
     /// <summary>
-    /// Se habilita apenas el préstamo tiene los datos necesarios (pedido del
-    /// cliente), aunque todavía no se haya registrado. Registrado: el contrato
-    /// real, con su código, y lo impreso queda en el expediente. Sin registrar:
-    /// un borrador para revisarlo con el cliente.
+    /// Se habilita apenas el cliente y sus préstamos tienen los datos
+    /// necesarios, o si ya se registró.
     /// </summary>
     private bool PuedeImprimir() =>
-        ClienteActual is not null && PrestamoActual is not null &&
-        (PrestamoActual.CodigoRegistrado is not null ||
-         (PrestamoActual.Listo && ValidadorImportacion.SePuedeRegistrar(ClienteActual.Hallazgos)));
+        !Ocupado && ClienteActual is { Omitido: false } c && c.Prestamos.Count > 0 &&
+        (c.Registrado || c.Listo);
 
+    /// <summary>
+    /// Imprimir contratos (pedido 2026-09-14): si el cliente todavía no se
+    /// registró, se registra primero —el contrato sale con su código real y lo
+    /// impreso queda en el expediente— y después se abre la vista previa de los
+    /// tres contratos de sus préstamos, con casillas para elegir.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(PuedeImprimir))]
-    private async Task ImprimirContratosAsync() => await MostrarContratosAsync(ClienteActual!, PrestamoActual!);
-
-    private bool PuedeImprimirTodos() =>
-        ClienteActual is { Prestamos.Count: > 1 } c && c.Prestamos.All(p => p.CodigoRegistrado is not null);
-
-    /// <summary>Los contratos de TODOS los préstamos del cliente, uno detrás del otro.</summary>
-    [RelayCommand(CanExecute = nameof(PuedeImprimirTodos))]
-    private async Task ImprimirTodosAsync()
+    private async Task ImprimirContratosAsync()
     {
-        foreach (var p in ClienteActual!.Prestamos)
-            await MostrarContratosAsync(ClienteActual, p);
-    }
+        var cliente = ClienteActual!;
+        if (!cliente.Registrado)
+        {
+            var codigos = await RegistrarClienteAsync(cliente, "Imprimir contratos",
+                "Para imprimir los contratos, primero se registra el cliente con sus préstamos: así salen con su código y quedan guardados en el expediente.");
+            if (codigos is null)
+                return;
+        }
 
-    private async Task MostrarContratosAsync(ClienteImportacionVm cliente, PrestamoImportacionVm prestamo)
-    {
         try
         {
-            if (prestamo.PrestamoIdRegistrado is { } id)
+            var contratos = new List<ContratoParaImprimir>();
+            foreach (var p in cliente.Prestamos.Where(p => p.PrestamoIdRegistrado is not null))
             {
-                var contrato = await _contratos.ArmarNotarialAsync(id);
-                ContratosSolicitados?.Invoke(contrato, DuenoExpediente.DePrestamo(id));
-                return;
+                var id = p.PrestamoIdRegistrado!.Value;
+                contratos.Add(new ContratoParaImprimir(p.CodigoRegistrado!,
+                    await _contratos.ArmarNotarialAsync(id), DuenoExpediente.DePrestamo(id)));
             }
-
-            var nuevo = prestamo.ANuevoPrestamo();
-            var tabla = new AmortizacionService().Calcular(new ParametrosAmortizacion(
-                nuevo.MontoCapital, nuevo.TasaInteresMensual, nuevo.PlazoCuotas, nuevo.Modalidad,
-                nuevo.Metodo, nuevo.FechaPrimerPago, nuevo.CuotaInicioCapital));
-            var datos = cliente.ADatos();
-            var borrador = new Prestamo
-            {
-                Codigo = "BORRADOR",
-                MontoCapital = nuevo.MontoCapital,
-                TasaInteres = nuevo.TasaInteresMensual,
-                PlazoCuotas = nuevo.PlazoCuotas,
-                Modalidad = nuevo.Modalidad,
-                MetodoAmortizacion = nuevo.Metodo,
-                CuotaInicioCapital = nuevo.CuotaInicioCapital,
-                FechaInicio = nuevo.FechaPrimerPago,
-                Garantia = nuevo.Garantia,
-                CreatedAtUtc = DateTime.UtcNow
-            };
-            var clienteBorrador = cliente.Existente ?? new Cliente
-            {
-                Cedula = datos.Cedula, Nombre = datos.Nombre, Apellido = datos.Apellido,
-                Telefono = datos.Telefono, Direccion = datos.Direccion, Email = datos.Email
-            };
-            ContratosSolicitados?.Invoke(_contratos.ArmarNotarialBorrador(borrador, clienteBorrador, tabla), null);
+            if (contratos.Count > 0)
+                ContratosSolicitados?.Invoke(contratos);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Importación: no se pudieron armar los contratos");
             _dialogos.MostrarError("Contratos", $"No se pudieron armar los contratos: {ex.Message}");
+            return;
         }
+
+        // La importación de este cliente terminó: se pasa al siguiente
+        if (SiguientePendiente() is { } siguiente)
+            ClienteActual = siguiente;
     }
 
-    partial void OnOcupadoChanged(bool value) => RegistrarCommand.NotifyCanExecuteChanged();
+    partial void OnOcupadoChanged(bool value)
+    {
+        RegistrarCommand.NotifyCanExecuteChanged();
+        ImprimirContratosCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnPrestamoActualChanged(PrestamoImportacionVm? value)
     {
         ImprimirContratosCommand.NotifyCanExecuteChanged();

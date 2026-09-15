@@ -179,10 +179,18 @@ public static class ValidadorImportacion
     {
         foreach (var (campo, tieneValor) in camposConValor)
             if (tieneValor)
-                h.Add(new(campo, NivelHallazgo.Advertencia,
-                    "Leído de una foto: el reconocimiento de texto puede confundir números. " +
-                    "Compáralo con el papel y confírmalo.", true));
+                h.Add(AvisoDeFoto(campo));
     }
+
+    /// <summary>
+    /// El aviso de un número leído de una foto. Público para la pantalla, que al
+    /// completar con un segundo archivo sabe CAMPO POR CAMPO cuál salió de una
+    /// foto y cuál no.
+    /// </summary>
+    public static Hallazgo AvisoDeFoto(string campo) =>
+        new(campo, NivelHallazgo.Advertencia,
+            "Leído de una foto: el reconocimiento de texto puede confundir números. " +
+            "Compáralo con el papel y confírmalo.", true);
 
     private static void Obligatorio(List<Hallazgo> h, string campo, string? valor, string mensaje)
     {

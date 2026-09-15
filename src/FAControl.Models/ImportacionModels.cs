@@ -1,4 +1,4 @@
-namespace FAControl.Models;
+﻿namespace FAControl.Models;
 
 /// <summary>De qué tipo de papel salió la información (decide qué lector se usó).</summary>
 public enum TipoDocumentoImportado
@@ -105,6 +105,14 @@ public sealed record PrestamoLeido
 
     /// <summary>Líneas que no se pudieron ubicar en un campo (pagos anotados, aclaraciones).</summary>
     public string? Notas { get; init; }
+
+    /// <summary>
+    /// El documento no traía ningún dato del préstamo (solo el cliente): la
+    /// pantalla deja los campos libres para llenarlos (pedido 2026-09-14).
+    /// </summary>
+    public bool EstaVacio =>
+        Capital is null && TasaMensual is null && Cuotas is null && Metodo is null &&
+        FechaPrestamo is null && PrimerPago is null && string.IsNullOrWhiteSpace(Garantia);
 
     /// <summary>
     /// Avisos que el LECTOR ya sabe al leer: "separadores irregulares", "se

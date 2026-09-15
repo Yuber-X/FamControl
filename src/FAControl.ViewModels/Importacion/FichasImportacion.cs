@@ -39,18 +39,32 @@ public sealed record EstadoCampo(bool Advertencia, bool Falta, string Mensaje)
 ///
 /// EDITAR ES CONFIRMAR. Si el usuario cambia un valor, ya lo miró: sus ⚠ se
 /// apagan. Si lo deja igual, tiene que confirmarlo con el botón del aviso.
+///
+/// CADA CAMPO SABE DE DÓNDE VINO (2026-09-14). Un préstamo se puede completar
+/// con un segundo archivo: lo que llega de ese archivo trae SUS avisos, y si es
+/// una foto, sus números se confirman aunque el primer archivo fuera un PDF.
+/// Por eso lo de "salió de una foto" se guarda por campo y no por préstamo.
 /// </summary>
 public sealed partial class PrestamoImportacionVm : ObservableObject
 {
     private static readonly CultureInfo CulturaRd = Textos.CulturaRd;
 
-    private readonly PrestamoLeido _leido;
-    private readonly bool _desdeOcr;
+    private static readonly string[] Campos =
+    [
+        CamposImportacion.Capital, CamposImportacion.Tasa, CamposImportacion.Cuotas, CamposImportacion.Metodo,
+        CamposImportacion.Modalidad, CamposImportacion.FechaPrestamo, CamposImportacion.PrimerPago,
+        CamposImportacion.CuotaInicioCapital, CamposImportacion.Garantia
+    ];
+
+    private PrestamoLeido _leido;
     private readonly Action _alCambiar;
     private readonly Dictionary<string, object?> _originales = [];
-    private bool _cargando = true;
+    private bool _cargando;
 
     public HashSet<string> Confirmados { get; } = [];
+
+    /// <summary>Campos cuyo valor actual salió de una foto (y no se editó desde entonces).</summary>
+    public HashSet<string> CamposDesdeOcr { get; } = [];
 
     public IReadOnlyList<Opcion<MetodoAmortizacion>> Metodos { get; }
     public IReadOnlyList<Opcion<Modalidad>> Modalidades { get; }
@@ -59,26 +73,13 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
         IReadOnlyList<Opcion<MetodoAmortizacion>> metodos, IReadOnlyList<Opcion<Modalidad>> modalidades)
     {
         _leido = leido;
-        _desdeOcr = desdeOcr;
         _alCambiar = alCambiar;
         Metodos = metodos;
         Modalidades = modalidades;
-
-        CapitalTexto = leido.Capital?.ToString("#,##0.00", CulturaRd) ?? string.Empty;
-        TasaTexto = leido.TasaMensual?.ToString("0.####", CulturaRd) ?? string.Empty;
-        CuotasTexto = leido.Cuotas?.ToString(CulturaRd) ?? string.Empty;
-        InicioCapitalTexto = leido.CuotaInicioCapital?.ToString(CulturaRd) ?? string.Empty;
-        Metodo = metodos.FirstOrDefault(m => m.Valor == leido.Metodo);
-        Modalidad = modalidades.FirstOrDefault(m => m.Valor == leido.Modalidad);
-        FechaPrestamo = leido.FechaPrestamo?.ToDateTime(TimeOnly.MinValue);
-        PrimerPago = leido.PrimerPago?.ToDateTime(TimeOnly.MinValue);
-        Garantia = leido.Garantia ?? string.Empty;
-        Notas = leido.Notas ?? string.Empty;
-
-        foreach (var (campo, valor) in Valores())
-            _originales[campo] = valor;
-        _cargando = false;
-        Revalidar();
+        if (desdeOcr)
+            foreach (var campo in CamposImportacion.Numericos.Where(Campos.Contains))
+                CamposDesdeOcr.Add(campo);
+        Cargar(leido);
     }
 
     [ObservableProperty] private string _capitalTexto = string.Empty;
@@ -94,10 +95,20 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
 
     /// <summary>Ya se registró: se muestra con su código y no se edita más.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Editable))]
+    [NotifyPropertyChangedFor(nameof(Editable), nameof(MostrarAvisoSinDatos))]
     private string? _codigoRegistrado;
     public long? PrestamoIdRegistrado { get; set; }
     public bool Editable => CodigoRegistrado is null;
+
+    /// <summary>
+    /// Ningún dato del préstamo vino en el documento (traía solo el cliente, o
+    /// es un préstamo agregado a mano): la pantalla lo dice arriba.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarAvisoSinDatos))]
+    private bool _sinDatosEnElDocumento;
+
+    public bool MostrarAvisoSinDatos => SinDatosEnElDocumento && Editable;
 
     [ObservableProperty] private IReadOnlyList<Hallazgo> _hallazgos = [];
     [ObservableProperty] private string _resumenTexto = string.Empty;
@@ -129,13 +140,40 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
     partial void OnPrimerPagoChanged(DateTime? value) => Cambio(CamposImportacion.PrimerPago);
     partial void OnGarantiaChanged(string value) => Cambio(CamposImportacion.Garantia);
 
+    /// <summary>Pone en pantalla los valores de <paramref name="leido"/> sin tomarlos como editados.</summary>
+    private void Cargar(PrestamoLeido leido)
+    {
+        _cargando = true;
+        _leido = leido;
+        CapitalTexto = leido.Capital?.ToString("#,##0.00", CulturaRd) ?? string.Empty;
+        TasaTexto = leido.TasaMensual?.ToString("0.####", CulturaRd) ?? string.Empty;
+        CuotasTexto = leido.Cuotas?.ToString(CulturaRd) ?? string.Empty;
+        InicioCapitalTexto = leido.CuotaInicioCapital?.ToString(CulturaRd) ?? string.Empty;
+        Metodo = Metodos.FirstOrDefault(m => m.Valor == leido.Metodo);
+        Modalidad = Modalidades.FirstOrDefault(m => m.Valor == leido.Modalidad);
+        FechaPrestamo = leido.FechaPrestamo?.ToDateTime(TimeOnly.MinValue);
+        PrimerPago = leido.PrimerPago?.ToDateTime(TimeOnly.MinValue);
+        Garantia = leido.Garantia ?? string.Empty;
+        Notas = leido.Notas ?? string.Empty;
+        SinDatosEnElDocumento = leido.EstaVacio;
+
+        foreach (var (campo, valor) in Valores())
+            _originales[campo] = valor;
+        _cargando = false;
+        OnPropertyChanged(nameof(UsaInicioCapital));
+        Revalidar();
+    }
+
     private void Cambio(string campo)
     {
         if (_cargando)
             return;
         var actual = Valores().First(v => v.Campo == campo).Valor;
         if (!Equals(actual, _originales.GetValueOrDefault(campo)))
+        {
             Confirmados.Add(campo);
+            CamposDesdeOcr.Remove(campo);   // lo escribió una persona: ya no es de la foto
+        }
         Revalidar();
         _alCambiar();
     }
@@ -144,6 +182,74 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
     {
         Confirmados.Add(campo);
         Revalidar();
+        _alCambiar();
+    }
+
+    /// <summary>
+    /// Completa este préstamo con lo que trajo OTRO archivo (pedido 2026-09-14).
+    ///
+    /// Solo toma del archivo nuevo los campos que tienen valor en él, y los pisa
+    /// únicamente si están vacíos acá o si el usuario pidió reemplazar. Lo que se
+    /// toma llega CON sus avisos de lectura y, si viene de una foto, con su aviso
+    /// de foto: nada entra confirmado por el solo hecho de llegar.
+    /// </summary>
+    public void Completar(PrestamoLeido nuevo, bool desdeOcr, bool reemplazar)
+    {
+        var actual = Actual(out _);
+        // Un préstamo que no vino en ningún documento tiene la frecuencia
+        // mensual propuesta: no cuenta como "ya llenada" para no bloquear el completado.
+        var actualVacio = actual.EstaVacio;
+
+        bool Toma<T>(T? deNuevo, T? deActual, string campo) where T : struct =>
+            deNuevo is not null && (deActual is null || reemplazar || (actualVacio && campo == CamposImportacion.Modalidad));
+        bool TomaTexto(string? deNuevo, string? deActual) =>
+            !string.IsNullOrWhiteSpace(deNuevo) && (string.IsNullOrWhiteSpace(deActual) || reemplazar);
+
+        var tomados = new HashSet<string>();
+        T? Elegir<T>(T? deNuevo, T? deActual, string campo) where T : struct
+        {
+            if (!Toma(deNuevo, deActual, campo))
+                return deActual;
+            tomados.Add(campo);
+            return deNuevo;
+        }
+
+        var garantia = actual.Garantia;
+        if (TomaTexto(nuevo.Garantia, actual.Garantia))
+        {
+            garantia = nuevo.Garantia;
+            tomados.Add(CamposImportacion.Garantia);
+        }
+
+        var combinado = actual with
+        {
+            Capital = Elegir(nuevo.Capital, actual.Capital, CamposImportacion.Capital),
+            TasaMensual = Elegir(nuevo.TasaMensual, actual.TasaMensual, CamposImportacion.Tasa),
+            Cuotas = Elegir(nuevo.Cuotas, actual.Cuotas, CamposImportacion.Cuotas),
+            Metodo = Elegir(nuevo.Metodo, actual.Metodo, CamposImportacion.Metodo),
+            Modalidad = Elegir(nuevo.Modalidad, actual.Modalidad, CamposImportacion.Modalidad),
+            FechaPrestamo = Elegir(nuevo.FechaPrestamo, actual.FechaPrestamo, CamposImportacion.FechaPrestamo),
+            PrimerPago = Elegir(nuevo.PrimerPago, actual.PrimerPago, CamposImportacion.PrimerPago),
+            CuotaInicioCapital = Elegir(nuevo.CuotaInicioCapital, actual.CuotaInicioCapital, CamposImportacion.CuotaInicioCapital),
+            Garantia = garantia,
+            InteresAnotado = nuevo.InteresAnotado ?? actual.InteresAnotado,
+            AbonoCapitalAnotado = nuevo.AbonoCapitalAnotado ?? actual.AbonoCapitalAnotado,
+            CuotaAnotada = nuevo.CuotaAnotada ?? actual.CuotaAnotada,
+            Notas = string.Join(Environment.NewLine, new[] { Notas, nuevo.Notas }.Where(n => !string.IsNullOrWhiteSpace(n))),
+            // Los avisos de cada campo, del archivo del que salió su valor
+            AvisosDeLectura = [.. actual.AvisosDeLectura.Where(a => !tomados.Contains(a.Campo)),
+                               .. nuevo.AvisosDeLectura.Where(a => tomados.Contains(a.Campo))]
+        };
+
+        foreach (var campo in tomados)
+        {
+            Confirmados.Remove(campo);
+            CamposDesdeOcr.Remove(campo);
+            if (desdeOcr && CamposImportacion.Numericos.Contains(campo))
+                CamposDesdeOcr.Add(campo);
+        }
+
+        Cargar(combinado);
         _alCambiar();
     }
 
@@ -161,6 +267,7 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
     {
         var encontrados = new List<Hallazgo>();
         errores = encontrados;
+
         decimal? Numero(string texto, string campo, bool porcentaje = false)
         {
             if (string.IsNullOrWhiteSpace(texto))
@@ -200,8 +307,22 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
     public void Revalidar()
     {
         var actual = Actual(out var errores);
-        var hallazgos = ValidadorImportacion.ValidarPrestamo(actual, _desdeOcr, Confirmados).ToList();
+        var hallazgos = ValidadorImportacion.ValidarPrestamo(actual, false, Confirmados).ToList();
         hallazgos.AddRange(errores);   // un texto que no es número NO se confirma: se corrige
+
+        bool TieneValor(string campo) => campo switch
+        {
+            CamposImportacion.Capital => actual.Capital is not null,
+            CamposImportacion.Tasa => actual.TasaMensual is not null,
+            CamposImportacion.Cuotas => actual.Cuotas is not null,
+            CamposImportacion.FechaPrestamo => actual.FechaPrestamo is not null,
+            CamposImportacion.PrimerPago => actual.PrimerPago is not null,
+            CamposImportacion.CuotaInicioCapital => actual.CuotaInicioCapital is not null,
+            _ => false
+        };
+        hallazgos.AddRange(CamposDesdeOcr.Where(c => TieneValor(c) && !Confirmados.Contains(c))
+            .Select(ValidadorImportacion.AvisoDeFoto));
+
         Hallazgos = hallazgos;
         ResumenTexto = Resumir(actual);
 
@@ -258,45 +379,31 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
 /// </summary>
 public sealed partial class ClienteImportacionVm : ObservableObject
 {
-    private readonly IReadOnlyList<Hallazgo> _avisosDeLectura;
-    private readonly bool _desdeOcr;
+    private IReadOnlyList<Hallazgo> _avisosDeLectura;
     private readonly Action _alCambiar;
     private readonly Dictionary<string, string> _originales = [];
-    private readonly bool _cargando;
+    private bool _cargando;
 
     public HashSet<string> Confirmados { get; } = [];
+    public HashSet<string> CamposDesdeOcr { get; } = [];
     public ObservableCollection<PrestamoImportacionVm> Prestamos { get; } = [];
 
     /// <summary>Lo que el papel decía de la persona sin campo propio ("comerciante").</summary>
-    public string? Observaciones { get; }
+    [ObservableProperty] private string? _observaciones;
 
     /// <summary>El documento no traía ningún dato del cliente.</summary>
-    public bool SinDatosEnElDocumento { get; }
+    [ObservableProperty] private bool _sinDatosEnElDocumento;
 
     public ClienteImportacionVm(FichaImportada ficha, bool desdeOcr, Action alCambiar)
     {
-        _cargando = true;
         _avisosDeLectura = ficha.AvisosDelCliente;
-        _desdeOcr = desdeOcr;
         _alCambiar = alCambiar;
-        Observaciones = ficha.Cliente.Observaciones;
-        SinDatosEnElDocumento = ficha.Cliente.EstaVacio;
-
-        Nombre = ficha.Cliente.Nombre ?? string.Empty;
-        Apellido = ficha.Cliente.Apellido ?? string.Empty;
-        Cedula = ficha.Cliente.Cedula ?? string.Empty;
-        Telefono = ficha.Cliente.Telefono ?? string.Empty;
-        Direccion = ficha.Cliente.Direccion ?? string.Empty;
-        Email = ficha.Cliente.Email ?? string.Empty;
-
-        _originales[CamposImportacion.Nombre] = Nombre;
-        _originales[CamposImportacion.Apellido] = Apellido;
-        _originales[CamposImportacion.Cedula] = Cedula;
-        _originales[CamposImportacion.Telefono] = Telefono;
-        _originales[CamposImportacion.Direccion] = Direccion;
-        _originales[CamposImportacion.Email] = Email;
-        _cargando = false;
-        Revalidar();
+        if (desdeOcr)
+        {
+            CamposDesdeOcr.Add(CamposImportacion.Cedula);
+            CamposDesdeOcr.Add(CamposImportacion.Telefono);
+        }
+        Cargar(ficha.Cliente);
     }
 
     [ObservableProperty] private string _nombre = string.Empty;
@@ -352,12 +459,40 @@ public sealed partial class ClienteImportacionVm : ObservableObject
     partial void OnEmailChanged(string value) => Cambio(CamposImportacion.Email, value);
     partial void OnExistenteChanged(Cliente? value) => Revalidar();
 
+    private void Cargar(ClienteLeido c)
+    {
+        _cargando = true;
+        Nombre = c.Nombre ?? string.Empty;
+        Apellido = c.Apellido ?? string.Empty;
+        Cedula = c.Cedula ?? string.Empty;
+        Telefono = c.Telefono ?? string.Empty;
+        Direccion = c.Direccion ?? string.Empty;
+        Email = c.Email ?? string.Empty;
+        Observaciones = c.Observaciones;
+        SinDatosEnElDocumento = c.EstaVacio;
+
+        foreach (var (campo, valor) in Valores())
+            _originales[campo] = valor;
+        _cargando = false;
+        Revalidar();
+    }
+
+    private IEnumerable<(string Campo, string Valor)> Valores() =>
+    [
+        (CamposImportacion.Nombre, Nombre), (CamposImportacion.Apellido, Apellido),
+        (CamposImportacion.Cedula, Cedula), (CamposImportacion.Telefono, Telefono),
+        (CamposImportacion.Direccion, Direccion), (CamposImportacion.Email, Email)
+    ];
+
     private void Cambio(string campo, string valor)
     {
         if (_cargando)
             return;
         if (valor != _originales.GetValueOrDefault(campo))
+        {
             Confirmados.Add(campo);
+            CamposDesdeOcr.Remove(campo);
+        }
         Revalidar();
         _alCambiar();
     }
@@ -369,16 +504,72 @@ public sealed partial class ClienteImportacionVm : ObservableObject
         _alCambiar();
     }
 
+    /// <summary>
+    /// Completa el cliente con lo que trajo OTRO archivo (pedido 2026-09-14),
+    /// con la misma regla que el préstamo: solo campos con valor, y solo pisa lo
+    /// ya escrito si el usuario lo pidió.
+    /// </summary>
+    public void Completar(FichaImportada ficha, bool desdeOcr, bool reemplazar)
+    {
+        var n = ficha.Cliente;
+        var tomados = new HashSet<string>();
+        string Elegir(string? deNuevo, string actual, string campo)
+        {
+            if (string.IsNullOrWhiteSpace(deNuevo) || (!string.IsNullOrWhiteSpace(actual) && !reemplazar))
+                return actual;
+            tomados.Add(campo);
+            return deNuevo;
+        }
+
+        var combinado = new ClienteLeido
+        {
+            Nombre = Elegir(n.Nombre, Nombre, CamposImportacion.Nombre),
+            Apellido = Elegir(n.Apellido, Apellido, CamposImportacion.Apellido),
+            Cedula = Elegir(n.Cedula, Cedula, CamposImportacion.Cedula),
+            Telefono = Elegir(n.Telefono, Telefono, CamposImportacion.Telefono),
+            Direccion = Elegir(n.Direccion, Direccion, CamposImportacion.Direccion),
+            Email = Elegir(n.Email, Email, CamposImportacion.Email),
+            Observaciones = string.Join(" · ", new[] { Observaciones, n.Observaciones }.Where(o => !string.IsNullOrWhiteSpace(o)))
+        };
+
+        _avisosDeLectura = [.. _avisosDeLectura.Where(a => !tomados.Contains(a.Campo)),
+                            .. ficha.AvisosDelCliente.Where(a => tomados.Contains(a.Campo))];
+        foreach (var campo in tomados)
+        {
+            Confirmados.Remove(campo);
+            CamposDesdeOcr.Remove(campo);
+            if (desdeOcr && CamposImportacion.Numericos.Contains(campo))
+                CamposDesdeOcr.Add(campo);
+        }
+
+        Cargar(combinado);
+        _alCambiar();
+    }
+
     public void Revalidar()
     {
-        // Un cliente que ya existe no se valida: no se va a crear ni a tocar.
-        Hallazgos = EsExistente
-            ? []
-            : ValidadorImportacion.ValidarCliente(new ClienteLeido
+        if (EsExistente)
+        {
+            // Un cliente que ya existe no se valida: no se va a crear ni a tocar.
+            Hallazgos = [];
+        }
+        else
+        {
+            var h = ValidadorImportacion.ValidarCliente(new ClienteLeido
             {
                 Nombre = Nombre, Apellido = Apellido, Cedula = Cedula, Telefono = Telefono,
                 Direccion = Direccion, Email = Email
-            }, _avisosDeLectura.Where(a => !Confirmados.Contains(a.Campo)), _desdeOcr, Confirmados);
+            }, _avisosDeLectura.Where(a => !Confirmados.Contains(a.Campo)), false, Confirmados).ToList();
+
+            var conValor = new Dictionary<string, bool>
+            {
+                [CamposImportacion.Cedula] = !string.IsNullOrWhiteSpace(Cedula),
+                [CamposImportacion.Telefono] = !string.IsNullOrWhiteSpace(Telefono)
+            };
+            h.AddRange(CamposDesdeOcr.Where(c => conValor.GetValueOrDefault(c) && !Confirmados.Contains(c))
+                .Select(ValidadorImportacion.AvisoDeFoto));
+            Hallazgos = h;
+        }
 
         foreach (var nombre in new[] { nameof(EstadoNombre), nameof(EstadoApellido), nameof(EstadoCedula),
                      nameof(EstadoTelefono), nameof(EstadoDireccion), nameof(EstadoEmail),

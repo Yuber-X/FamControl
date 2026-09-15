@@ -318,6 +318,39 @@ public class ImportacionLectorDocumentosTests
     }
 
     [Fact]
+    public void Un_documento_con_solo_datos_del_cliente_llena_el_cliente_y_deja_el_prestamo_libre()
+    {
+        const string texto = """
+            Datos del cliente
+            Nombre Carmen Rosa Perez
+            Cédula 001-0000000-9
+            Residencia Calle Duarte 12, La Vega
+            Celular 829-555-0303
+            """;
+
+        var r = LectorDocumentos.Leer(texto, false, "cliente.docx");
+        r.Tipo.Should().Be(TipoDocumentoImportado.FichasDeClientes);
+
+        var f = r.Fichas.Single();
+        f.Cliente.Cedula.Should().Be("001-0000000-9");
+        f.Cliente.Direccion.Should().Be("Calle Duarte 12, La Vega");
+        var p = f.Prestamos.Single();
+        p.EstaVacio.Should().BeTrue();
+
+        ValidadorImportacion.ValidarPrestamo(p, false, NadaConfirmado)
+            .Where(h => h.Nivel == NivelHallazgo.Falta).Select(h => h.Campo)
+            .Should().Contain([CamposImportacion.Capital, CamposImportacion.Tasa, CamposImportacion.Cuotas,
+                CamposImportacion.Metodo, CamposImportacion.PrimerPago]);
+    }
+
+    [Fact]
+    public void Un_nombre_suelto_sin_mas_datos_no_es_un_cliente()
+    {
+        var accion = () => LectorDocumentos.Leer("Informe mensual\nNombre del reporte: Cartera\nPágina 1 de 3", false, "x.docx");
+        accion.Should().Throw<DocumentoNoReconocidoException>();
+    }
+
+    [Fact]
     public void Un_documento_sin_prestamos_explica_que_se_puede_leer()
     {
         var accion = () => LectorDocumentos.Leer(
