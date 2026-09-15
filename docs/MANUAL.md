@@ -490,7 +490,25 @@ uno. En el menú, **Importar préstamos**.
 | Pagaré notarial | El deudor completo y el préstamo |
 | Pagaré con su tabla de cuotas | El préstamo y el nombre y la cédula del deudor |
 | Tabla de amortización | **Solo el préstamo**: los datos del cliente los llenas tú en la misma pantalla |
+| Datos de un cliente solo (Nombre, Cédula, Dirección…) | **Solo el cliente**: los campos del préstamo quedan libres para llenarlos |
 | La **plantilla de Excel** de FAControl | Todo, y **exacto** |
+
+**El cliente en un archivo y el préstamo en otro.** Carga el primero y, con el
+cliente todavía sin registrar, aprieta otra vez el botón del tipo del segundo
+archivo. FAControl pregunta qué hacer con él:
+
+| Opción | Qué hace |
+|---|---|
+| **Completar a *(cliente en pantalla)*** | Lo que traiga el archivo llena los campos de ese cliente y de su préstamo |
+| **Agregar sus clientes a la lista** | Suma los clientes del archivo. Si alguno tiene la misma cédula que uno sin registrar, lo completa en vez de repetirlo |
+| **Empezar de nuevo con este archivo** | Descarta lo que no registraste y carga solo el nuevo |
+
+Y una casilla: **Reemplazar los datos que ya están escritos**. Sin marcar (lo
+normal), solo se llenan los campos **vacíos**: lo que ya escribiste o confirmaste
+no se toca. Marcada, lo que traiga el archivo nuevo pisa lo que haya. En los dos
+casos, lo que llega del segundo archivo trae **sus propios avisos** y hay que
+revisarlo igual (si el segundo es una foto, sus números se confirman aunque el
+primero fuera un PDF).
 
 **Los dos avisos:**
 
@@ -512,17 +530,36 @@ que no quieres cargar.
 **Un cliente que ya existe.** Si la cédula ya está en FAControl, la pantalla lo
 avisa: los préstamos se le agregan a ese cliente y sus datos no se tocan.
 
-**Contratos.** **Imprimir contratos** se habilita apenas el préstamo tiene los
-datos completos. Si todavía no lo registraste, sale un borrador para revisarlo
-con el cliente; si ya está registrado, sale el contrato de verdad y queda
-guardado en el expediente.
+**Contratos.** **Imprimir contratos** se habilita apenas el cliente y sus
+préstamos tienen los datos completos. Al apretarlo, **primero se registra** el
+cliente con sus préstamos (te lo pregunta), para que el contrato salga con su
+código y quede guardado en el expediente. Después se abre la **vista previa**:
+
+- A la izquierda, los **tres contratos** (Pagaré, Pagaré notarial y Pagaré
+  notarial + cuotas), cada uno con su **casilla**. Marca el que quieres imprimir,
+  o varios. Haz clic en el nombre para verlo a la derecha.
+- Si el cliente tiene **varios préstamos**, arriba aparecen también, con casilla.
+- **Imprimir** manda todo lo marcado de una vez (eliges la impresora una sola vez).
+
+La importación de ese cliente termina al **Registrar** o al **Imprimir
+contratos**, y el programa pasa al siguiente.
 
 > ⚠️ **Fotos: lee cada número con el papel en la mano.** El reconocimiento de
-> texto confunde números (un 1 con una I, un 0 con una O). Por eso **todo número
-> que sale de una foto hay que confirmarlo**, aunque se vea bien. Si la foto tenía
-> letras mezcladas con el monto, el aviso te muestra lo que decía la foto para
-> que lo compares. Una **captura de pantalla** o un **PDF** se leen mucho mejor
-> que una foto de una pantalla.
+> texto puede confundir números (un 1 con una I, un 0 con una O). Por eso **todo
+> número que sale de una foto hay que confirmarlo**, aunque se vea bien.
+>
+> Para equivocarse menos, la foto se lee con **dos lectores de texto distintos**
+> y FAControl compara lo que leyó cada uno:
+>
+> | El aviso dice | Qué significa |
+> |---|---|
+> | *"Los dos lectores leyeron lo mismo"* | Buena señal. Igual confírmalo con el papel |
+> | *"OJO: los dos lectores NO coinciden. Uno leyó X y el otro Y"* | **Ese es el número a mirar.** Corrígelo si hace falta |
+> | *"Este dato solo lo encontró uno de los dos lectores"* | Revísalo con más cuidado |
+>
+> Arriba de la pantalla, un resumen dice en cuántos números coincidieron. Una
+> **captura de pantalla** o un **PDF** se leen mucho mejor que una foto de una
+> pantalla.
 
 > 💡 **La forma exacta: la plantilla de Excel.** Con **Descargar plantilla de
 > Excel** te llevas una hoja lista para llenar: una fila por préstamo, el método y

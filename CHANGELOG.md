@@ -2,6 +2,51 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.6.0] — 2026-09-14 · Importar préstamos: completar con otro archivo y fotos mejor leídas
+
+Correcciones de la prueba del 2026-09-14.
+
+### Agregado
+
+- **Completar con otro archivo.** Si el cliente está en un documento y el préstamo
+  en otro, se carga el segundo y se elige: *Completar* el cliente en pantalla,
+  *Agregar sus clientes* a la lista (la misma cédula completa en vez de repetir) o
+  *Empezar de nuevo*. Con la casilla *Reemplazar los datos que ya están escritos*
+  apagada, solo se llenan los campos vacíos. Lo que llega del segundo archivo trae
+  sus propios avisos y se confirma igual.
+- **Documento con solo los datos del cliente** (nombre, cédula, dirección…): llena
+  el cliente y deja el préstamo libre, con su aviso. Es lo inverso de la tabla de
+  amortización.
+- **Vista previa de contratos con casillas.** Imprimir contratos registra primero
+  al cliente y abre una vista previa con los tres contratos (y los préstamos, si
+  son varios); se imprime lo marcado de una vez y cada copia queda en el expediente.
+- **Fotos leídas por dos lectores de texto.** El principal es Tesseract (modelo
+  español "best"); el de Windows da una segunda opinión. Cada número dice si los
+  dos coincidieron, si no coincidieron (y qué leyó cada uno) o si solo uno lo
+  encontró. Arriba, un resumen. Si el principal no arranca en una PC, sigue el de Windows.
+- La tabla de amortización reconoce también "Préstamo:", "Monto:" y "Capital:".
+
+### Cambiado
+
+- Se quitó **Imprimir todos**: lo reemplaza la vista previa con casillas.
+- La importación de un cliente termina con **Registrar** o con **Imprimir contratos**.
+
+### Corregido
+
+- **Letras oscuras ilegibles** en Importar préstamos con el tema oscuro.
+- **La foto de la tabla del millón dejaba el capital vacío**: el OCR de Windows leía
+  "RD$1,000,000.00" como "RD$I". Con Tesseract se lee entero.
+- **Un registro que fallaba a mitad** (el segundo préstamo de un cliente) dejaba el
+  cliente y el primer préstamo guardados sin marcarlos en pantalla: al reintentar se
+  duplicaba el primero. Ahora queda marcado lo que entró y el reintento sigue desde ahí.
+
+### Dependencias
+
+- **Tesseract 5.2.0** (Apache 2.0) y el modelo `spa.traineddata` "best" (14 MB, dentro
+  del instalador).
+- **Microsoft Visual C++ 2015-2022 x64**: el instalador y el actualizador lo instalan
+  en silencio solo si la PC no lo tiene.
+
 ## [2.5.0] — 2026-09-14 · Importar préstamos desde PDF, Word, Excel o una foto
 
 Pedido del 2026-09-14.

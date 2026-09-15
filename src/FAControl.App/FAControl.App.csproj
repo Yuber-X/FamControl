@@ -33,7 +33,7 @@
     <ApplicationIcon>Assets\facontrol.ico</ApplicationIcon>
     <!-- La ventana de Ayuda muestra esta versión, y Windows la usa en las
          propiedades del .exe. Mantenerla igual a AppVersion del instalador. -->
-    <Version>2.5.0</Version>
+    <Version>2.6.0</Version>
     <Company>Yuber Santana</Company>
     <Product>FAControl</Product>
   </PropertyGroup>

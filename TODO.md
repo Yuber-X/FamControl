@@ -2,6 +2,28 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Correcciones de la prueba de Importar préstamos (2.6.0)
+
+- [x] Texto oscuro ilegible en modo oscuro
+- [x] Documento con solo los datos del cliente: llena el cliente y deja el préstamo libre
+- [x] Completar con otro archivo (completar el cliente / agregar clientes / empezar
+      de nuevo) con opción de reemplazar o no lo ya escrito; cada campo recuerda si
+      salió de una foto
+- [x] Imprimir contratos: registra primero y abre vista previa con los 3 contratos
+      y casillas; se quitó "Imprimir todos"
+- [x] Fotos: Tesseract (modelo spa best) como lector principal + OCR de Windows como
+      segunda opinión; la tabla del millón ahora lee el capital
+- [x] Instalador y actualizador instalan el runtime de VC++ x64 si falta
+- [x] Registro que falla a mitad: marca lo que ya entró (no se duplica al reintentar)
+
+### Pendiente de probar a mano
+- [ ] En la PC del cliente: foto de la tabla del millón → capital 1,000,000.00 con
+      el aviso "solo lo encontró uno de los dos lectores"
+- [ ] Tabla de amortización (foto) + ficha del cliente (Word) con "Completar"
+- [ ] Imprimir contratos con dos préstamos y dos contratos marcados: 4 hojas y 4
+      copias en el expediente
+- [ ] Actualizar desde la 2.5.0 en una PC sin VC++ runtime (la instalación silenciosa)
+
 ## Importar préstamos (2.5.0)
 
 - [x] Lectores: fichas de clientes, pagaré notarial, pagaré, tabla de amortización
@@ -15,9 +37,9 @@
       los 10 préstamos de la cartera, el pagaré, el acta y las fotos
 
 ### Limitaciones que hay que decirle al cliente
-- [ ] Una FOTO de una pantalla chica sale ilegible para números (la tabla del
-      millón: el capital salió "RD$I"). Queda vacío con su aviso gris; no inventa.
-      Capturas de pantalla y PDF se leen mucho mejor
+- [x] Una FOTO de una pantalla chica sale ilegible para números (la tabla del
+      millón: el capital salió "RD$I"). Resuelto en la 2.6.0 con Tesseract.
+      Capturas de pantalla y PDF igual se leen mejor
 - [ ] Los pagos anotados en los papeles NO se registran: van a las notas del
       préstamo y se cargan en Cobros
 - [ ] Windows necesita el reconocimiento de texto en español instalado para las
