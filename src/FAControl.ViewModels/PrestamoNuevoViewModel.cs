@@ -612,7 +612,12 @@ public partial class PrestamoNuevoViewModel : ObservableObject
     public bool EsAbiertoSinCuotas =>
         MetodoSeleccionado?.Valor.EsAbiertoSinCuotas() == true && !EsPagoUnico;
 
-    public bool PlazoEditable => !EsAbiertoSinCuotas;
+    /// <summary>
+    /// "Cantidad de cuotas" desaparece con el préstamo abierto (cliente,
+    /// 2026-09-18): ni se ve ni se puede llegar a él con Tab, hasta que se elija
+    /// otro método. El plazo del abierto lo pone el selector de 36/48 meses.
+    /// </summary>
+    public bool MuestraCantidadCuotas => MuestraPlazoYMetodo && !EsAbiertoSinCuotas;
 
     /// <summary>Los meses que admite el abierto: 36 o 48 (cliente, 2026-09-17).</summary>
     public IReadOnlyList<int> MesesAbierto { get; } = AmortizacionService.PlazosAbiertos;
@@ -752,7 +757,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         OnPropertyChanged(nameof(MetodoAyudaTexto));
         OnPropertyChanged(nameof(EsCapitalDiferido));
         OnPropertyChanged(nameof(EsAbiertoSinCuotas));
-        OnPropertyChanged(nameof(PlazoEditable));
+        OnPropertyChanged(nameof(MuestraCantidadCuotas));
         OnPropertyChanged(nameof(PlazoAyudaTexto));
         // El abierto no pacta cuotas: el plazo sale del selector de meses.
         if (EsAbiertoSinCuotas)
@@ -768,6 +773,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(EsPagoUnico));
         OnPropertyChanged(nameof(MuestraPlazoYMetodo));
+        OnPropertyChanged(nameof(MuestraCantidadCuotas));
         OnPropertyChanged(nameof(EsCapitalDiferido));
         OnPropertyChanged(nameof(EtiquetaFecha));
         Recalcular();

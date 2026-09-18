@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.7.1 · Fecha de este manual: 18 de septiembre de 2026
+Versión del programa: 2.7.2 · Fecha de este manual: 18 de septiembre de 2026
 
 ---
 
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.7.1*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.7.2*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -360,8 +360,8 @@ Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 Es el préstamo **sin cuotas**: el cliente paga el interés del mes y abona a
 capital **cuando quiera y cuanto quiera**. Por eso, al elegirlo:
 
-- **La cantidad de cuotas se bloquea** y en su lugar aparece un recuadro con dos
-  cosas:
+- **La cantidad de cuotas desaparece** (vuelve si eliges otro método) y en su
+  lugar aparece un recuadro con dos cosas:
   - **Meses: 36 o 48.** Es el plazo con el que el sistema arma los vencimientos
     para cobrar el interés y con el que calcula el total del pagaré.
   - **Tiene fecha límite** (un interruptor, apagado de fábrica). Apagado, el

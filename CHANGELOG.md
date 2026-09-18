@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.7.2] — 2026-09-18 · Sin "Cantidad de cuotas" en el préstamo abierto
+
+### Cambiado
+
+- **Nuevo préstamo:** con el préstamo abierto, el campo **"Cantidad de cuotas"
+  desaparece** —antes se veía en gris— y no se puede llegar a él ni con Tab.
+  Vuelve apenas se elige otro método de cálculo. El plazo de ese préstamo sale
+  del recuadro de 36/48 meses. Pedido del cliente.
+
 ## [2.7.1] — 2026-09-18 · El préstamo abierto: 36 o 48 meses y fecha límite opcional
 
 Segundo pedido del cliente (2026-09-17, por WhatsApp, con la imagen de un

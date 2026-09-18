@@ -2,6 +2,12 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## Cantidad de cuotas oculta en el préstamo abierto (2.7.2)
+
+- [x] El campo desaparece (Collapsed: tampoco se llega con Tab) y vuelve al
+      cambiar de método. Prueba de pantalla nueva
+- [ ] Probar a mano: elegir el préstamo abierto, volver a Sistema francés
+
 ## El préstamo abierto: 36/48 meses y fecha límite (2.7.1)
 
 - [x] Selector de meses 36 o 48 (antes 12 fijos)
