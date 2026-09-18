@@ -73,6 +73,16 @@
             </StackPanel>
           </Grid>
 
+          <!-- Cuándo se entregó el dinero (049). Va en el pagaré del método
+               abierto, que no lleva cuadro de cuotas. -->
+          <StackPanel Margin="0,12,0,0">
+            <TextBlock Text="Fecha del préstamo (cuándo se entregó el dinero)"
+                       Style="{DynamicResource Input.Label}" />
+            <DatePicker Height="40" FontSize="13"
+                        ToolTip="El día que el cliente recibió el dinero. En un préstamo viejo, la fecha original."
+                        SelectedDate="{Binding FechaPrestamo}" />
+          </StackPanel>
+
           <!-- Modo "para bobos": el sistema calcula la tasa desde el total -->
           <CheckBox Style="{DynamicResource Switch.Moderno}" Content="Calcular la tasa por mí (ingreso el total a devolver)"
                     FontSize="12" Margin="0,14,0,0"
@@ -110,14 +120,22 @@
                        Text="{Binding MontoFinalTexto, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
-            <!-- Cuotas: oculto en pago único (siempre 1) -->
+            <!-- Cuotas: oculto en pago único (siempre 1) y bloqueado en el
+                 préstamo abierto, que no pacta plazo (2026-09-17) -->
             <StackPanel Grid.Column="2"
                         Visibility="{Binding MuestraPlazoYMetodo, Converter={StaticResource BoolAVisibilidad}}">
               <TextBlock Text="Cantidad de cuotas" Style="{DynamicResource Input.Label}" />
               <TextBox Style="{DynamicResource Input.Texto}"
+                       IsEnabled="{Binding PlazoEditable}"
+                       ToolTip="{Binding PlazoAyudaTexto}"
                        Text="{Binding PlazoTexto, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
           </Grid>
+
+          <!-- Por qué la cantidad de cuotas está bloqueada -->
+          <TextBlock Text="{Binding PlazoAyudaTexto}" TextWrapping="Wrap" Margin="0,6,0,0"
+                     Style="{DynamicResource Texto.Caption}"
+                     Visibility="{Binding EsAbiertoSinCuotas, Converter={StaticResource BoolAVisibilidad}}" />
 
           <!-- Pista de la tasa calculada en modo "para bobos" -->
           <TextBlock Text="{Binding TasaCalculadaTexto}"

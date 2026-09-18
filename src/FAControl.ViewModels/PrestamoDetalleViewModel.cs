@@ -56,6 +56,18 @@ public partial class PrestamoDetalleViewModel : ObservableObject
 
     public ObservableCollection<CuotaFila> Cuotas { get; } = [];
 
+    /// <summary>
+    /// Préstamo abierto: la tabla muestra solo las cuotas pagadas y el título
+    /// lo dice, para que no parezca que faltan filas (2026-09-17).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TituloCuotasTexto))]
+    private bool _esAbiertoSinCuotas;
+
+    public string TituloCuotasTexto => EsAbiertoSinCuotas
+        ? "Pagos hechos (préstamo abierto: no tiene cuadro de cuotas)"
+        : "Tabla de cuotas";
+
     [ObservableProperty] private string _codigo = string.Empty;
     [ObservableProperty] private string _clienteNombre = string.Empty;
     [ObservableProperty] private string _clienteCedula = "—";
@@ -161,8 +173,14 @@ public partial class PrestamoDetalleViewModel : ObservableObject
             LlenarDatosNotariales(prestamo);
 
             var hoy = FechaNegocio.Hoy;
+            // PRÉSTAMO ABIERTO (2026-09-17): el cuadro de cuotas no se pactó, así
+            // que solo se muestra lo que YA se pagó; lo que falta está arriba, en
+            // el saldo pendiente, que baja con cada abono.
+            EsAbiertoSinCuotas = prestamo.MetodoAmortizacion.EsAbiertoSinCuotas();
             Cuotas.Clear();
-            foreach (var cuota in cuotas)
+            foreach (var cuota in EsAbiertoSinCuotas
+                         ? cuotas.Where(c => c.MontoPagado > 0m || c.Estado == EstadoCuota.Pagada)
+                         : cuotas)
                 Cuotas.Add(new CuotaFila(cuota, CuotaEstadoCalculator.Calcular(cuota, hoy)));
 
             TotalAPagar = cuotas.Sum(c => c.MontoTotal);

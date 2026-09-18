@@ -253,9 +253,14 @@ public static class PagareNotarialDocumentFactory
             MetodoAmortizacion.CapitalDiferidoAbierto =>
                 aplicacion + derecho + ", y las cuotas siguientes se recalcularán sobre el nuevo " +
                 "saldo, conservando el plazo acordado.",
+            // Abierto sin cuotas (2026-09-17): igual que el de solo interés, pero
+            // el acta lo dice con todas las letras porque el pagaré ya no lleva
+            // cuadro de pagos que mirar.
             MetodoAmortizacion.FrancesAbierto =>
-                aplicacion + derecho + ", y las cuotas siguientes se recalcularán sobre el nuevo " +
-                "saldo, conservando el monto de la cuota, por lo que el plazo se reducirá.",
+                " Cada cuota comprende únicamente los intereses del período, calculados sobre el " +
+                "capital pendiente, y el capital se pagará al final del plazo." + derecho +
+                ", y los intereses de los períodos siguientes se calcularán sobre el nuevo saldo, " +
+                "reduciéndose también el capital exigible al final.",
             _ => string.Empty
         };
     }

@@ -242,7 +242,14 @@ public partial class CobrosViewModel : ObservableObject
                 .OrderBy(c => c.NumeroCuota)
                 .ToList();
 
-            foreach (var cuota in _cuotasImpagas)
+            // PRÉSTAMO ABIERTO (2026-09-17): no tiene cuadro de cuotas pactado,
+            // así que listar las doce proyectadas confunde. Se muestra SOLO la
+            // que se está cobrando; el reparto y la liquidación siguen usando
+            // todas (_cuotasImpagas), que es lo que el préstamo debe de verdad.
+            var aMostrar = PrestamoSeleccionado.Metodo.EsAbiertoSinCuotas()
+                ? _cuotasImpagas.Take(1)
+                : _cuotasImpagas;
+            foreach (var cuota in aMostrar)
                 CuotasPendientes.Add(new CuotaFila(cuota, CuotaEstadoCalculator.Calcular(cuota, hoy)));
 
             DeudaTotal = _cuotasImpagas.Sum(c => c.SaldoPendiente);
@@ -276,7 +283,8 @@ public partial class CobrosViewModel : ObservableObject
         MetodoAmortizacion.CapitalDiferidoAbierto =>
             "Baja el saldo: las cuotas que faltan se recalculan con el mismo plazo y bajan desde el mes siguiente.",
         MetodoAmortizacion.FrancesAbierto =>
-            "Baja el saldo: la cuota sigue igual, va más a capital y el préstamo termina antes.",
+            "Préstamo abierto: el abono baja el capital pendiente, y con él el interés de los " +
+            "meses que siguen y el capital que queda para el final.",
         _ => "Se aplica al capital de las próximas cuotas y exonera su interés."
     };
 

@@ -268,6 +268,8 @@ public class ContratoService
             Cuotas: [.. cuotas.OrderBy(c => c.NumeroCuota).Select(c => new PagareCuota(
                 c.NumeroCuota,
                 c.FechaVencimiento.ToString(FormatoFecha, CulturaRd),
-                c.MontoTotal))]);
+                c.MontoTotal))],
+            FechaPrestamo: prestamo.FechaPrestamo,
+            SinPlanDeCuotas: prestamo.MetodoAmortizacion.EsAbiertoSinCuotas());
 }
 

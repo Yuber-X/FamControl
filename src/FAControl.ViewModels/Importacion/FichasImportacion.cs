@@ -368,7 +368,10 @@ public sealed partial class PrestamoImportacionVm : ObservableObject
             FechaPrimerPago: p.PrimerPago!.Value,
             Garantia: p.Garantia,
             Notas: string.IsNullOrWhiteSpace(Notas) ? null : Notas.Trim(),
-            CuotaInicioCapital: p.CuotaInicioCapital);
+            CuotaInicioCapital: p.CuotaInicioCapital,
+            // 049: el lector ya sacaba "Fecha del préstamo" del documento y se
+            // descartaba al registrar. Ahora se guarda.
+            FechaPrestamo: p.FechaPrestamo);
     }
 }
 

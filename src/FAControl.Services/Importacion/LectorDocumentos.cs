@@ -22,8 +22,8 @@ public sealed class DocumentoNoReconocidoException(string mensaje) : Exception(m
 /// </summary>
 public static partial class LectorDocumentos
 {
-    /// <summary>Plazo con el que se proyecta un préstamo abierto (el mismo de la carga de julio).</summary>
-    public const int PlazoAbiertoPorDefecto = 12;
+    /// <summary>Plazo con el que se proyecta un préstamo abierto: uno solo para todo el sistema.</summary>
+    public const int PlazoAbiertoPorDefecto = AmortizacionService.PlazoAbiertoPorDefecto;
 
     public static ResultadoImportacion Leer(string texto, bool desdeOcr, string nombreArchivo)
     {

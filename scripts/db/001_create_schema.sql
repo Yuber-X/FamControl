@@ -245,6 +245,7 @@ CREATE TABLE prestamo (
   -- abono a capital. NULL = automatico (un tercio del plazo).
   cuota_inicio_capital INT UNSIGNED NULL,
   fecha_inicio        DATE          NOT NULL,     -- fecha del primer pago (hora local del negocio)
+  fecha_prestamo      DATE          NULL,         -- 049: cuando se entrego el dinero (NULL = no se sabe)
   -- TEXT y no VARCHAR(255) (044): la descripcion legal de un inmueble no entra
   -- en 255 caracteres (la del modelo del cliente mide casi 400).
   garantia            TEXT          NULL,

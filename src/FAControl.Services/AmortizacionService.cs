@@ -54,7 +54,10 @@ public class AmortizacionService
             // Nace con la misma tabla que el diferido; lo que cambia es qué
             // hace un abono (ver ReprogramacionAbierta).
             MetodoAmortizacion.CapitalDiferidoAbierto => CalcularCapitalDiferido(p),
-            MetodoAmortizacion.FrancesAbierto => CalcularFrancesAbierto(p),
+            // Abierto sin cuotas (2026-09-17): cada mes el interés del saldo y
+            // el capital al final. Lo que un abono hace con él está en
+            // ReprogramacionAbierta: baja el capital y con él los intereses.
+            MetodoAmortizacion.FrancesAbierto => CalcularSoloInteres(p),
             _ => throw new ArgumentOutOfRangeException(nameof(p.Metodo))
         };
     }
@@ -68,6 +71,15 @@ public class AmortizacionService
     /// la 7. Es una SUGERENCIA: el formulario la muestra y el usuario puede
     /// escribir cualquier otra (modo manual).
     /// </summary>
+    /// <summary>
+    /// Plazo con el que se proyecta un préstamo ABIERTO, que por definición no
+    /// tiene uno pactado (2026-09-17). Un año: es lo que ya usaba Importar
+    /// préstamos con los papeles abiertos del cliente. Sirve para dar un total
+    /// en el pagaré y para que el préstamo tenga vencimientos con los que
+    /// cobrar; el día que el cliente acuerde una fecha límite, se cambia acá.
+    /// </summary>
+    public const int PlazoAbiertoPorDefecto = 12;
+
     public static int CuotaInicioCapitalSugerida(int plazoCuotas)
     {
         if (plazoCuotas <= 1)
@@ -377,68 +389,6 @@ public class AmortizacionService
         }
 
         return tabla;
-    }
-
-    /// <summary>
-    /// Francés abierto (cliente 2026-09-11): meses de solo interés y después
-    /// una cuota francesa FIJA sobre el capital completo.
-    ///
-    ///   cuotas 1 .. (inicio-1)   interés = P × i,  capital = 0
-    ///   cuotas inicio .. n       cuota   = francesa de P a (n − inicio + 1) períodos
-    ///                            interés = saldo × i,  capital = cuota − interés
-    ///
-    /// Con inicio = 1 es exactamente el sistema francés. Lo que lo hace
-    /// "abierto" no está acá sino en <see cref="ReprogramacionAbierta"/>: un
-    /// abono baja el saldo y se conserva esta misma cuota.
-    /// </summary>
-    private static List<CuotaCalculada> CalcularFrancesAbierto(ParametrosAmortizacion p)
-    {
-        var i = TasaPorPeriodo(p.TasaInteresMensual, p.Modalidad);
-        var n = PlazoEfectivo(p);
-        var inicio = p.CuotaInicioCapital ?? CuotaInicioCapitalSugerida(n);
-        var cuotaFija = CuotaFrancesa(p.MontoCapital, i, n - inicio + 1);
-
-        var tabla = new List<CuotaCalculada>(n);
-        var saldo = p.MontoCapital;
-
-        for (var k = 1; k <= n; k++)
-        {
-            var interes = Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
-            decimal capital;
-            if (k < inicio)
-                capital = 0m;
-            else if (k < n)
-                // Nunca más que el saldo: el mismo cuidado que en el francés
-                // (corrección del 07/08/2026, saldo negativo con tasas altas).
-                capital = Math.Min(cuotaFija - interes, saldo);
-            else
-                capital = saldo;   // la última liquida el saldo exacto
-
-            saldo -= capital;
-            tabla.Add(new CuotaCalculada(
-                k,
-                FechaDeCuota(p.FechaPrimerPago, p.Modalidad, k),
-                capital,
-                interes,
-                capital + interes,
-                saldo));
-        }
-
-        return tabla;
-    }
-
-    /// <summary>
-    /// La cuota francesa de un préstamo abierto, la que se PACTÓ: se reprograma
-    /// con ella después de cada abono. Sale de los datos del contrato (capital
-    /// original, tasa, plazo y cuota de inicio), no de la tabla guardada, que
-    /// un abono ya pudo haber cambiado.
-    /// </summary>
-    public static decimal CuotaPactadaFrancesAbierto(decimal montoCapital, decimal tasaMensual,
-        int plazoCuotas, Modalidad modalidad, int? cuotaInicioCapital)
-    {
-        var n = modalidad == Modalidad.PagoUnico ? 1 : plazoCuotas;
-        var inicio = cuotaInicioCapital ?? CuotaInicioCapitalSugerida(n);
-        return CuotaFrancesa(montoCapital, TasaPorPeriodo(tasaMensual, modalidad), n - inicio + 1);
     }
 
     /// <summary>cuota = P × [i(1+i)^n] / [(1+i)^n − 1], o P/n sin interés. Redondeada a 2.</summary>

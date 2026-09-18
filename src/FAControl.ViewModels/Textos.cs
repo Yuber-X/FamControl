@@ -35,7 +35,10 @@ public static class Textos
         MetodoAmortizacion.SoloInteres => "Abierto (solo interés)",
         MetodoAmortizacion.CapitalDiferido => "Interés fijo primero, capital después",
         MetodoAmortizacion.CapitalDiferidoAbierto => "Interés fijo primero, capital después (abierto a abonos)",
-        MetodoAmortizacion.FrancesAbierto => "Sistema francés abierto (abonos a capital)",
+        // Se sigue guardando como 'frances_abierto' en la base; el nombre
+        // cambió el 2026-09-17, cuando el cliente aclaró que este préstamo no
+        // lleva cuotas: es interés mensual y abonos a capital cuando quiera.
+        MetodoAmortizacion.FrancesAbierto => "Préstamo abierto (interés mensual, abonos a capital)",
         _ => m.ToString()
     };
 

@@ -32,7 +32,12 @@ public record NuevoPrestamo(
     /// Datos del acta notarial (044). NULL = no se cargaron; el acta se imprime
     /// igual con los huecos en blanco.
     /// </summary>
-    ContratoNotarialNuevo? Notarial = null);
+    ContratoNotarialNuevo? Notarial = null,
+    /// <summary>
+    /// Cuándo se entregó el dinero (049). Opcional: NULL = no se indicó. El
+    /// pagaré del método abierto la imprime, y si falta usa la del primer pago.
+    /// </summary>
+    DateOnly? FechaPrestamo = null);
 
 /// <summary>
 /// Lo que el formulario de Nuevo Préstamo captura para el pagaré notarial

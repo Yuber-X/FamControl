@@ -111,6 +111,13 @@ public class Prestamo
     public int? CuotaInicioCapital { get; set; }
     /// <summary>Fecha del primer pago (fecha de negocio, sin componente horario).</summary>
     public DateOnly FechaInicio { get; set; }
+
+    /// <summary>
+    /// Cuándo se ENTREGÓ el dinero (049). NULL en los préstamos cargados antes
+    /// de que existiera el campo. No es la fecha del primer pago ni la del acto:
+    /// el pagaré del método abierto la imprime porque ahí no hay cuotas.
+    /// </summary>
+    public DateOnly? FechaPrestamo { get; set; }
     /// <summary>
     /// La garantía tal como la describe el acta. Es TEXT en la base desde 044:
     /// la descripción legal de un inmueble (solar, superficie, designación

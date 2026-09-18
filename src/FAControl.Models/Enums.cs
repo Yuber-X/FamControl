@@ -99,8 +99,7 @@ public static class MetodosAmortizacion
     /// </summary>
     public static bool UsaCuotaInicioCapital(this MetodoAmortizacion metodo) =>
         metodo is MetodoAmortizacion.CapitalDiferido
-            or MetodoAmortizacion.CapitalDiferidoAbierto
-            or MetodoAmortizacion.FrancesAbierto;
+            or MetodoAmortizacion.CapitalDiferidoAbierto;
 
     /// <summary>
     /// Un abono a capital reprograma las cuotas que no han vencido (en vez de
@@ -109,6 +108,24 @@ public static class MetodosAmortizacion
     /// </summary>
     public static bool ReprogramaConAbonos(this MetodoAmortizacion metodo) =>
         metodo is MetodoAmortizacion.CapitalDiferidoAbierto or MetodoAmortizacion.FrancesAbierto;
+
+    /// <summary>
+    /// PRÉSTAMO ABIERTO SIN CUOTAS (pedido de Verónica, 2026-09-17). El cliente
+    /// paga el interés del mes y abona a capital lo que quiera, cuando quiera;
+    /// no hay cuadro de cuotas pactado. Eso cambia cuatro cosas:
+    ///
+    ///   - la tabla es de solo interés y el capital queda para el final;
+    ///   - la cantidad de cuotas no se pide: el sistema proyecta un año
+    ///     (<see cref="AmortizacionService.PlazoAbiertoPorDefecto"/>);
+    ///   - el pagaré no imprime cuotas, sino el total y la fecha del préstamo;
+    ///   - Cobros muestra solo la cuota que se está cobrando y el detalle,
+    ///     solo lo pagado.
+    ///
+    /// Por dentro el préstamo SIGUE teniendo su tabla: los vencimientos, el
+    /// semáforo y los recibos trabajan con ella.
+    /// </summary>
+    public static bool EsAbiertoSinCuotas(this MetodoAmortizacion metodo) =>
+        metodo is MetodoAmortizacion.FrancesAbierto;
 
     /// <summary>
     /// Las cuotas NO miden todas lo mismo. El acta no puede decir "cuotas de

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using FAControl.Models;
 using FAControl.Services;
 
@@ -18,7 +18,7 @@ public class ReprogramacionAbiertaTests
     private static readonly DateOnly PrimerPago = new(2026, 1, 15);
 
     private static List<Cuota> Tabla(MetodoAmortizacion metodo, decimal capital, decimal tasa,
-        int plazo, int inicio)
+        int plazo, int? inicio)
     {
         var calculadas = new AmortizacionService().Calcular(new ParametrosAmortizacion(
             capital, tasa, plazo, Modalidad.Mensual, metodo, PrimerPago, inicio));
@@ -41,7 +41,7 @@ public class ReprogramacionAbiertaTests
     /// reparte, aplica lo cobrado y reprograma.
     /// </summary>
     private static void Cobrar(MetodoAmortizacion metodo, decimal capital, decimal tasa, int plazo,
-        int inicio, List<Cuota> todas, decimal montoBase, decimal abono, DateOnly hoy)
+        int? inicio, List<Cuota> todas, decimal montoBase, decimal abono, DateOnly hoy)
     {
         var impagas = todas.Where(c => c.Estado is EstadoCuota.Pendiente).ToList();
         var d = ReprogramacionAbierta.DistribuirConAbono(montoBase, abono, impagas, hoy);
@@ -149,67 +149,64 @@ public class ReprogramacionAbiertaTests
     }
 
     // ==================================================================
-    // Francés abierto
+    // Préstamo abierto (guardado como 'frances_abierto')
+    //
+    // Desde el 2026-09-17 este método NO tiene cuotas pactadas: cada mes se
+    // cobra el interés del saldo y el capital queda para el final. Antes era
+    // meses de gracia + cuota francesa fija; lo cambió el cliente al aclarar
+    // cómo lo trabaja de verdad.
     // ==================================================================
 
     [Fact]
-    public void Frances_abierto_sin_meses_de_gracia_es_el_sistema_frances()
+    public void El_abierto_es_interes_cada_mes_y_el_capital_al_final()
     {
         var servicio = new AmortizacionService();
-        var frances = servicio.Calcular(new ParametrosAmortizacion(
-            100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.Frances, PrimerPago));
+        var soloInteres = servicio.Calcular(new ParametrosAmortizacion(
+            100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.SoloInteres, PrimerPago));
         var abierto = servicio.Calcular(new ParametrosAmortizacion(
-            100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto, PrimerPago, 1));
+            100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto, PrimerPago));
 
-        abierto.Should().BeEquivalentTo(frances, "el francés abierto nace igual; lo abierto es qué hace un abono");
+        abierto.Should().BeEquivalentTo(soloInteres,
+            "nace con la misma tabla que el abierto de solo interés; lo distinto es qué hace un abono");
+        abierto.SkipLast(1).Should().OnlyContain(c => c.Capital == 0m && c.Interes == 5_000m);
+        abierto[^1].Capital.Should().Be(100_000m);
+        abierto[^1].SaldoDespues.Should().Be(0m);
     }
 
     [Fact]
-    public void Frances_abierto_arranca_con_solo_interes_como_el_deposito_de_37500_del_cliente()
+    public void El_abierto_ignora_la_cuota_de_inicio_del_capital()
     {
-        // 2,500,000 al 1.5%: el primer depósito de la tabla del cliente fue
-        // 37,500, puro interés, y el capital no se movió.
-        var tabla = new AmortizacionService().Calcular(new ParametrosAmortizacion(
-            2_500_000m, 1.5m, 90, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto, PrimerPago, 2));
+        // El formulario ya no la pide para este método; si llegara igual (una
+        // importación vieja), la tabla no cambia.
+        var servicio = new AmortizacionService();
+        var sinInicio = servicio.Calcular(new ParametrosAmortizacion(
+            2_500_000m, 1.5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto, PrimerPago));
+        var conInicio = servicio.Calcular(new ParametrosAmortizacion(
+            2_500_000m, 1.5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto, PrimerPago, 2));
 
-        tabla[0].Interes.Should().Be(37_500m);
-        tabla[0].Capital.Should().Be(0m);
-        tabla[0].SaldoDespues.Should().Be(2_500_000m);
-
-        // Desde la 2: cuota fija, interés sobre saldo, y a capital lo que sobra
-        tabla[1].Interes.Should().Be(37_500m);
-        tabla[2].Interes.Should().Be(Math.Round(tabla[1].SaldoDespues * 0.015m, 2, MidpointRounding.AwayFromZero));
-        tabla.Skip(1).SkipLast(1).Select(c => c.MontoTotal).Distinct().Should().HaveCount(1, "la cuota es fija");
-        tabla[^1].SaldoDespues.Should().Be(0m);
+        conInicio.Should().BeEquivalentTo(sinInicio);
+        // 2,500,000 al 1.5% es el depósito de 37,500 de la tabla real del cliente
+        sinInicio[0].Interes.Should().Be(37_500m);
+        sinInicio[0].SaldoDespues.Should().Be(2_500_000m);
     }
 
     [Fact]
-    public void Frances_abierto_con_abono_conserva_la_cuota_y_termina_antes()
+    public void Un_abono_en_el_abierto_baja_el_interes_y_el_capital_del_final()
     {
         const decimal capital = 100_000m;
         var metodo = MetodoAmortizacion.FrancesAbierto;
-        var tabla = Tabla(metodo, capital, 5m, 12, inicio: 1);
-        var cuotaPactada = tabla[0].MontoTotal;
+        var tabla = Tabla(metodo, capital, 5m, 12, inicio: null);
         PagarAlDia(tabla, 2);
 
-        Cobrar(metodo, capital, 5m, 12, 1, tabla, tabla[2].MontoTotal, 40_000m, tabla[2].FechaVencimiento);
+        // Mes 3: paga su interés y abona 40,000 a capital
+        Cobrar(metodo, capital, 5m, 12, null, tabla, tabla[2].MontoTotal, 40_000m, tabla[2].FechaVencimiento);
 
-        var vivas = tabla.Skip(3).Where(c => c.Estado == EstadoCuota.Pendiente).ToList();
-        var canceladas = tabla.Skip(3).Where(c => c.Estado == EstadoCuota.Cancelada).ToList();
-
-        canceladas.Should().NotBeEmpty("con 40,000 menos de saldo la misma cuota termina antes");
-        canceladas.Should().OnlyContain(c => c.MontoTotal == 0m && c.Capital == 0m && c.Interes == 0m);
-        canceladas.Min(c => c.NumeroCuota).Should().BeGreaterThan(vivas.Max(c => c.NumeroCuota),
-            "las que sobran son las del final");
-
-        // Todas las vivas menos la última pagan la cuota pactada
-        vivas.SkipLast(1).Should().OnlyContain(c => c.MontoTotal == cuotaPactada);
-        vivas[^1].MontoTotal.Should().BeLessThanOrEqualTo(cuotaPactada);
-        vivas[^1].SaldoDespues.Should().Be(0m);
-
-        // El interés de la siguiente bajó: se calcula sobre el saldo rebajado
-        vivas[0].Interes.Should().Be(Math.Round(tabla[2].SaldoDespues * 0.05m, 2, MidpointRounding.AwayFromZero));
-
+        var quedan = tabla.Skip(3).ToList();
+        quedan.Should().OnlyContain(c => c.Estado == EstadoCuota.Pendiente, "el plazo no se acorta: no hay cuota pactada");
+        quedan.SkipLast(1).Should().OnlyContain(c => c.Capital == 0m && c.Interes == 3_000m,
+            "el interés ahora se calcula sobre 60,000");
+        quedan[^1].Capital.Should().Be(60_000m, "el capital que queda para el final bajó con el abono");
+        quedan[^1].SaldoDespues.Should().Be(0m);
         tabla.Sum(c => c.Capital).Should().Be(capital);
     }
 

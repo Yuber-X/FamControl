@@ -28,12 +28,39 @@ public record PagareImpreso(
     /// <summary>Tasa ya formateada para el texto, ej. "10% mensual" (pedido 2026-07-25).</summary>
     string TasaTexto,
     decimal TotalAPagar,
-    IReadOnlyList<PagareCuota> Cuotas)
+    IReadOnlyList<PagareCuota> Cuotas,
+    /// <summary>
+    /// Cuándo se entregó el dinero (049). NULL = no se cargó; el pagaré cae a
+    /// la fecha del primer pago.
+    /// </summary>
+    DateOnly? FechaPrestamo = null,
+    /// <summary>
+    /// El préstamo NO tiene cuadro de cuotas (pedido de Verónica, 2026-09-17):
+    /// el método abierto deja que el cliente abone cuando quiera, así que el
+    /// pagaré muestra el total a pagar y la fecha del préstamo, sin la tabla.
+    /// </summary>
+    bool SinPlanDeCuotas = false)
 {
     /// <summary>
     /// La tasa guardada es mensual para todas las modalidades, EXCEPTO pago
     /// único donde se aplica una sola vez (no por período).
     /// </summary>
+    /// <summary>
+    /// La fecha del préstamo para el papel. Si no se cargó (préstamos viejos,
+    /// 049) cae a la del primer pago, que es lo más cercano que hay.
+    /// </summary>
+    public string FechaPrestamoTexto =>
+        (FechaPrestamo ?? PrimerVencimiento)?.ToString("dd/MM/yyyy",
+            System.Globalization.CultureInfo.GetCultureInfo("es-DO")) ?? "—";
+
+    /// <summary>La fecha de la primera cuota, si el préstamo tiene cuadro.</summary>
+    private DateOnly? PrimerVencimiento =>
+        Cuotas.Count > 0 && DateOnly.TryParseExact(Cuotas[0].FechaTexto, "dd/MM/yyyy",
+            System.Globalization.CultureInfo.GetCultureInfo("es-DO"),
+            System.Globalization.DateTimeStyles.None, out var f)
+            ? f
+            : null;
+
     public static string FormatearTasa(decimal tasaMensual, Modalidad modalidad) =>
         modalidad == Modalidad.PagoUnico
             ? $"{tasaMensual:0.##}% (pago único)"

@@ -39,6 +39,19 @@ public class PrestamoService
     }
 
     /// <summary>
+    /// El plazo y la cuota de inicio de capital de un préstamo ABIERTO los pone
+    /// el sistema: no se pactan (2026-09-17). Para los demás métodos no toca nada.
+    /// </summary>
+    private static NuevoPrestamo Normalizar(NuevoPrestamo solicitud) =>
+        solicitud.Metodo.EsAbiertoSinCuotas() && solicitud.Modalidad != Modalidad.PagoUnico
+            ? solicitud with
+            {
+                PlazoCuotas = AmortizacionService.PlazoAbiertoPorDefecto,
+                CuotaInicioCapital = null
+            }
+            : solicitud;
+
+    /// <summary>
     /// Crea el préstamo completo de forma atómica:
     /// contador (FOR UPDATE) → prestamo → N cuotas → auditoría → COMMIT.
     /// Devuelve el id y el código visible (P-0001).
@@ -62,6 +75,11 @@ public class PrestamoService
             ? AutorizacionService.DelUsuarioActual()
             : autorizacion ?? throw new UnauthorizedAccessException(
                 "Un préstamo nuevo necesita la autorización de un administrador.");
+
+        // Un préstamo ABIERTO no tiene plazo pactado: la pantalla ni siquiera
+        // lo pide (2026-09-17). Se normaliza acá y no solo en la UI, para que
+        // Importar préstamos y cualquier otra vía guarden lo mismo.
+        solicitud = Normalizar(solicitud);
 
         // Calcular ANTES de abrir la transacción: valida los parámetros y
         // produce la tabla definitiva que se persiste tal cual se mostró en el preview.
@@ -119,6 +137,9 @@ public class PrestamoService
                       AmortizacionService.CuotaInicioCapitalSugerida(solicitud.PlazoCuotas)
                     : null,
                 FechaInicio = solicitud.FechaPrimerPago,
+                // Cuándo se entregó el dinero (049). Opcional: el pagaré del
+                // método abierto la imprime porque ahí no hay cuadro de cuotas.
+                FechaPrestamo = solicitud.FechaPrestamo,
                 // Garantía: la del formulario o, en un crédito vehicular, el propio vehículo.
                 Garantia = string.IsNullOrWhiteSpace(solicitud.Garantia) && vehiculo is not null
                     ? $"Vehículo {vehiculo.Codigo} — {vehiculo.Descripcion}"

@@ -97,6 +97,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         _deudorSexo = Sexos[0];
         CargarSeleccionDeContratos();
         _fechaPrimerPago = FechaNegocio.Hoy.AddMonths(1).ToDateTime(TimeOnly.MinValue);
+        _fechaPrestamo = FechaNegocio.Hoy.ToDateTime(TimeOnly.MinValue);
     }
 
     // ---------- Formulario ----------
@@ -132,6 +133,13 @@ public partial class PrestamoNuevoViewModel : ObservableObject
     [ObservableProperty] private Opcion<Modalidad> _modalidadSeleccionada;
     [ObservableProperty] private Opcion<MetodoAmortizacion> _metodoSeleccionado;
     [ObservableProperty] private DateTime _fechaPrimerPago;
+
+    /// <summary>
+    /// Cuándo se ENTREGÓ el dinero (049). Arranca en hoy porque lo normal es
+    /// cargar el préstamo el mismo día; en un préstamo viejo se corrige. El
+    /// pagaré del método abierto la imprime, que es donde se pidió (2026-09-17).
+    /// </summary>
+    [ObservableProperty] private DateTime _fechaPrestamo;
     [ObservableProperty] private string _garantia = string.Empty;
     [ObservableProperty] private string _notas = string.Empty;
 
@@ -583,8 +591,10 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             "y las cuotas que faltan se recalculan con el mismo plazo, así que la cuota y el " +
             "interés bajan desde el mes siguiente.",
         MetodoAmortizacion.FrancesAbierto =>
-            "Primeras cuotas de solo interés y después una cuota fija. Si el cliente abona a " +
-            "capital, la cuota sigue igual pero va más a capital y el préstamo termina antes.",
+            "Préstamo ABIERTO, sin cuotas pactadas: cada mes se cobra solo el interés del saldo y " +
+            "el capital queda para el final. El cliente abona a capital cuando quiera y cuanto " +
+            "quiera; cada abono baja el capital, el interés de los meses siguientes y el total. " +
+            "El pagaré sale sin cuadro de cuotas: con el total y la fecha del préstamo.",
         _ => string.Empty
     };
 
@@ -593,6 +603,22 @@ public partial class PrestamoNuevoViewModel : ObservableObject
     /// <summary>El campo de la cuota de inicio solo aparece con el método diferido.</summary>
     public bool EsCapitalDiferido =>
         MetodoSeleccionado?.Valor.UsaCuotaInicioCapital() == true && !EsPagoUnico;
+
+    /// <summary>
+    /// Préstamo ABIERTO (2026-09-17): no se pacta plazo, así que la cantidad de
+    /// cuotas se bloquea y la pone el sistema. Se sigue MOSTRANDO, en gris, para
+    /// que se vea con qué plazo se proyectó el total del pagaré.
+    /// </summary>
+    public bool EsAbiertoSinCuotas =>
+        MetodoSeleccionado?.Valor.EsAbiertoSinCuotas() == true && !EsPagoUnico;
+
+    public bool PlazoEditable => !EsAbiertoSinCuotas;
+
+    public string PlazoAyudaTexto => EsAbiertoSinCuotas
+        ? $"Préstamo abierto: no se pacta plazo. El sistema proyecta " +
+          $"{AmortizacionService.PlazoAbiertoPorDefecto} meses para dar un total en el pagaré; " +
+          "el cliente abona a capital cuando quiera y el total baja."
+        : string.Empty;
 
     /// <summary>
     /// Modo automático (marcado por defecto): el sistema propone un tercio del
@@ -688,9 +714,17 @@ public partial class PrestamoNuevoViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(MetodoAyudaTexto));
         OnPropertyChanged(nameof(EsCapitalDiferido));
+        OnPropertyChanged(nameof(EsAbiertoSinCuotas));
+        OnPropertyChanged(nameof(PlazoEditable));
+        OnPropertyChanged(nameof(PlazoAyudaTexto));
+        // El abierto no pacta plazo: se escribe el que usa el sistema para que
+        // el usuario vea de dónde sale el total, y no se puede cambiar.
+        if (EsAbiertoSinCuotas)
+            PlazoTexto = AmortizacionService.PlazoAbiertoPorDefecto.ToString(CulturaRd);
         Recalcular();
     }
     partial void OnFechaPrimerPagoChanged(DateTime value) => Recalcular();
+    partial void OnFechaPrestamoChanged(DateTime value) => Recalcular();
     partial void OnMontoFinalTextoChanged(string value) => Recalcular();
     partial void OnClienteSeleccionadoChanged(Cliente? value) => NotificarComandos();
 
@@ -989,7 +1023,8 @@ public partial class PrestamoNuevoViewModel : ObservableObject
                 // Sale de los parámetros, no del formulario: así se guarda
                 // exactamente la cuota con la que se calculó el preview.
                 CuotaInicioCapital: parametros.CuotaInicioCapital,
-                Notarial: DatosNotarialesDelFormulario());
+                Notarial: DatosNotarialesDelFormulario(),
+                FechaPrestamo: DateOnly.FromDateTime(FechaPrestamo));
 
             var (id, codigo) = await _prestamos.CrearAsync(solicitud, autorizacion);
 
@@ -1068,6 +1103,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             Modalidad = parametros.Modalidad,
             MetodoAmortizacion = parametros.Metodo,
             FechaInicio = parametros.FechaPrimerPago,
+            FechaPrestamo = DateOnly.FromDateTime(FechaPrestamo),
             Garantia = string.IsNullOrWhiteSpace(Garantia) ? null : Garantia.Trim(),
             // Sin préstamo guardado no hay created_at: el acta usa la fecha
             // cargada o, si no hay, la de hoy.
@@ -1146,7 +1182,9 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             Cuotas: [.. tabla.Select(c => new PagareCuota(
                 c.NumeroCuota,
                 c.FechaVencimiento.ToString(Textos.FormatoFecha, CulturaRd),
-                c.MontoTotal))]);
+                c.MontoTotal))],
+            FechaPrestamo: DateOnly.FromDateTime(FechaPrestamo),
+            SinPlanDeCuotas: parametros.Metodo.EsAbiertoSinCuotas());
     }
 
     private void Limpiar()
@@ -1164,6 +1202,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         InicioCapitalAutomatico = true;
         InicioCapitalTexto = string.Empty;
         FechaPrimerPago = FechaNegocio.Hoy.AddMonths(1).ToDateTime(TimeOnly.MinValue);
+        FechaPrestamo = FechaNegocio.Hoy.ToDateTime(TimeOnly.MinValue);
         Garantia = string.Empty;
         Notas = string.Empty;
         // Los datos del acta también se limpian: son del contrato que se acaba

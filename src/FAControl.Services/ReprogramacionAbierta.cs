@@ -27,7 +27,10 @@ public sealed record CuotaReprogramada(
 ///
 ///  - <see cref="MetodoAmortizacion.CapitalDiferidoAbierto"/>: MISMO PLAZO, la
 ///    cuota baja. El capital que queda se reparte entre las cuotas que faltan.
-///  - <see cref="MetodoAmortizacion.FrancesAbierto"/>: MISMA CUOTA, el plazo
+///  - <see cref="MetodoAmortizacion.FrancesAbierto"/> (abierto sin cuotas,
+///    2026-09-17): cada cuota que falta es el INTERÉS DEL SALDO y el capital
+///    se paga al final; el abono baja el capital y con él los intereses.
+///    Antes era: MISMA CUOTA, el plazo
 ///    se acorta. Las cuotas que sobran quedan canceladas en cero.
 ///  - El interés pagado NO rebaja capital; solo los abonos.
 ///
@@ -178,11 +181,11 @@ public static class ReprogramacionAbierta
             ? Math.Round(saldo / cuotasConCapital, 2, MidpointRounding.AwayFromZero)
             : 0m;
 
-        // Francés: la cuota PACTADA, no una recalculada con el saldo nuevo.
-        var cuotaFija = metodo == MetodoAmortizacion.FrancesAbierto
-            ? AmortizacionService.CuotaPactadaFrancesAbierto(montoCapital, tasaMensual,
-                plazoCuotas, modalidad, cuotaInicioCapital)
-            : 0m;
+        // Abierto sin cuotas: no hay cuota pactada que conservar. Cada cuota
+        // que falta es el interés del saldo, y el capital se paga al final
+        // (2026-09-17). Un abono baja ese capital y con él todos los intereses
+        // que siguen — que es justo lo que el cliente quiere ver.
+        var abiertoSinCuotas = metodo.EsAbiertoSinCuotas();
 
         for (var k = 0; k < tramo.Count; k++)
         {
@@ -199,14 +202,14 @@ public static class ReprogramacionAbierta
 
             var interes = Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
             decimal capital;
-            if (c.NumeroCuota < inicio)
+            if (abiertoSinCuotas)
+                capital = esUltima ? saldo : 0m;                  // solo interés; el capital, al final
+            else if (c.NumeroCuota < inicio)
                 capital = 0m;                                     // meses de solo interés
             else if (esUltima)
                 capital = saldo;                                  // cierra el saldo exacto
-            else if (metodo == MetodoAmortizacion.CapitalDiferidoAbierto)
-                capital = Math.Min(capitalPorCuota, saldo);
             else
-                capital = Math.Min(Math.Max(0m, cuotaFija - interes), saldo);
+                capital = Math.Min(capitalPorCuota, saldo);
 
             saldo -= capital;
             cambios.Add(new CuotaReprogramada(c, capital, interes, capital + interes, saldo, c.Estado));

@@ -120,37 +120,35 @@ public class MetodosAbiertosCobroTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Frances_abierto_cancela_las_cuotas_que_sobran_y_se_salda_antes()
+    public async Task El_abierto_nace_a_doce_meses_de_solo_interes_y_el_abono_baja_el_capital_del_final()
     {
+        // Préstamo ABIERTO (2026-09-17): el plazo no se pacta. Aunque acá se
+        // pidan 68 cuotas y una cuota de inicio, el servicio guarda doce meses
+        // de solo interés — es lo que la pantalla ya no deja escribir.
         var (prestamoId, _) = await _prestamos.CrearAsync(new NuevoPrestamo(
-            _clienteId, 100_000m, 5m, 12, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto,
-            FechaNegocio.Hoy, Garantia: null, Notas: null, CuotaInicioCapital: 1));
+            _clienteId, 100_000m, 5m, 68, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto,
+            FechaNegocio.Hoy, Garantia: null, Notas: null, CuotaInicioCapital: 7));
 
         var original = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
-        var cuotaPactada = original[0].MontoTotal;
+        original.Should().HaveCount(AmortizacionService.PlazoAbiertoPorDefecto);
+        original.SkipLast(1).Should().OnlyContain(c => c.Capital == 0m && c.MontoTotal == 5_000m);
+        original[^1].Capital.Should().Be(100_000m);
 
-        // Hoy vence la 1: la paga y abona 60,000
+        // Hoy vence la 1: paga el interés del mes y abona 60,000 a capital
         await _pagos.RegistrarPagoAsync(new SolicitudPago(
-            prestamoId, cuotaPactada, MetodoPago.Efectivo, null, AbonoCapital: 60_000m));
+            prestamoId, original[0].MontoTotal, MetodoPago.Efectivo, null, AbonoCapital: 60_000m));
 
         var cuotas = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
-        var vivas = cuotas.Where(c => c.Estado == EstadoCuota.Pendiente).ToList();
-        var canceladas = cuotas.Where(c => c.Estado == EstadoCuota.Cancelada).ToList();
-
-        canceladas.Should().NotBeEmpty();
-        canceladas.Should().OnlyContain(c => c.MontoTotal == 0m);
-        vivas.SkipLast(1).Should().OnlyContain(c => c.MontoTotal == cuotaPactada, "la cuota no cambia");
+        var quedan = cuotas.Skip(1).ToList();
+        quedan.SkipLast(1).Should().OnlyContain(c => c.MontoTotal == 2_000m,
+            "el interés se calcula sobre los 40,000 que quedan");
+        quedan[^1].Capital.Should().Be(40_000m, "el capital del final baja con el abono");
         cuotas.Sum(c => c.Capital).Should().Be(100_000m);
 
-        // Cobra todo lo que queda: el préstamo se salda aunque haya cuotas canceladas
-        var resto = vivas.Sum(c => c.SaldoPendiente);
+        // Cobra todo lo que queda: el préstamo se salda
+        var resto = quedan.Sum(c => c.SaldoPendiente);
         var final = await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, resto, MetodoPago.Efectivo, null));
-
-        final.PrestamoQuedoPagado.Should().BeTrue(
-            "las cuotas canceladas en cero no se deben: si el préstamo no se diera por pagado " +
-            "quedaría activo para siempre en el Panel");
-        (await _prestamos.ObtenerCuotasAsync(prestamoId))
-            .Should().OnlyContain(c => c.Estado == EstadoCuota.Pagada || c.Estado == EstadoCuota.Cancelada);
+        final.PrestamoQuedoPagado.Should().BeTrue();
     }
 
     [Fact]

@@ -31,6 +31,53 @@ public static class PagareDocumentFactory
 
     private static Brush Congelar(SolidColorBrush b) { b.Freeze(); return b; }
 
+    /// <summary>
+    /// Lo que va en lugar del cuadro de cuotas en un préstamo ABIERTO (pedido de
+    /// Verónica, 2026-09-17): el total a pagar y la fecha en que se entregó el
+    /// dinero, y en dos renglones cómo funciona el préstamo.
+    ///
+    /// El total es el del plazo cargado en el sistema y baja si el cliente abona
+    /// antes; eso se dice en el papel para no prometer un número que el propio
+    /// préstamo desmiente cuando el cliente abona.
+    /// </summary>
+    private static Block ResumenAbierto(PagareImpreso p)
+    {
+        var caja = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 16) };
+        caja.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+        var grupo = new TableRowGroup();
+        caja.RowGroups.Add(grupo);
+
+        void Fila(string etiqueta, string valor)
+        {
+            var parrafo = new Paragraph { Margin = new Thickness(0), LineHeight = 22 };
+            parrafo.Inlines.Add(new Run(etiqueta) { Foreground = TintaSuave, FontSize = 11 });
+            parrafo.Inlines.Add(new Run("   "));
+            parrafo.Inlines.Add(new Bold(new Run(valor) { FontSize = 14 }));
+            var celda = new TableCell(parrafo)
+            {
+                Padding = new Thickness(14, 10, 14, 10),
+                BorderBrush = Linea,
+                BorderThickness = new Thickness(1, 1, 1, grupo.Rows.Count == 0 ? 0 : 1)
+            };
+            var fila = new TableRow();
+            fila.Cells.Add(celda);
+            grupo.Rows.Add(fila);
+        }
+
+        Fila("TOTAL A PAGAR", $"$R.D {p.TotalAPagar.ToString("N2", CulturaRd)}");
+        Fila("FECHA DEL PRÉSTAMO", p.FechaPrestamoTexto);
+
+        var bloque = new Section();
+        bloque.Blocks.Add(caja);
+        bloque.Blocks.Add(Parrafo(
+            "Este préstamo es ABIERTO: no tiene cuadro de cuotas fijas. Puedo abonar a capital " +
+            "cuando quiera y cuanto quiera; cada abono se hace constar en un recibo, reduce el " +
+            "capital pendiente y, con él, el interés de los períodos siguientes. Si abono antes, " +
+            "el total indicado arriba disminuye.",
+            11, FontWeights.Normal, espacioDespues: 16));
+        return bloque;
+    }
+
     /// <summary>Documento carta listo para imprimir o previsualizar.</summary>
     public static FlowDocument Crear(PagareImpreso p)
     {
@@ -76,17 +123,29 @@ public static class PagareDocumentFactory
             declaracion.Inlines.Add(new Run(" con una tasa de interés del "));
             declaracion.Inlines.Add(new Bold(new Run(p.TasaTexto)));
         }
-        declaracion.Inlines.Add(new Run(" como se detalla a continuación:"));
+        // SIN CUADRO DE CUOTAS (pedido de Verónica, 2026-09-17): en el préstamo
+        // abierto el cliente abona cuando quiere, así que la frase no puede
+        // remitir a una tabla que no se imprime.
+        declaracion.Inlines.Add(new Run(p.SinPlanDeCuotas
+            ? "."
+            : " como se detalla a continuación:"));
         doc.Blocks.Add(declaracion);
 
-        // --- Tabla de cuotas (se pagina sola) ---
-        doc.Blocks.Add(TablaCuotas(p));
+        if (p.SinPlanDeCuotas)
+        {
+            doc.Blocks.Add(ResumenAbierto(p));
+        }
+        else
+        {
+            // --- Tabla de cuotas (se pagina sola) ---
+            doc.Blocks.Add(TablaCuotas(p));
 
-        // --- Total ---
-        var total = Parrafo($"Total a pagar: $R.D {p.TotalAPagar.ToString("N2", CulturaRd)}",
-            12, FontWeights.Bold, espacioAntes: 12, espacioDespues: 20);
-        total.TextAlignment = TextAlignment.Right;
-        doc.Blocks.Add(total);
+            // --- Total ---
+            var total = Parrafo($"Total a pagar: $R.D {p.TotalAPagar.ToString("N2", CulturaRd)}",
+                12, FontWeights.Bold, espacioAntes: 12, espacioDespues: 20);
+            total.TextAlignment = TextAlignment.Right;
+            doc.Blocks.Add(total);
+        }
 
         // --- Cláusula legal (textual, del PDF del cliente) ---
         doc.Blocks.Add(Parrafo(

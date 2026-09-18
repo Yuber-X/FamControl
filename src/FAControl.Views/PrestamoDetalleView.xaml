@@ -234,9 +234,15 @@
       </Grid>
     </Border>
 
-    <!-- Tabla de cuotas -->
+    <!-- Tabla de cuotas. En el préstamo abierto son solo los pagos hechos
+         (2026-09-17), y el título lo aclara para que no parezca que faltan filas. -->
     <Border Grid.Row="3" Style="{DynamicResource Card}" Padding="0">
-      <DataGrid Style="{DynamicResource Tabla}" ItemsSource="{Binding Cuotas}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="16,12,16,6"
+                   Style="{DynamicResource Texto.CuerpoEnfatizado}"
+                   Text="{Binding TituloCuotasTexto}"
+                   Visibility="{Binding EsAbiertoSinCuotas, Converter={StaticResource BoolAVisibilidad}}" />
+        <DataGrid Style="{DynamicResource Tabla}" ItemsSource="{Binding Cuotas}">
         <DataGrid.RowStyle>
           <!-- Cuotas vencidas: indicador rojo lateral izquierdo (DESIGN.md §9) -->
           <Style TargetType="DataGridRow" BasedOn="{StaticResource Tabla.Fila}">
@@ -295,7 +301,8 @@
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
         </DataGrid.Columns>
-      </DataGrid>
+        </DataGrid>
+      </DockPanel>
     </Border>
   </Grid>
 </UserControl>
