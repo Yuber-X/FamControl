@@ -2,6 +2,38 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.7.0] — 2026-09-17 · El préstamo abierto, sin cuotas
+
+Pedido de Verónica (2026-09-17): ese préstamo no lleva cuotas. El cliente paga
+el interés del mes y abona a capital cuando quiere y cuanto quiere.
+
+### Cambiado
+
+- **"Sistema francés abierto" pasa a llamarse "Préstamo abierto (interés
+  mensual, abonos a capital)"** y funciona como el negocio lo trabaja:
+  - **cada mes se cobra solo el interés** sobre el saldo y el capital queda
+    para el final (antes eran meses de gracia y después una cuota francesa fija);
+  - **un abono** baja el capital pendiente, el interés de los meses siguientes
+    y el capital que queda para el final;
+  - **la cantidad de cuotas ya no se pide:** el campo se bloquea y el sistema
+    proyecta 12 meses, con la explicación debajo;
+  - **el pagaré sale sin cuadro de cuotas:** monto, tasa, **total a pagar** y
+    **fecha del préstamo**, y una línea que aclara que el total baja si abona antes;
+  - **Cobros** muestra solo la cuota que se está cobrando;
+  - **el detalle del préstamo** muestra solo los pagos hechos; lo que falta está
+    arriba, en el saldo pendiente, que baja con cada abono;
+  - **el acta notarial** lo dice con todas las letras para este método.
+  En la base de datos se sigue guardando igual, así que los préstamos ya creados
+  con él se siguen abriendo.
+
+### Agregado
+
+- **Fecha del préstamo** (cuándo se entregó el dinero) en Nuevo Préstamo, con su
+  columna en la base (migración 049, se aplica sola al abrir). Los préstamos
+  viejos quedan sin ella y el pagaré cae a la fecha del primer pago. La usa
+  también **Importar préstamos**, que ya leía "Fecha del préstamo" de los
+  documentos del cliente y hasta ahora la descartaba.
+
 ## [2.6.1] — 2026-09-14 · Importar préstamos: Cancelar y aviso de préstamo repetido
 
 ### Agregado

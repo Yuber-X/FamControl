@@ -1,7 +1,7 @@
 ﻿# Guía de instalación — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.6.1 · Fecha de esta guía: 14 de septiembre de 2026
+Versión del programa: 2.7.0 · Fecha de esta guía: 14 de septiembre de 2026
 
 > Esta guía es para **quien instala el programa** en la computadora del
 > negocio. Está escrita paso por paso: si sigues el orden, no te puedes perder.
@@ -54,7 +54,7 @@ Versión del programa: 2.6.1 · Fecha de esta guía: 14 de septiembre de 2026
 
 ### Lo que tienes que tener a mano
 
-- [ ] El archivo **`FAControl_Setup_2.6.1.exe`**
+- [ ] El archivo **`FAControl_Setup_2.7.0.exe`**
 - [ ] Los **códigos de activación** de las oficinas que compró el cliente
 - [ ] Una **contraseña para MySQL** ya pensada y anotada
 - [ ] La **cuenta de Google** del negocio (para Google Drive)
@@ -72,8 +72,8 @@ después (ver el paso 10):
 
 | Archivo | Para qué | Tamaño |
 |---|---|---|
-| `FAControl_Setup_2.6.1.exe` | **Computadora nueva.** Es el de esta guía | ~925 MB |
-| `FAControl_Update_2.6.1.exe` | Solo para actualizar una que ya lo tiene | ~103 MB |
+| `FAControl_Setup_2.7.0.exe` | **Computadora nueva.** Es el de esta guía | ~925 MB |
+| `FAControl_Update_2.7.0.exe` | Solo para actualizar una que ya lo tiene | ~103 MB |
 
 El Setup trae todo adentro. No hay que descargar nada por separado:
 
@@ -97,7 +97,7 @@ El Setup trae todo adentro. No hay que descargar nada por separado:
 
 ### 3.1. Ejecutar el instalador
 
-Clic derecho sobre `FAControl_Setup_2.6.1.exe` → **Ejecutar como
+Clic derecho sobre `FAControl_Setup_2.7.0.exe` → **Ejecutar como
 administrador**.
 
 ```
@@ -527,8 +527,8 @@ junto a FAControl. Acá va el resumen y la única trampa que tiene.
 
 | Archivo | Cuándo | Tamaño |
 |---|---|---|
-| `FAControl_Update_2.6.1.exe` | La computadora **ya tiene FAControl** | ~103 MB |
-| `FAControl_Setup_2.6.1.exe` | Computadora **nueva**, sin nada instalado | ~925 MB |
+| `FAControl_Update_2.7.0.exe` | La computadora **ya tiene FAControl** | ~103 MB |
+| `FAControl_Setup_2.7.0.exe` | Computadora **nueva**, sin nada instalado | ~925 MB |
 
 Para actualizar se usa **siempre el Update**. El Setup completo solo sirve para
 una máquina nueva: trae MySQL, AnyDesk y Google Drive adentro, y por eso pesa
@@ -537,10 +537,10 @@ catorce veces más.
 ### Cómo se actualiza
 
 1. **Haz un respaldo primero** (Configuración → Respaldo → Respaldar ahora)
-2. Ejecuta `FAControl_Update_2.6.1.exe` **como administrador**
+2. Ejecuta `FAControl_Update_2.7.0.exe` **como administrador**
 3. Siguiente → Instalar
 4. Abre FAControl y mira **arriba a la derecha** de la pantalla de inicio: tiene
-   que decir **Versión 2.6.1**. Si dice otra, la actualización no entró.
+   que decir **Versión 2.7.0**. Si dice otra, la actualización no entró.
 
 No pregunta carpeta, no pide la contraseña de MySQL y no hay casillas que
 desmarcar. **Si FAControl está abierto, el actualizador lo cierra solo**: avisa

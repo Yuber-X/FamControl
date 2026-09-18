@@ -2,6 +2,31 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## El préstamo abierto sin cuotas (2.7.0)
+
+- [x] El método guardado como 'frances_abierto' pasa a ser interés mensual +
+      capital al final; el abono baja capital, interés y el capital del final
+- [x] Cantidad de cuotas deshabilitada; el sistema proyecta 12 meses
+- [x] Pagaré sin cuadro de cuotas: total a pagar + fecha del préstamo
+- [x] Cobros: solo la cuota que se está cobrando
+- [x] Detalle: solo los pagos hechos
+- [x] Campo y columna "fecha del préstamo" (049), que Importar préstamos ya leía
+- [x] Acta notarial redactada para este método
+
+### Para confirmar con el cliente
+- [ ] La fecha límite del préstamo abierto ("iremos avanzando", 2026-09-17).
+      Hoy se proyectan 12 meses solo para tener vencimientos y un total
+- [ ] El nombre nuevo del método en la lista ("Préstamo abierto (interés
+      mensual, abonos a capital)")
+
+### Pendiente de probar a mano
+- [ ] Crear uno abierto: la cantidad de cuotas no deja escribir y el pagaré sale
+      con el total y la fecha
+- [ ] Cobrar el mes y abonar: el interés del mes siguiente baja y el capital del
+      final también
+- [ ] Un préstamo abierto creado ANTES de la 2.7.0 (si existe): su tabla vieja
+      queda, pero el detalle ahora muestra solo lo pagado
+
 ## Importar préstamos: Cancelar y duplicados (2.6.1)
 
 - [x] Botón Cancelar: limpia todo (pregunta; lo registrado queda)

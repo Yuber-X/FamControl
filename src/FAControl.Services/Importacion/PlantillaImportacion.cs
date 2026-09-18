@@ -52,7 +52,18 @@ public static class PlantillaImportacion
         ("Abierto (solo interés)", MetodoAmortizacion.SoloInteres),
         ("Interés fijo primero, capital después", MetodoAmortizacion.CapitalDiferido),
         ("Interés fijo primero, capital después (abierto a abonos)", MetodoAmortizacion.CapitalDiferidoAbierto),
+        ("Préstamo abierto (interés mensual, abonos a capital)", MetodoAmortizacion.FrancesAbierto),
+    ];
+
+    /// <summary>
+    /// Nombres VIEJOS que siguen valiendo al leer una plantilla. El método
+    /// cambió de nombre el 2026-09-17 y una plantilla que el cliente llenó
+    /// antes tiene que seguir entrando.
+    /// </summary>
+    private static readonly IReadOnlyList<(string Texto, MetodoAmortizacion Metodo)> MetodosViejos =
+    [
         ("Sistema francés abierto", MetodoAmortizacion.FrancesAbierto),
+        ("Sistema francés abierto (abonos a capital)", MetodoAmortizacion.FrancesAbierto),
     ];
 
     public static readonly IReadOnlyList<(string Texto, Modalidad Modalidad)> Frecuencias =
@@ -345,7 +356,7 @@ public static class PlantillaImportacion
         }
 
         var textoMetodo = Celda("Método").GetString().Trim();
-        MetodoAmortizacion? metodo = Metodos.FirstOrDefault(m =>
+        MetodoAmortizacion? metodo = Metodos.Concat(MetodosViejos).FirstOrDefault(m =>
             string.Equals(m.Texto, textoMetodo, StringComparison.OrdinalIgnoreCase)) is { Texto: not null } mm ? mm.Metodo : null;
         if (metodo is null && textoMetodo.Length > 0)
             avisos.Add(new(CamposImportacion.Metodo, NivelHallazgo.Advertencia,

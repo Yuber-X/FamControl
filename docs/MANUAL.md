@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.6.1 · Fecha de este manual: 14 de septiembre de 2026
+Versión del programa: 2.7.0 · Fecha de este manual: 14 de septiembre de 2026
 
 ---
 
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.6.1*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.7.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -335,6 +335,9 @@ Acá se arma un préstamo. Se llena en orden:
 5. **Modalidad** — diaria, semanal, quincenal o mensual
 6. **Método de cálculo** — ver el cuadro de abajo
 7. **Fecha de la primera cuota**
+8. **Fecha del préstamo** — el día que el cliente **recibió el dinero**. Viene
+   puesta en hoy; en un préstamo viejo que estás cargando, ponle la fecha
+   original. Es la que sale en el pagaré del préstamo abierto
 
 A medida que escribes, **abajo aparece la tabla de cuotas** con lo que va a
 pagar en cada una. Revísala con el cliente **antes** de guardar.
@@ -350,7 +353,28 @@ Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 | **Abierto (solo interés)** | Paga **solo el interés** todos los meses; el capital queda abierto | Montos grandes "a sola firma", que se renuevan |
 | **Interés fijo primero, capital después** | Los primeros meses solo interés; después empieza a bajar el capital | El trato de los clientes viejos (ver abajo) |
 | **Interés fijo primero, capital después (abierto a abonos)** | Igual que el anterior, pero si abona a capital, las cuotas que faltan bajan | Clientes que traen abonos grandes cuando pueden (ver abajo) |
-| **Sistema francés abierto (abonos a capital)** | Meses de solo interés y después cuota fija; si abona, termina antes | Clientes que depositan siempre lo mismo y a veces abonan de más |
+| **Préstamo abierto (interés mensual, abonos a capital)** | Paga el interés cada mes y abona a capital cuando quiere; **no tiene cuotas pactadas** | El trato abierto: montos grandes que el cliente va bajando a su ritmo |
+
+#### Préstamo abierto (interés mensual, abonos a capital)
+
+Es el préstamo **sin cuotas**: el cliente paga el interés del mes y abona a
+capital **cuando quiera y cuanto quiera**. Por eso, al elegirlo:
+
+- **La cantidad de cuotas se bloquea.** No se pacta un plazo. El sistema proyecta
+  12 meses para poder darte un total y para tener vencimientos con los que cobrar;
+  debajo del campo se explica.
+- **El pagaré sale sin cuadro de cuotas:** solo el monto prestado, la tasa, el
+  **total a pagar** y la **fecha del préstamo**, más una línea que aclara que el
+  total baja si el cliente abona antes.
+- **En Cobros** se muestra **solo la cuota que estás cobrando**, no una lista de
+  meses que nadie pactó.
+- **En el detalle del préstamo** se ven **solo los pagos hechos**. Lo que falta
+  está arriba, en *Saldo pendiente*, y baja con cada abono.
+- Cada abono baja el capital, el interés de los meses siguientes y el capital que
+  queda para el final.
+
+> 💡 Este método se guarda igual que antes en la base de datos: los préstamos
+> creados con él siguen abriéndose sin problema.
 
 #### Interés fijo primero, capital después
 
@@ -421,7 +445,7 @@ La diferencia está en **qué se ajusta** después del abono:
 | Método | Después de un abono… |
 |---|---|
 | **Interés fijo primero, capital después (abierto)** | El préstamo termina **en la misma fecha**, pero cada cuota **paga menos** |
-| **Sistema francés abierto** | La cuota **sigue igual**, va más a capital y el préstamo **termina antes** |
+| **Préstamo abierto (interés mensual)** | Bajan el interés de los meses que siguen y el **capital que queda para el final** |
 
 **Ejemplo real** — RD$1,000,000 al 5% mensual, 13 cuotas, 6 meses de solo
 interés. En el mes 7 el cliente trae RD$550,000: la cuota y un abono.
@@ -437,14 +461,14 @@ interés. En el mes 7 el cliente trae RD$550,000: la cuota y un abono.
 
 Desde el mes 8 el interés se saca sobre 500,000 y no sobre el millón.
 
-Con el **francés abierto**, en cambio, el cliente seguiría pagando la misma
-cuota de siempre; como el interés bajó, más dinero va a capital y **las últimas
-cuotas sobran**. El programa las deja **canceladas en cero** (no las borra) y el
-préstamo se da por pagado cuando termina de pagar las que quedan.
+Con el **préstamo abierto**, en cambio, el cliente paga solo el interés del mes
+—nada de capital— hasta que decide abonar. Cada abono baja el capital pendiente,
+así que el interés del mes siguiente es menor y el capital que queda para el
+final también.
 
-El recuadro de **¿desde qué cuota se cobra el capital?** también aparece con
-estos dos métodos. En el francés abierto, si no quieres meses de solo interés,
-elige la cuota **1**.
+El recuadro de **¿desde qué cuota se cobra el capital?** aparece con el método
+**interés fijo primero, capital después** (cerrado y abierto). En el préstamo
+abierto no: ahí nunca hay abono de capital pactado.
 
 > ⚠️ **Estos dos métodos no cambian los préstamos que ya existen.** Un préstamo
 > hecho con otro método sigue funcionando como el día que se firmó.
@@ -670,7 +694,8 @@ dice**:
 |---|---|
 | Los de tabla fija (interés fijo, francés, interés primero y capital después) | Paga el capital de las **próximas cuotas** y les perdona el interés |
 | **Abierto (solo interés)** | Baja la deuda y el interés de las cuotas que faltan |
-| **Los dos abiertos a abonos** | Baja la deuda y **recalcula las cuotas que faltan** |
+| **Interés fijo primero, capital después (abierto)** | Baja la deuda y **recalcula las cuotas que faltan**, con el mismo plazo |
+| **Préstamo abierto (interés mensual)** | Baja el capital, el interés de los meses que siguen y el capital que queda para el final |
 
 En los abiertos a abonos, antes de registrar, abajo de *"Así se aplica el pago"*
 el programa te dice cómo queda la próxima cuota: *"Con el abono, la cuota 8 pasa
