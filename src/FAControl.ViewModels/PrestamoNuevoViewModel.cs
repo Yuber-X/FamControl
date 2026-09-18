@@ -614,11 +614,48 @@ public partial class PrestamoNuevoViewModel : ObservableObject
 
     public bool PlazoEditable => !EsAbiertoSinCuotas;
 
+    /// <summary>Los meses que admite el abierto: 36 o 48 (cliente, 2026-09-17).</summary>
+    public IReadOnlyList<int> MesesAbierto { get; } = AmortizacionService.PlazosAbiertos;
+
+    [ObservableProperty] private int _mesesAbiertoSeleccionado = AmortizacionService.PlazoAbiertoPorDefecto;
+
+    /// <summary>
+    /// El interruptor que mandó el cliente (imagen de WhatsApp del 2026-09-17):
+    /// apagado, el préstamo no tiene fecha límite y los meses son solo la
+    /// proyección con la que se cobran los intereses; encendido, esos meses son
+    /// el plazo pactado y el pagaré y el acta lo dicen.
+    /// </summary>
+    [ObservableProperty] private bool _tieneFechaLimite;
+
     public string PlazoAyudaTexto => EsAbiertoSinCuotas
-        ? $"Préstamo abierto: no se pacta plazo. El sistema proyecta " +
-          $"{AmortizacionService.PlazoAbiertoPorDefecto} meses para dar un total en el pagaré; " +
-          "el cliente abona a capital cuando quiera y el total baja."
+        ? TieneFechaLimite
+            ? $"El préstamo vence a los {MesesAbiertoSeleccionado} meses: {FechaLimiteTexto}. " +
+              "Hasta entonces el cliente paga el interés de cada mes y abona a capital cuando quiera."
+            : $"Préstamo abierto sin fecha límite: el cliente paga el interés de cada mes y abona a " +
+              $"capital cuando quiera. Los {MesesAbiertoSeleccionado} meses son solo la proyección " +
+              "del sistema para cobrar los intereses y dar un total en el pagaré."
         : string.Empty;
+
+    /// <summary>La fecha en que vence, si se pactó una.</summary>
+    public string FechaLimiteTexto =>
+        AmortizacionService.FechaDeCuota(DateOnly.FromDateTime(FechaPrimerPago),
+            ModalidadSeleccionada?.Valor ?? Modalidad.Mensual, MesesAbiertoSeleccionado)
+            .ToString("dd/MM/yyyy", CulturaRd);
+
+    partial void OnMesesAbiertoSeleccionadoChanged(int value)
+    {
+        if (!EsAbiertoSinCuotas)
+            return;
+        PlazoTexto = value.ToString(CulturaRd);
+        OnPropertyChanged(nameof(PlazoAyudaTexto));
+        Recalcular();
+    }
+
+    partial void OnTieneFechaLimiteChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PlazoAyudaTexto));
+        Recalcular();
+    }
 
     /// <summary>
     /// Modo automático (marcado por defecto): el sistema propone un tercio del
@@ -717,10 +754,9 @@ public partial class PrestamoNuevoViewModel : ObservableObject
         OnPropertyChanged(nameof(EsAbiertoSinCuotas));
         OnPropertyChanged(nameof(PlazoEditable));
         OnPropertyChanged(nameof(PlazoAyudaTexto));
-        // El abierto no pacta plazo: se escribe el que usa el sistema para que
-        // el usuario vea de dónde sale el total, y no se puede cambiar.
+        // El abierto no pacta cuotas: el plazo sale del selector de meses.
         if (EsAbiertoSinCuotas)
-            PlazoTexto = AmortizacionService.PlazoAbiertoPorDefecto.ToString(CulturaRd);
+            PlazoTexto = MesesAbiertoSeleccionado.ToString(CulturaRd);
         Recalcular();
     }
     partial void OnFechaPrimerPagoChanged(DateTime value) => Recalcular();
@@ -1024,7 +1060,8 @@ public partial class PrestamoNuevoViewModel : ObservableObject
                 // exactamente la cuota con la que se calculó el preview.
                 CuotaInicioCapital: parametros.CuotaInicioCapital,
                 Notarial: DatosNotarialesDelFormulario(),
-                FechaPrestamo: DateOnly.FromDateTime(FechaPrestamo));
+                FechaPrestamo: DateOnly.FromDateTime(FechaPrestamo),
+                TieneFechaLimite: EsAbiertoSinCuotas && TieneFechaLimite);
 
             var (id, codigo) = await _prestamos.CrearAsync(solicitud, autorizacion);
 
@@ -1104,6 +1141,7 @@ public partial class PrestamoNuevoViewModel : ObservableObject
             MetodoAmortizacion = parametros.Metodo,
             FechaInicio = parametros.FechaPrimerPago,
             FechaPrestamo = DateOnly.FromDateTime(FechaPrestamo),
+            TieneFechaLimite = EsAbiertoSinCuotas && TieneFechaLimite,
             Garantia = string.IsNullOrWhiteSpace(Garantia) ? null : Garantia.Trim(),
             // Sin préstamo guardado no hay created_at: el acta usa la fecha
             // cargada o, si no hay, la de hoy.
@@ -1184,7 +1222,10 @@ public partial class PrestamoNuevoViewModel : ObservableObject
                 c.FechaVencimiento.ToString(Textos.FormatoFecha, CulturaRd),
                 c.MontoTotal))],
             FechaPrestamo: DateOnly.FromDateTime(FechaPrestamo),
-            SinPlanDeCuotas: parametros.Metodo.EsAbiertoSinCuotas());
+            SinPlanDeCuotas: parametros.Metodo.EsAbiertoSinCuotas(),
+            FechaLimite: parametros.Metodo.EsAbiertoSinCuotas() && TieneFechaLimite && tabla.Count > 0
+                ? tabla[^1].FechaVencimiento
+                : null);
     }
 
     private void Limpiar()

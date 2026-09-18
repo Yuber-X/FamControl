@@ -37,7 +37,12 @@ public record NuevoPrestamo(
     /// Cuándo se entregó el dinero (049). Opcional: NULL = no se indicó. El
     /// pagaré del método abierto la imprime, y si falta usa la del primer pago.
     /// </summary>
-    DateOnly? FechaPrestamo = null);
+    DateOnly? FechaPrestamo = null,
+    /// <summary>
+    /// Préstamo abierto (050): true = el plazo cargado es la fecha límite pactada.
+    /// En los demás métodos no se usa: el plazo siempre es el del contrato.
+    /// </summary>
+    bool TieneFechaLimite = false);
 
 /// <summary>
 /// Lo que el formulario de Nuevo Préstamo captura para el pagaré notarial

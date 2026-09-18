@@ -270,6 +270,11 @@ public class ContratoService
                 c.FechaVencimiento.ToString(FormatoFecha, CulturaRd),
                 c.MontoTotal))],
             FechaPrestamo: prestamo.FechaPrestamo,
-            SinPlanDeCuotas: prestamo.MetodoAmortizacion.EsAbiertoSinCuotas());
+            SinPlanDeCuotas: prestamo.MetodoAmortizacion.EsAbiertoSinCuotas(),
+            // La fecha límite no se guarda aparte: es el vencimiento de la
+            // última cuota del plazo pactado (050).
+            FechaLimite: prestamo.TieneFechaLimite && cuotas.Count > 0
+                ? cuotas.Max(c => c.FechaVencimiento)
+                : null);
 }
 

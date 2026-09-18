@@ -197,6 +197,72 @@ public class ContratoNotarialTests : IAsyncLifetime
         prestamo.RegistroTitulos.Should().Be("Registro de Títulos de Santiago");
     }
 
+    // ==================================================================
+    // Préstamo abierto: 36 o 48 meses, con o sin fecha límite (2026-09-17)
+    // ==================================================================
+
+    private Task<(long Id, string Codigo)> CrearAbiertoAsync(int meses, bool conFechaLimite) =>
+        _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 1_000_000m, 2m, meses, Modalidad.Mensual, MetodoAmortizacion.FrancesAbierto,
+            new DateOnly(2026, 5, 3), Garantia: null, Notas: null,
+            TieneFechaLimite: conFechaLimite));
+
+    [Fact]
+    public async Task ElAbiertoSinFechaLimite_NoLaImprimeYElActaLoDice()
+    {
+        var (id, _) = await CrearAbiertoAsync(36, conFechaLimite: false);
+
+        var prestamo = await _repo.ObtenerPorIdAsync(id);
+        prestamo!.PlazoCuotas.Should().Be(36);
+        prestamo.TieneFechaLimite.Should().BeFalse();
+
+        var pagare = await _contratos.ArmarPagareAsync(id);
+        pagare.SinPlanDeCuotas.Should().BeTrue("el pagaré abierto no lleva cuadro de cuotas");
+        pagare.FechaLimite.Should().BeNull();
+
+        var acta = await _contratos.ArmarNotarialAsync(id);
+        acta.Deuda.FechaLimite.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ElAbiertoConFechaLimite_LaCalculaDeLaUltimaCuota()
+    {
+        var (id, _) = await CrearAbiertoAsync(48, conFechaLimite: true);
+
+        var prestamo = await _repo.ObtenerPorIdAsync(id);
+        prestamo!.PlazoCuotas.Should().Be(48, "48 meses también vale");
+        prestamo.TieneFechaLimite.Should().BeTrue();
+
+        var cuotas = await _prestamos.ObtenerCuotasAsync(id);
+        var pagare = await _contratos.ArmarPagareAsync(id);
+
+        pagare.FechaLimite.Should().Be(cuotas.Max(c => c.FechaVencimiento));
+        pagare.FechaLimite.Should().Be(new DateOnly(2030, 4, 3), "48 meses desde el 03/05/2026");
+        pagare.FechaLimiteTexto.Should().Be("03/04/2030");
+    }
+
+    [Fact]
+    public async Task UnPlazoQueNoEs36Ni48_CaeAlMasCorto()
+    {
+        // Una importación vieja, o un préstamo abierto creado antes de la 2.7.1
+        var (id, _) = await CrearAbiertoAsync(13, conFechaLimite: false);
+
+        (await _repo.ObtenerPorIdAsync(id))!.PlazoCuotas
+            .Should().Be(AmortizacionService.PlazoAbiertoPorDefecto);
+    }
+
+    [Fact]
+    public async Task EnLosDemasMetodos_LaFechaLimiteNoSeGuarda()
+    {
+        // El interruptor es del abierto: en un préstamo de cuota fija el plazo
+        // SIEMPRE es el del contrato, así que la marca no debe quedar encendida.
+        var (id, _) = await _prestamos.CrearAsync(new NuevoPrestamo(
+            _clienteId, 250_000m, 5m, 24, Modalidad.Mensual, MetodoAmortizacion.CuotaFija,
+            new DateOnly(2026, 5, 3), Garantia: null, Notas: null, TieneFechaLimite: true));
+
+        (await _repo.ObtenerPorIdAsync(id))!.TieneFechaLimite.Should().BeFalse();
+    }
+
     [Fact]
     public async Task LaGarantiaLargaDelModelo_EntraCompleta()
     {

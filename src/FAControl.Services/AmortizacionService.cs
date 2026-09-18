@@ -72,13 +72,15 @@ public class AmortizacionService
     /// escribir cualquier otra (modo manual).
     /// </summary>
     /// <summary>
-    /// Plazo con el que se proyecta un préstamo ABIERTO, que por definición no
-    /// tiene uno pactado (2026-09-17). Un año: es lo que ya usaba Importar
-    /// préstamos con los papeles abiertos del cliente. Sirve para dar un total
-    /// en el pagaré y para que el préstamo tenga vencimientos con los que
-    /// cobrar; el día que el cliente acuerde una fecha límite, se cambia acá.
+    /// Los plazos del préstamo ABIERTO (cliente, 2026-09-17: "36 o 48 meses").
+    /// Con fecha límite son el plazo pactado; sin ella, la proyección con la que
+    /// el sistema arma los vencimientos para cobrar el interés y da un total en
+    /// el pagaré. No hay otros: son los dos tratos que usa el negocio.
     /// </summary>
-    public const int PlazoAbiertoPorDefecto = 12;
+    public static readonly IReadOnlyList<int> PlazosAbiertos = [36, 48];
+
+    /// <summary>El que viene puesto cuando no se elige (el más corto).</summary>
+    public const int PlazoAbiertoPorDefecto = 36;
 
     public static int CuotaInicioCapitalSugerida(int plazoCuotas)
     {

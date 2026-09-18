@@ -2,6 +2,19 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## El préstamo abierto: 36/48 meses y fecha límite (2.7.1)
+
+- [x] Selector de meses 36 o 48 (antes 12 fijos)
+- [x] Interruptor "Tiene fecha límite" (apagado por defecto), guardado en la base (050)
+- [x] Con fecha límite: renglón FECHA LÍMITE en el pagaré y la fecha en el acta
+- [x] Sin fecha límite: el papel dice que el capital se salda cuando el deudor abone
+- [x] Un plazo que no sea 36 ni 48 (importación vieja) cae al más corto
+
+### Pendiente de probar a mano
+- [ ] Crear uno con 48 meses y el interruptor encendido: el pagaré muestra la fecha
+      límite y el acta dice "a más tardar el ..."
+- [ ] El mismo con el interruptor apagado: no aparece la fecha en ningún papel
+
 ## El préstamo abierto sin cuotas (2.7.0)
 
 - [x] El método guardado como 'frances_abierto' pasa a ser interés mensual +

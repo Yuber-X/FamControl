@@ -39,7 +39,12 @@ public record PagareImpreso(
     /// el método abierto deja que el cliente abone cuando quiera, así que el
     /// pagaré muestra el total a pagar y la fecha del préstamo, sin la tabla.
     /// </summary>
-    bool SinPlanDeCuotas = false)
+    bool SinPlanDeCuotas = false,
+    /// <summary>
+    /// Fecha en que vence el préstamo abierto, si se pactó una (050). NULL = no
+    /// hay fecha límite: el papel no la menciona.
+    /// </summary>
+    DateOnly? FechaLimite = null)
 {
     /// <summary>
     /// La tasa guardada es mensual para todas las modalidades, EXCEPTO pago
@@ -52,6 +57,11 @@ public record PagareImpreso(
     public string FechaPrestamoTexto =>
         (FechaPrestamo ?? PrimerVencimiento)?.ToString("dd/MM/yyyy",
             System.Globalization.CultureInfo.GetCultureInfo("es-DO")) ?? "—";
+
+    /// <summary>La fecha límite para el papel, o vacío si no se pactó ninguna.</summary>
+    public string FechaLimiteTexto =>
+        FechaLimite?.ToString("dd/MM/yyyy",
+            System.Globalization.CultureInfo.GetCultureInfo("es-DO")) ?? string.Empty;
 
     /// <summary>La fecha de la primera cuota, si el préstamo tiene cuadro.</summary>
     private DateOnly? PrimerVencimiento =>

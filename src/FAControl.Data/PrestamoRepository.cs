@@ -28,14 +28,14 @@ public class PrestamoRepository
             INSERT INTO {DbNames.Prestamo}
               (codigo, ncf, cliente_id, vehiculo_id, monto_capital, moneda, tasa_interes, plazo_cuotas,
                modalidad, metodo_amortizacion, cuota_inicio_capital, fecha_inicio, fecha_prestamo,
-               garantia, estado, notas,
+               tiene_fecha_limite, garantia, estado, notas,
                acto_no, folio_no, fecha_acto, municipio_acto,
                deudor_sexo, deudor_nacionalidad, deudor_estado_civil, deudor_ocupacion,
                cuotas_exigibilidad, dias_gracia, mora_porcentaje, registro_titulos)
             VALUES
               (@codigo, @ncf, @clienteId, @vehiculoId, @montoCapital, @moneda, @tasaInteres, @plazoCuotas,
                @modalidad, @metodo, @cuotaInicioCapital, @fechaInicio, @fechaPrestamo,
-               @garantia, @estado, @notas,
+               @tieneFechaLimite, @garantia, @estado, @notas,
                @actoNo, @folioNo, @fechaActo, @municipioActo,
                @deudorSexo, @deudorNacionalidad, @deudorEstadoCivil, @deudorOcupacion,
                @cuotasExigibilidad, @diasGracia, @moraPorcentaje, @registroTitulos);
@@ -56,6 +56,7 @@ public class PrestamoRepository
         cmd.Parameters.AddWithValue("@fechaInicio", prestamo.FechaInicio.ToDateTime(TimeOnly.MinValue));
         cmd.Parameters.AddWithValue("@fechaPrestamo",
             prestamo.FechaPrestamo is { } fp ? fp.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@tieneFechaLimite", prestamo.TieneFechaLimite ? 1 : 0);
         cmd.Parameters.AddWithValue("@garantia", (object?)prestamo.Garantia ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@estado", EnumMap.ADb(prestamo.Estado));
         cmd.Parameters.AddWithValue("@notas", (object?)prestamo.Notas ?? DBNull.Value);
@@ -318,7 +319,7 @@ public class PrestamoRepository
         cmd.CommandText = $"""
             SELECT id, codigo, ncf, cliente_id, vehiculo_id, monto_capital, moneda, tasa_interes, plazo_cuotas,
                    modalidad, metodo_amortizacion, cuota_inicio_capital, fecha_inicio, fecha_prestamo,
-                   garantia, estado, notas, created_at, updated_at,
+                   tiene_fecha_limite, garantia, estado, notas, created_at, updated_at,
                    acto_no, folio_no, fecha_acto, municipio_acto,
                    deudor_sexo, deudor_nacionalidad, deudor_estado_civil, deudor_ocupacion,
                    cuotas_exigibilidad, dias_gracia, mora_porcentaje, registro_titulos,
@@ -352,6 +353,7 @@ public class PrestamoRepository
             FechaPrestamo = reader.IsDBNull(reader.GetOrdinal("fecha_prestamo"))
                 ? null
                 : DateOnly.FromDateTime(reader.GetDateTime("fecha_prestamo")),
+            TieneFechaLimite = reader.GetBoolean("tiene_fecha_limite"),
             Garantia = reader.IsDBNull(reader.GetOrdinal("garantia")) ? null : reader.GetString("garantia"),
             Estado = EnumMap.EstadoPrestamoDeDb(reader.GetString("estado")),
             Notas = reader.IsDBNull(reader.GetOrdinal("notas")) ? null : reader.GetString("notas"),

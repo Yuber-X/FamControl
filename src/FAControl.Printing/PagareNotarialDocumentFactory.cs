@@ -214,10 +214,31 @@ public static class PagareNotarialDocumentFactory
               $"por concepto de intereses y capital, calculada a una tasa de un " +
               $"{NumeroALetras.Porcentaje(n.TasaMensual)} de interés mensual";
 
-        return
+        var reconocimiento =
             $"Que reconoce que adeuda y pagará a {string.Join(", ", empresa)}, la suma de " +
             $"{NumeroALetras.PesosConCifra(d.MontoPrestado)}, dinero que {deudor} afirma haber " +
-            $"recibido, en calidad de préstamo, de manos de {quienEntrego}. {deudor} se compromete " +
+            $"recibido, en calidad de préstamo, de manos de {quienEntrego}. ";
+
+        // PRÉSTAMO ABIERTO (2026-09-17): no se pactan cuotas, así que el acta no
+        // puede hablar de "treinta y seis cuotas conforme al cuadro de pagos" —
+        // ese cuadro no existe. Lo obligatorio es el interés de cada mes; el
+        // capital se abona cuando el deudor quiera, con fecha límite o sin ella.
+        if (n.Metodo.EsAbiertoSinCuotas())
+        {
+            var cierre = n.Deuda.FechaLimite is { } limite
+                ? $", debiendo quedar saldado el capital a más tardar {NumeroALetras.FechaEnTexto(limite)}"
+                : ", sin fecha límite pactada para el pago del capital";
+            return reconocimiento +
+                $"{deudor} se compromete a pagar los intereses de cada período, calculados a una " +
+                $"tasa de un {NumeroALetras.Porcentaje(n.TasaMensual)} de interés mensual sobre el " +
+                $"capital pendiente, iniciando los pagos " +
+                $"{NumeroALetras.FechaEnTexto(n.FechaPrimerPago)}{cierre}. Cada cuota comprende " +
+                "únicamente los intereses del período, calculados sobre el capital pendiente." +
+                Abonos(n.Metodo, deudor);
+        }
+
+        return reconocimiento +
+            $"{deudor} se compromete " +
             $"a pagar en un plazo de {DescribirPlazo(n)}, de la manera siguiente: {comoSePaga}, " +
             $"iniciando los pagos {NumeroALetras.FechaEnTexto(n.FechaPrimerPago)} " +
             $"y concluyendo {NumeroALetras.FechaEnTexto(n.FechaUltimoPago)}." +
@@ -256,11 +277,11 @@ public static class PagareNotarialDocumentFactory
             // Abierto sin cuotas (2026-09-17): igual que el de solo interés, pero
             // el acta lo dice con todas las letras porque el pagaré ya no lleva
             // cuadro de pagos que mirar.
+            // El préstamo abierto: la frase de arriba ya dijo qué se paga cada mes
+            // y si hay fecha límite, así que acá va solo el derecho a abonar.
             MetodoAmortizacion.FrancesAbierto =>
-                " Cada cuota comprende únicamente los intereses del período, calculados sobre el " +
-                "capital pendiente, y el capital se pagará al final del plazo." + derecho +
-                ", y los intereses de los períodos siguientes se calcularán sobre el nuevo saldo, " +
-                "reduciéndose también el capital exigible al final.",
+                derecho + ", y los intereses de los períodos siguientes se calcularán sobre el " +
+                "nuevo saldo, reduciéndose también el capital exigible al final.",
             _ => string.Empty
         };
     }

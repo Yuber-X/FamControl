@@ -2,6 +2,28 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.7.1] — 2026-09-18 · El préstamo abierto: 36 o 48 meses y fecha límite opcional
+
+Segundo pedido del cliente (2026-09-17, por WhatsApp, con la imagen de un
+interruptor ON/OFF): el pagaré abierto puede tener o no tener fecha límite.
+
+### Agregado
+
+- **Meses del préstamo abierto: 36 o 48**, en un selector al elegir el método (antes
+  el sistema proyectaba 12 fijos). Es el plazo con el que arma los vencimientos
+  para cobrar el interés y con el que calcula el total del pagaré.
+- **Interruptor "Tiene fecha límite"** (apagado de fábrica):
+  - **apagado:** el préstamo no vence; esos meses son solo la proyección interna y
+    los papeles no la mencionan. El pagaré dice *"no se pactó fecha límite: el
+    capital se salda cuando el deudor lo abone"* y el acta, lo mismo;
+  - **encendido:** esos meses son el plazo pactado. La pantalla muestra en qué
+    fecha vence, el pagaré agrega el renglón **FECHA LÍMITE** y el acta dice que
+    el capital debe quedar saldado a más tardar ese día.
+  Se guarda en la base (migración 050, se aplica sola al abrir).
+- El acta del préstamo abierto se redactó de nuevo: ya no habla de "cuotas conforme
+  al cuadro de pagos" —ese cuadro no existe en este método— sino de los intereses
+  de cada período y del capital que se abona cuando el deudor quiera.
+
 ## [2.7.0] — 2026-09-17 · El préstamo abierto, sin cuotas
 
 Pedido de Verónica (2026-09-17): ese préstamo no lleva cuotas. El cliente paga

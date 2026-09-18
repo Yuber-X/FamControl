@@ -46,10 +46,14 @@ public class PrestamoService
         solicitud.Metodo.EsAbiertoSinCuotas() && solicitud.Modalidad != Modalidad.PagoUnico
             ? solicitud with
             {
-                PlazoCuotas = AmortizacionService.PlazoAbiertoPorDefecto,
+                // 36 o 48 meses y nada más (cliente, 2026-09-17). Cualquier otro
+                // número —una importación vieja, por ejemplo— cae al más corto.
+                PlazoCuotas = AmortizacionService.PlazosAbiertos.Contains(solicitud.PlazoCuotas)
+                    ? solicitud.PlazoCuotas
+                    : AmortizacionService.PlazoAbiertoPorDefecto,
                 CuotaInicioCapital = null
             }
-            : solicitud;
+            : solicitud with { TieneFechaLimite = false };
 
     /// <summary>
     /// Crea el préstamo completo de forma atómica:
@@ -140,6 +144,8 @@ public class PrestamoService
                 // Cuándo se entregó el dinero (049). Opcional: el pagaré del
                 // método abierto la imprime porque ahí no hay cuadro de cuotas.
                 FechaPrestamo = solicitud.FechaPrestamo,
+                // Solo el abierto lo usa: dice si esos meses son plazo pactado (050)
+                TieneFechaLimite = solicitud.TieneFechaLimite,
                 // Garantía: la del formulario o, en un crédito vehicular, el propio vehículo.
                 Garantia = string.IsNullOrWhiteSpace(solicitud.Garantia) && vehiculo is not null
                     ? $"Vehículo {vehiculo.Codigo} — {vehiculo.Descripcion}"

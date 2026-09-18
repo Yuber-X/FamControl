@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.7.0 · Fecha de este manual: 14 de septiembre de 2026
+Versión del programa: 2.7.1 · Fecha de este manual: 18 de septiembre de 2026
 
 ---
 
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.7.0*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.7.1*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -360,12 +360,20 @@ Debajo del combo, el programa explica en una línea el que elegiste. En corto:
 Es el préstamo **sin cuotas**: el cliente paga el interés del mes y abona a
 capital **cuando quiera y cuanto quiera**. Por eso, al elegirlo:
 
-- **La cantidad de cuotas se bloquea.** No se pacta un plazo. El sistema proyecta
-  12 meses para poder darte un total y para tener vencimientos con los que cobrar;
-  debajo del campo se explica.
+- **La cantidad de cuotas se bloquea** y en su lugar aparece un recuadro con dos
+  cosas:
+  - **Meses: 36 o 48.** Es el plazo con el que el sistema arma los vencimientos
+    para cobrar el interés y con el que calcula el total del pagaré.
+  - **Tiene fecha límite** (un interruptor, apagado de fábrica). Apagado, el
+    préstamo **no tiene fecha de vencimiento**: esos meses son solo la proyección
+    interna y el papel no los menciona. Encendido, esos meses **son el plazo
+    pactado**: debajo se ve en qué fecha vence, y esa fecha sale en el pagaré y
+    en el acta.
 - **El pagaré sale sin cuadro de cuotas:** solo el monto prestado, la tasa, el
-  **total a pagar** y la **fecha del préstamo**, más una línea que aclara que el
-  total baja si el cliente abona antes.
+  **total a pagar**, la **fecha del préstamo** y —si se pactó— la **fecha
+  límite**, más una línea que aclara que el total baja si el cliente abona antes.
+  Sin fecha límite, el papel lo dice: *"el capital se salda cuando el deudor lo
+  abone"*.
 - **En Cobros** se muestra **solo la cuota que estás cobrando**, no una lista de
   meses que nadie pactó.
 - **En el detalle del préstamo** se ven **solo los pagos hechos**. Lo que falta

@@ -246,6 +246,7 @@ CREATE TABLE prestamo (
   cuota_inicio_capital INT UNSIGNED NULL,
   fecha_inicio        DATE          NOT NULL,     -- fecha del primer pago (hora local del negocio)
   fecha_prestamo      DATE          NULL,         -- 049: cuando se entrego el dinero (NULL = no se sabe)
+  tiene_fecha_limite  TINYINT(1)    NOT NULL DEFAULT 0,  -- 050: el prestamo abierto pacta fecha de vencimiento
   -- TEXT y no VARCHAR(255) (044): la descripcion legal de un inmueble no entra
   -- en 255 caracteres (la del modelo del cliente mide casi 400).
   garantia            TEXT          NULL,

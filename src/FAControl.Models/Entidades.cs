@@ -118,6 +118,13 @@ public class Prestamo
     /// el pagaré del método abierto la imprime porque ahí no hay cuotas.
     /// </summary>
     public DateOnly? FechaPrestamo { get; set; }
+
+    /// <summary>
+    /// Solo en el préstamo ABIERTO (050): true = los meses cargados son un plazo
+    /// PACTADO y el pagaré y el acta lo dicen; false = no hay fecha límite y el
+    /// plazo es apenas la proyección con la que el sistema arma los vencimientos.
+    /// </summary>
+    public bool TieneFechaLimite { get; set; }
     /// <summary>
     /// La garantía tal como la describe el acta. Es TEXT en la base desde 044:
     /// la descripción legal de un inmueble (solar, superficie, designación

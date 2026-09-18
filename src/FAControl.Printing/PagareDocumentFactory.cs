@@ -66,14 +66,20 @@ public static class PagareDocumentFactory
 
         Fila("TOTAL A PAGAR", $"$R.D {p.TotalAPagar.ToString("N2", CulturaRd)}");
         Fila("FECHA DEL PRÉSTAMO", p.FechaPrestamoTexto);
+        // Solo si se pactó una (050): un préstamo abierto normalmente no la tiene
+        if (p.FechaLimite is not null)
+            Fila("FECHA LÍMITE", p.FechaLimiteTexto);
 
         var bloque = new Section();
         bloque.Blocks.Add(caja);
         bloque.Blocks.Add(Parrafo(
-            "Este préstamo es ABIERTO: no tiene cuadro de cuotas fijas. Puedo abonar a capital " +
-            "cuando quiera y cuanto quiera; cada abono se hace constar en un recibo, reduce el " +
-            "capital pendiente y, con él, el interés de los períodos siguientes. Si abono antes, " +
-            "el total indicado arriba disminuye.",
+            "Este préstamo es ABIERTO: no tiene cuadro de cuotas fijas. Pago el interés de cada " +
+            "mes y puedo abonar a capital cuando quiera y cuanto quiera; cada abono se hace " +
+            "constar en un recibo, reduce el capital pendiente y, con él, el interés de los " +
+            "períodos siguientes. Si abono antes, el total indicado arriba disminuye." +
+            (p.FechaLimite is null
+                ? " No se pactó fecha límite: el capital se salda cuando el deudor lo abone."
+                : " En la fecha límite indicada debe quedar saldado el capital pendiente."),
             11, FontWeights.Normal, espacioDespues: 16));
         return bloque;
     }
