@@ -109,8 +109,12 @@ public class MetodosAbiertosCobroTests : IAsyncLifetime
         cuotas[^1].SaldoDespues.Should().Be(0m);
         cuotas.Sum(c => c.Capital).Should().Be(1_000_000m);
 
-        resultado.Recibo.SaldoRestantePrestamo.Should().Be(cuotas.Skip(7).Sum(c => c.MontoTotal),
-            "el recibo dice lo que de verdad falta, con el interés ya rebajado");
+        // El recibo dice el CAPITAL pendiente (2026-09-23): 1,000,000 menos los
+        // 500,000 ya cobrados. Los 483,333.31 de intereses que quedan por venir
+        // NO se suman: al deudor le parecía que debía mucho más de lo prestado.
+        resultado.Recibo.SaldoRestantePrestamo.Should().Be(500_000m);
+        resultado.Recibo.SaldoRestantePrestamo.Should().Be(cuotas.Skip(7).Sum(c => c.Capital),
+            "es el capital que queda repartido en las cuotas que faltan");
 
         (await DescripcionDelUltimoCobroAsync()).Should()
             .Contain("abono de 357,142.86 DOP a capital en la cuota 7")

@@ -136,7 +136,10 @@ public class FlujoPrestamoPagoTests : IAsyncLifetime
         abono.Pagos[0].MontoInteres.Should().Be(400m);
         abono.Pagos[0].MontoCapital.Should().Be(0m);
         abono.PrestamoQuedoPagado.Should().BeFalse();
-        abono.Recibo.SaldoRestantePrestamo.Should().Be(18_800m);
+        // El recibo dice el CAPITAL que falta, sin los intereses de las cuotas
+        // que vienen (pedido del cliente, 2026-09-23). Este abono fue todo a
+        // interés, así que el capital sigue entero.
+        abono.Recibo.SaldoRestantePrestamo.Should().Be(12_000m);
 
         // ========== 3. Adelanto de 2,800: completa la cuota 1 y abona a la 2 ==========
         var adelanto = await _pagos.RegistrarPagoAsync(new SolicitudPago(
@@ -160,7 +163,7 @@ public class FlujoPrestamoPagoTests : IAsyncLifetime
         liquidacion.Recibo.TotalPagado.Should().Be(10_000m);
         liquidacion.Recibo.InteresExonerado.Should().Be(6_000m);
         liquidacion.PrestamoQuedoPagado.Should().BeTrue();
-        liquidacion.Recibo.SaldoRestantePrestamo.Should().Be(0m);
+        liquidacion.Recibo.SaldoRestantePrestamo.Should().Be(0m, "se saldó el capital completo");
 
         var prestamoFinal = await _prestamos.ObtenerPorIdAsync(prestamoId);
         prestamoFinal!.Estado.Should().Be(EstadoPrestamo.Pagado);

@@ -295,8 +295,6 @@ public class PagoService
             // necesita el recalculo del prestamo abierto): leerlo al final
             // devolveria el saldo YA descontado y el recibo restaria el cobro
             // dos veces.
-            var saldoAntes = cuotas.Sum(c => c.SaldoPendiente);
-
             var pagosInsertados = new List<Pago>();
             var lineas = new List<ReciboLinea>();
 
@@ -404,13 +402,17 @@ public class PagoService
                 lineas,
                 totalPagado,
                 solicitud.MetodoPago,
-                // En un método abierto el abono también baja el interés de lo
-                // que viene, así que el saldo se lee de las cuotas ya
-                // reprogramadas y no se deduce restando.
-                abierta is not null
-                    ? cuotas.Where(c => c.Estado is not (EstadoCuota.Pagada or EstadoCuota.Cancelada))
-                        .Sum(c => Math.Max(0m, c.SaldoPendiente))
-                    : Math.Max(0m, saldoAntes - totalPagado - interesExonerado),
+                // SOLO CAPITAL (pedido del cliente, 2026-09-23). Antes se
+                // imprimía todo lo que faltaba —capital MÁS los intereses de
+                // las cuotas por venir—, y al deudor le parecía que debía
+                // mucho más de lo prestado.
+                //
+                // Se suma el capital que le falta a cada cuota VIVA: `cuotas`
+                // solo trae las impagas (FOR UPDATE), y las que ya se pagaron
+                // no deben capital. Las canceladas en cero de un método
+                // abierto tampoco. Sirve igual después de un abono, porque el
+                // bucle ya dejó las cuotas reprogramadas en memoria.
+                cuotas.Where(c => c.Estado != EstadoCuota.Cancelada).Sum(CapitalPendiente),
                 interesExonerado,
                 solicitud.Notas,
                 SesionActual.Nombre,

@@ -2,6 +2,12 @@
 
 > Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
 
+## El recibo muestra solo el capital (2.7.3)
+
+- [x] "Saldo restante" del recibo = capital pendiente, sin los intereses por venir
+- [x] La etiqueta ahora dice "Saldo restante (capital)"
+- [ ] Probar a mano: cobrar una cuota y comparar el recibo con el capital del préstamo
+
 ## Cantidad de cuotas oculta en el préstamo abierto (2.7.2)
 
 - [x] El campo desaparece (Collapsed: tampoco se llega con Tab) y vuelve al

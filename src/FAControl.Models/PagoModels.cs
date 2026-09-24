@@ -55,6 +55,10 @@ public record ReciboPago(
     IReadOnlyList<ReciboLinea> Lineas,
     decimal TotalPagado,
     MetodoPago MetodoPago,
+    /// <summary>
+    /// CAPITAL que queda debiendo después de este cobro, sin los intereses de
+    /// las cuotas que faltan (pedido del cliente, 2026-09-23).
+    /// </summary>
     decimal SaldoRestantePrestamo,
     decimal InteresExonerado,
     string? Notas,

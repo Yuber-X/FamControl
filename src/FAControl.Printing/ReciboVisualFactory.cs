@@ -72,7 +72,9 @@ public static class ReciboVisualFactory
         panel.Children.Add(Fila("TOTAL PAGADO:", Moneda(recibo.TotalPagado), negrita: true));
         if (recibo.InteresExonerado > 0m)
             panel.Children.Add(Fila("Interés exonerado:", Moneda(recibo.InteresExonerado)));
-        panel.Children.Add(Fila("Saldo restante:", Moneda(recibo.SaldoRestantePrestamo)));
+        // "(capital)" a propósito (2026-09-23): es el capital que queda
+        // debiendo, sin los intereses de las cuotas que faltan.
+        panel.Children.Add(Fila("Saldo restante (capital):", Moneda(recibo.SaldoRestantePrestamo)));
 
         if (!string.IsNullOrWhiteSpace(recibo.Notas))
         {

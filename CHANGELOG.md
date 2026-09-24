@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.7.3] — 2026-09-23 · El recibo muestra el capital, no el capital con intereses
+
+Pedido del cliente (2026-09-23, con foto del recibo R-000073).
+
+### Cambiado
+
+- **Recibo de pago › "Saldo restante".** Antes sumaba el capital **más** los
+  intereses de todas las cuotas que faltaban: en el recibo del préstamo P-0031
+  decía RD$ 1,843,086.47 sobre un préstamo de RD$ 1,102,126.00. Ahora muestra
+  solo el **capital pendiente** (en ese caso, RD$ 1,084,168.52) y la etiqueta lo
+  dice: **"Saldo restante (capital)"**.
+  Sale del capital que le falta a cada cuota viva, así que vale igual en los
+  préstamos abiertos, donde un abono reescribe las cuotas que quedan.
+
 ## [2.7.2] — 2026-09-18 · Sin "Cantidad de cuotas" en el préstamo abierto
 
 ### Cambiado

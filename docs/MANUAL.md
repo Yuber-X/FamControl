@@ -1,7 +1,7 @@
 ﻿# Manual de usuario — FAControl
 
 **Familia Almonte Auto Import SRL**
-Versión del programa: 2.7.2 · Fecha de este manual: 18 de septiembre de 2026
+Versión del programa: 2.7.3 · Fecha de este manual: 23 de septiembre de 2026
 
 ---
 
@@ -158,7 +158,7 @@ te deja elegir en cuál de las tres oficinas vas a trabajar.
 **Haz clic en la tarjeta** de la oficina donde vas a trabajar. Eso es todo.
 
 **Arriba a la derecha** está la **versión** de FAControl (por ejemplo *Versión
-2.7.2*). Es lo primero que hay que mirar si una computadora se comporta distinto
+2.7.3*). Es lo primero que hay que mirar si una computadora se comporta distinto
 que otra: casi siempre es que no se actualizó. Si esa computadora está más
 atrasada que otra de la red, FAControl además **lo avisa al abrir**.
 
@@ -671,6 +671,11 @@ en el **saldo pendiente**.
 ```
 
 El programa **imprime el recibo** solo. Ese papel es del cliente.
+
+En el recibo, **"Saldo restante (capital)"** es el **capital** que el cliente
+todavía debe, sin los intereses de las cuotas que faltan. Es a propósito: el
+interés de un mes que aún no llegó no se debe todavía, y sumarlo hacía que el
+papel dijera un número mucho más grande que lo prestado.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
