@@ -102,12 +102,27 @@ public static class MetodosAmortizacion
             or MetodoAmortizacion.CapitalDiferidoAbierto;
 
     /// <summary>
-    /// Un abono a capital reprograma las cuotas que no han vencido (en vez de
-    /// pagar las próximas y exonerar su interés, que es lo que hace en los
-    /// métodos de tabla cerrada).
+    /// Un abono a capital reprograma las cuotas que no han vencido: baja el
+    /// saldo y reescribe lo que falta.
+    ///
+    /// AHORA ES SIEMPRE TRUE, y queda como método por si algún producto futuro
+    /// necesita lo contrario. Hasta el 2026-10-02 solo valía para los dos
+    /// métodos abiertos; en los de tabla cerrada el abono PAGABA las próximas
+    /// cuotas y les EXONERABA el interés.
+    ///
+    /// Eso fue lo que reclamó el cliente el 2026-10-01, con el recibo R-000077
+    /// del préstamo P-0004 (francés sobre saldo) en la mano: "hay que arreglar
+    /// esa parte de que exoneré interés que no debería hacerlo, solo debería
+    /// abonar a capital sin exonerar intereses". El recibo decía "Interés
+    /// exonerado: RD$ 3,901.40" — plata que el negocio regalaba sin quererlo.
+    ///
+    /// La regla nueva, confirmada por Yuber el 2026-10-02: se cobra la cuota
+    /// que toca —y queda pagada—, el abono baja el capital, y las cuotas que
+    /// siguen se recalculan sobre el saldo nuevo. Nadie adelanta cuotas y nadie
+    /// exonera nada. Cómo se recalcula depende del método: ver
+    /// <see cref="ReprogramacionAbierta.Reprogramar"/>.
     /// </summary>
-    public static bool ReprogramaConAbonos(this MetodoAmortizacion metodo) =>
-        metodo is MetodoAmortizacion.CapitalDiferidoAbierto or MetodoAmortizacion.FrancesAbierto;
+    public static bool ReprogramaConAbonos(this MetodoAmortizacion metodo) => true;
 
     /// <summary>
     /// PRÉSTAMO ABIERTO SIN CUOTAS (pedido de Verónica, 2026-09-17). El cliente

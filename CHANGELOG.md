@@ -2,6 +2,52 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.7.4] — 2026-10-02 · El abono a capital ya no exonera interés
+
+Pedido del cliente (2026-10-01, con el recibo R-000077 del préstamo P-0004 en
+la mano): *"hay que arreglar esa parte de que exoneré interés que no debería
+hacerlo, solo debería abonar a capital sin exonerar intereses"*. Ese recibo
+decía **"Interés exonerado: RD$ 3,901.40"** sobre un cobro de 18,000.
+
+### Cambiado
+
+- **Un abono a capital ya no adelanta cuotas ni perdona interés, en NINGÚN
+  método.** Hasta ahora, en los de tabla cerrada (francés, cuota fija, capital
+  diferido, solo interés), el abono pagaba el capital de las próximas cuotas y
+  les exoneraba el interés: el negocio regalaba esa plata sin quererlo. Ahora
+  pasa lo mismo que en los métodos abiertos desde septiembre: **se cobra la
+  cuota que toca —y queda pagada—, el abono baja el capital, y las cuotas que
+  siguen se recalculan sobre el saldo nuevo.** El plazo no cambia: baja lo que
+  se paga por mes, no la cantidad de meses.
+- **Cómo se recalcula, según el método** (regla confirmada por Yuber el
+  2026-10-02):
+  - **Francés** — la cuota se vuelve a nivelar sobre el saldo rebajado, con la
+    misma fórmula que armó la tabla. Cuota pareja, que es su definición.
+  - **Cuota fija** (interés simple dominicano) — el interés se pactó sobre el
+    capital original y no depende del saldo: se reparte solo el capital y el
+    interés de cada cuota queda igual. Bajarlo sería regalar interés por la
+    puerta de atrás.
+  - **Solo interés** y **francés abierto** — cada cuota que falta es el interés
+    del saldo y el capital se paga al final; el abono baja los dos.
+  - **Capital diferido** — capital restante ÷ cuotas que faltan, interés sobre
+    el saldo (ya era así en su versión abierta).
+- **El recibo del cliente ya no imprime "Interés exonerado".** Es información
+  para quien cobra, no para el deudor (pedido de Yuber): sigue en la auditoría,
+  en las notas del pago y en el historial. Hoy solo lo produce la liquidación
+  anticipada, donde la exoneración sí es real y buscada.
+
+> ⚠️ **Esto reemplaza la regla del 2026-09-14**, cuando se pidió que la cuota
+> siguiente saliera "Pagada" si el abono alcanzaba para cubrirla. Ya no se
+> adelanta ninguna cuota, así que esa situación no vuelve a darse.
+
+### Nota sobre el "Saldo restante" del recibo
+
+El recibo de la foto también mostraba `Saldo restante:` sin la palabra
+"(capital)". **Eso ya estaba corregido en la 2.7.3** (23-09): el saldo del
+recibo es solo capital desde esa versión. Que el papel del 01-10 saliera con la
+etiqueta vieja significa que **esa PC seguía con una versión anterior a la
+2.7.3** — el actualizador de septiembre no llegó a instalarse.
+
 ## [2.7.3] — 2026-09-23 · El recibo muestra el capital, no el capital con intereses
 
 Pedido del cliente (2026-09-23, con foto del recibo R-000073).

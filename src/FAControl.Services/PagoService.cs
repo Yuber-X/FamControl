@@ -112,88 +112,6 @@ public class PagoService
     }
 
     /// <summary>
-    /// Cobro con ABONO A CAPITAL (cliente 2026-07-17): el monto base paga las
-    /// cuotas en orden (interés + capital, como siempre), y el abono se aplica
-    /// EXTRA sobre el capital de las siguientes cuotas —soonest first—
-    /// EXONERANDO su interés. Es una liquidación parcial: el cliente adelanta
-    /// capital y se ahorra los intereses de lo que adelantó.
-    ///
-    /// El abono nunca puede exceder el capital pendiente del préstamo.
-    /// </summary>
-    public static List<AplicacionPago> DistribuirConAbono(
-        decimal montoBase, decimal abono, IReadOnlyList<Cuota> cuotasImpagas, DateOnly hoy)
-    {
-        if (abono < 0m)
-            throw new ArgumentException("El abono no puede ser negativo.", nameof(abono));
-        if (cuotasImpagas.Count == 0)
-            throw new ArgumentException("El préstamo no tiene cuotas pendientes de cobro.", nameof(cuotasImpagas));
-
-        // 1) El monto base se distribuye como siempre (paga cuota, adelanta la siguiente)
-        var aplicaciones = montoBase > 0m
-            ? DistribuirPago(montoBase, cuotasImpagas)
-            : [];
-        if (abono == 0m)
-            return aplicaciones;
-
-        // Capital que el monto base ya cubrió en cada cuota (para no cobrarlo dos veces)
-        var capitalYaAplicado = aplicaciones.ToDictionary(a => a.Cuota.Id, a => a.CapitalAplicado);
-
-        // 2) El abono va al capital de las cuotas que aún tienen capital pendiente,
-        //    de la más próxima a la más lejana, exonerando su interés.
-        var restante = abono;
-        foreach (var cuota in cuotasImpagas)
-        {
-            if (restante <= 0m)
-                break;
-
-            var yaAplicado = capitalYaAplicado.GetValueOrDefault(cuota.Id, 0m);
-            var capitalPendiente = CapitalPendiente(cuota) - yaAplicado;
-            if (capitalPendiente <= 0m)
-                continue;
-
-            var aplicarCapital = Math.Min(restante, capitalPendiente);
-            var quedaPagada = aplicarCapital == capitalPendiente;
-            // Si esta cuota ya recibió pago base, se fusiona; si no, es nueva
-            var existente = aplicaciones.FirstOrDefault(a => a.Cuota.Id == cuota.Id);
-            var interesExonerado = quedaPagada ? InteresPendiente(cuota) : 0m;
-
-            if (existente is not null)
-                aplicaciones[aplicaciones.IndexOf(existente)] = existente with
-                {
-                    MontoAplicado = existente.MontoAplicado + aplicarCapital,
-                    CapitalAplicado = existente.CapitalAplicado + aplicarCapital,
-                    QuedaPagada = existente.QuedaPagada || quedaPagada,
-                    InteresExonerado = existente.InteresExonerado + interesExonerado
-                };
-            else
-                aplicaciones.Add(new AplicacionPago(
-                    cuota, aplicarCapital, 0m, aplicarCapital, quedaPagada,
-                    InteresExonerado: interesExonerado));
-
-            restante -= aplicarCapital;
-        }
-
-        if (restante > 0m)
-        {
-            // El tope NO es el capital del préstamo: es el que queda DESPUÉS de
-            // lo que el monto base ya cubrió. Antes el mensaje mostraba el
-            // capital total y podía decir cosas como "el abono (333.33) excede
-            // el capital pendiente (1,000.00)" —que no se entiende, porque no lo
-            // excede— cuando lo que pasaba era que el cobro base se lo había
-            // llevado entero.
-            var disponible = cuotasImpagas.Sum(CapitalPendiente)
-                             - capitalYaAplicado.Values.Sum();
-            throw new ArgumentException(disponible <= 0m
-                ? $"El cobro ya cubre todo el capital pendiente, así que no queda nada para abonar. " +
-                  $"Quita el abono de {abono:N2} o cobra menos."
-                : $"El abono ({abono:N2}) pasa el capital que queda por abonar ({disponible:N2}) " +
-                  $"después de aplicar el cobro.");
-        }
-
-        return aplicaciones;
-    }
-
-    /// <summary>
     /// Monto necesario para liquidar hoy: cuotas vencidas o vigentes pagan su
     /// saldo completo; cuotas futuras pagan SOLO su capital pendiente
     /// (el interés futuro se exonera).
@@ -261,21 +179,20 @@ public class PagoService
             if (cuotas.Count == 0)
                 throw new InvalidOperationException($"El préstamo {prestamo.Codigo} no tiene cuotas pendientes.");
 
-            // En los métodos abiertos a abonos (2026-09-11) el abono no paga
-            // cuotas: baja el saldo y reprograma las que faltan. Ver
+            // El abono NUNCA paga cuotas: baja el saldo y reprograma las que
+            // faltan (2026-10-02; hasta entonces en los métodos de tabla
+            // cerrada adelantaba cuotas y les exoneraba el interés). Ver
             // ReprogramacionAbierta.
             DistribucionAbierta? abierta = null;
             List<AplicacionPago> aplicaciones;
             if (solicitud.EsLiquidacion)
                 aplicaciones = DistribuirLiquidacion(cuotas, hoy);
-            else if (solicitud.AbonoCapital > 0m && prestamo.MetodoAmortizacion.ReprogramaConAbonos())
+            else if (solicitud.AbonoCapital > 0m)
             {
                 abierta = ReprogramacionAbierta.DistribuirConAbono(
                     solicitud.Monto, solicitud.AbonoCapital, cuotas, hoy);
                 aplicaciones = abierta.Aplicaciones;
             }
-            else if (solicitud.AbonoCapital > 0m)
-                aplicaciones = DistribuirConAbono(solicitud.Monto, solicitud.AbonoCapital, cuotas, hoy);
             else
                 aplicaciones = DistribuirPago(solicitud.Monto, cuotas);
 
@@ -351,9 +268,16 @@ public class PagoService
 
             // Recalculo del interes sobre el capital rebajado (pedido del
             // cliente 2026-08-27). Ver RecalcularInteresAbiertoAsync.
+            //
+            // Si hubo abono, la reprogramación de arriba YA dejó las cuotas que
+            // faltan con el interés del saldo nuevo: volver a recalcular acá
+            // sería pisar lo mismo dos veces (y en el préstamo abierto, con el
+            // capital ya movido, podría dar otro número).
             var capitalAbonado = aplicaciones.Sum(a => a.CapitalAplicado);
-            var interesRecalculado = await RecalcularInteresAbiertoAsync(
-                prestamo, cuotas, capitalAbonado, hoy, conexion, transaccion, ct);
+            var interesRecalculado = abierta is not null
+                ? null
+                : await RecalcularInteresAbiertoAsync(
+                    prestamo, cuotas, capitalAbonado, hoy, conexion, transaccion, ct);
 
             // Si no queda ninguna cuota por cobrar, el préstamo queda pagado. Se
             // mira el estado de las cuotas y no solo el reparto: en un método

@@ -1,4 +1,4 @@
-using FAControl.Models;
+﻿using FAControl.Models;
 
 namespace FAControl.Services;
 
@@ -34,12 +34,14 @@ public sealed record CuotaReprogramada(
 ///    se acorta. Las cuotas que sobran quedan canceladas en cero.
 ///  - El interés pagado NO rebaja capital; solo los abonos.
 ///
-/// EN QUÉ SE DIFERENCIA DEL ABONO DE SIEMPRE. En los métodos de tabla cerrada
-/// (<see cref="PagoService.DistribuirConAbono"/>) el abono PAGA las próximas
-/// cuotas y les exonera el interés: el cliente adelanta cuotas. Aquí eso
-/// estaría mal: en la tabla del cliente, después de abonar 500,000 en el mes 7,
-/// el mes 8 se sigue cobrando (25,000 de interés + 83,333.33 de capital). El
-/// abono no paga cuotas: BAJA EL SALDO, y con el saldo baja todo lo que viene.
+/// DESDE EL 2026-10-02 ESTO VALE PARA TODOS LOS MÉTODOS. Antes, en los de
+/// tabla cerrada, el abono PAGABA las próximas cuotas y les EXONERABA el
+/// interés: el cliente adelantaba cuotas y el negocio regalaba ese interés sin
+/// quererlo. El cliente lo reclamó con el recibo R-000077 en la mano ("solo
+/// debería abonar a capital sin exonerar intereses") y Yuber fijó la regla: se
+/// cobra la cuota que toca, el abono baja el capital, y lo que sigue se
+/// recalcula. El abono no paga cuotas: BAJA EL SALDO, y con el saldo baja todo
+/// lo que viene.
 ///
 /// CÓMO SE REGISTRA. El abono se suma al capital de la cuota que se está
 /// cobrando (la "cuota del abono") y se cobra ahí mismo, así que esa cuota
@@ -145,9 +147,6 @@ public static class ReprogramacionAbierta
         Modalidad modalidad, int? cuotaInicioCapital,
         IReadOnlyList<Cuota> cuotasImpagas, DistribucionAbierta distribucion)
     {
-        if (!metodo.ReprogramaConAbonos())
-            throw new InvalidOperationException($"El método {metodo} no reprograma con abonos.");
-
         var abono = distribucion.Abono;
         var cambios = new List<CuotaReprogramada>();
 
@@ -181,11 +180,33 @@ public static class ReprogramacionAbierta
             ? Math.Round(saldo / cuotasConCapital, 2, MidpointRounding.AwayFromZero)
             : 0m;
 
-        // Abierto sin cuotas: no hay cuota pactada que conservar. Cada cuota
-        // que falta es el interés del saldo, y el capital se paga al final
-        // (2026-09-17). Un abono baja ese capital y con él todos los intereses
-        // que siguen — que es justo lo que el cliente quiere ver.
-        var abiertoSinCuotas = metodo.EsAbiertoSinCuotas();
+        // CÓMO SE REESCRIBE LO QUE FALTA, SEGÚN EL MÉTODO. Las cuatro reglas
+        // tienen algo en común: el plazo NO cambia y nadie exonera interés.
+        //
+        //  · SOLO INTERÉS y FRANCÉS ABIERTO — no hay cuota pactada que
+        //    conservar: cada cuota que falta es el interés del saldo y el
+        //    capital se paga al final (2026-09-17). El abono baja ese capital
+        //    y con él todos los intereses que siguen.
+        //  · FRANCÉS — la cuota se vuelve a NIVELAR sobre el saldo rebajado,
+        //    con la misma fórmula que armó la tabla. Es la definición del
+        //    sistema francés: cuota pareja. El cliente paga menos por mes, no
+        //    menos meses.
+        //  · CUOTA FIJA (interés simple dominicano) — el interés se pactó sobre
+        //    el capital ORIGINAL y no depende del saldo, así que abonar no lo
+        //    cambia: se reparte solo el capital y el interés de cada cuota
+        //    queda como estaba. Bajarlo sería regalar interés por la puerta de
+        //    atrás, que es justamente lo que se vino a corregir.
+        //  · CAPITAL DIFERIDO (y su versión abierta) — capital restante ÷
+        //    cuotas que faltan, interés sobre el saldo (regla del 2026-09-13).
+        var soloInteresAlFinal = metodo is MetodoAmortizacion.FrancesAbierto
+            or MetodoAmortizacion.SoloInteres;
+        var frances = metodo == MetodoAmortizacion.Frances;
+        var interesPactado = metodo == MetodoAmortizacion.CuotaFija;
+
+        // Francés: la cuota nueva sale del saldo y de las cuotas que quedan.
+        var cuotaNivelada = frances
+            ? AmortizacionService.CuotaFrancesa(saldo, i, tramo.Count)
+            : 0m;
 
         for (var k = 0; k < tramo.Count; k++)
         {
@@ -200,14 +221,22 @@ public static class ReprogramacionAbierta
                 continue;
             }
 
-            var interes = Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
+            // En cuota fija el interés es el pactado: no se mueve con el saldo.
+            var interes = interesPactado
+                ? c.Interes
+                : Math.Round(saldo * i, 2, MidpointRounding.AwayFromZero);
+
             decimal capital;
-            if (abiertoSinCuotas)
+            if (soloInteresAlFinal)
                 capital = esUltima ? saldo : 0m;                  // solo interés; el capital, al final
-            else if (c.NumeroCuota < inicio)
-                capital = 0m;                                     // meses de solo interés
             else if (esUltima)
                 capital = saldo;                                  // cierra el saldo exacto
+            else if (frances)
+                // Cuota pareja: lo que sobra después del interés va a capital.
+                // Nunca más que el saldo, por si el redondeo se pasa.
+                capital = Math.Min(Math.Max(0m, cuotaNivelada - interes), saldo);
+            else if (c.NumeroCuota < inicio)
+                capital = 0m;                                     // meses de solo interés
             else
                 capital = Math.Min(capitalPorCuota, saldo);
 

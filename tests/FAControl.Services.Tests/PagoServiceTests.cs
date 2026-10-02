@@ -248,55 +248,43 @@ public class PagoServiceTests
     // Abono a capital (cliente 2026-07-17)
     // ============================================================
 
+    /// <summary>
+    /// La regla nueva (cliente 2026-10-01, confirmada por Yuber el 2026-10-02):
+    /// el abono NO adelanta cuotas ni exonera interés. Se cobra la cuota del
+    /// mes, el abono se cobra EN ESA MISMA CUOTA como capital, y las que
+    /// siguen se reescriben sobre el saldo nuevo.
+    /// </summary>
     [Fact]
-    public void DistribuirConAbono_paga_la_cuota_y_abona_capital_futuro()
+    public void El_abono_se_cobra_en_la_cuota_del_mes_y_no_adelanta_las_siguientes()
     {
         // 5 cuotas de 1,600 (cap 1,000 + int 600). Base 1,600 paga la cuota 1;
-        // abono 2,000 va al capital de las cuotas 2 y 3, exonerando su interés.
+        // el abono de 2,000 baja el capital, no paga las cuotas 2 y 3.
         var cuotas = Enumerable.Range(1, 5).Select(n => CrearCuota(n)).ToList();
 
-        var apps = PagoService.DistribuirConAbono(1_600m, 2_000m, cuotas, new DateOnly(2026, 7, 15));
+        var distribucion = ReprogramacionAbierta.DistribuirConAbono(
+            1_600m, 2_000m, cuotas, new DateOnly(2026, 7, 15));
 
-        // Cuota 1: pagada completa (1,600)
-        var c1 = apps.Single(a => a.Cuota.NumeroCuota == 1);
-        c1.MontoAplicado.Should().Be(1_600m);
+        distribucion.CuotaDelAbono.NumeroCuota.Should().Be(1);
+        distribucion.Aplicaciones.Should().HaveCount(1, "solo se cobra la cuota del mes");
+
+        var c1 = distribucion.Aplicaciones.Single();
+        c1.MontoAplicado.Should().Be(3_600m, "1,600 de la cuota + 2,000 de abono");
+        c1.CapitalAplicado.Should().Be(3_000m, "1,000 de la cuota + 2,000 de abono");
         c1.QuedaPagada.Should().BeTrue();
 
-        // Cuotas 2 y 3: solo capital (1,000 c/u), interés exonerado
-        var c2 = apps.Single(a => a.Cuota.NumeroCuota == 2);
-        c2.CapitalAplicado.Should().Be(1_000m);
-        c2.InteresAplicado.Should().Be(0m);
-        c2.InteresExonerado.Should().Be(600m);
-        c2.QuedaPagada.Should().BeTrue();
-
-        // El abono total aplicado a capital es 2,000
-        apps.Where(a => a.Cuota.NumeroCuota > 1).Sum(a => a.CapitalAplicado).Should().Be(2_000m);
+        distribucion.Aplicaciones.Should().OnlyContain(a => a.InteresExonerado == 0m);
     }
 
     [Fact]
-    public void DistribuirConAbono_sin_abono_es_igual_a_DistribuirPago()
-    {
-        var cuotas = Enumerable.Range(1, 3).Select(n => CrearCuota(n)).ToList();
-
-        var conAbono = PagoService.DistribuirConAbono(1_600m, 0m, cuotas, new DateOnly(2026, 7, 15));
-        var normal = PagoService.DistribuirPago(1_600m, cuotas);
-
-        conAbono.Should().HaveCount(normal.Count);
-        conAbono[0].MontoAplicado.Should().Be(normal[0].MontoAplicado);
-    }
-
-    [Fact]
-    public void DistribuirConAbono_rechaza_abono_mayor_al_capital_pendiente()
+    public void El_abono_no_puede_pasar_el_capital_de_las_cuotas_que_faltan()
     {
         var cuotas = Enumerable.Range(1, 2).Select(n => CrearCuota(n)).ToList();
-        // capital total pendiente = 2,000; abono 5,000 lo excede
-        var accion = () => PagoService.DistribuirConAbono(1_600m, 5_000m, cuotas, new DateOnly(2026, 7, 15));
+        // Después de la cuota 1 solo queda la 2, con 1,000 de capital.
+        var accion = () => ReprogramacionAbierta.DistribuirConAbono(
+            1_600m, 5_000m, cuotas, new DateOnly(2026, 7, 15));
 
-        // El mensaje nombra el capital que queda DESPUES del cobro base, no el
-        // total: decir el total confundia, porque el abono podia ser menor que
-        // ese numero y aun asi no entrar.
         accion.Should().Throw<ArgumentException>()
-            .WithMessage("*capital que queda por abonar*");
+            .WithMessage("*capital de las cuotas que faltan*");
     }
 
 }

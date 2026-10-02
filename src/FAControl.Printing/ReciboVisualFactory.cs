@@ -70,8 +70,13 @@ public static class ReciboVisualFactory
 
         // Totales
         panel.Children.Add(Fila("TOTAL PAGADO:", Moneda(recibo.TotalPagado), negrita: true));
-        if (recibo.InteresExonerado > 0m)
-            panel.Children.Add(Fila("Interés exonerado:", Moneda(recibo.InteresExonerado)));
+        // El interés exonerado NO va en el papel del cliente (pedido de Yuber,
+        // 2026-10-02): "el interés es para el usuario y no para los clientes en
+        // sus facturas". Sigue estando en la auditoría, en las notas del pago y
+        // en el historial, que es donde lo mira quien cobra.
+        //
+        // Hoy solo lo produce la liquidación anticipada: desde esta misma
+        // versión, un abono a capital ya no exonera nada.
         // "(capital)" a propósito (2026-09-23): es el capital que queda
         // debiendo, sin los intereses de las cuotas que faltan.
         panel.Children.Add(Fila("Saldo restante (capital):", Moneda(recibo.SaldoRestantePrestamo)));

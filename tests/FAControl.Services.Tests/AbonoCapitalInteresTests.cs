@@ -70,8 +70,8 @@ public class AbonoCapitalInteresTests
         var hoy = new DateOnly(2026, 11, 1);
 
         // Noviembre: paga su interés del mes Y abona 200,000 al capital
-        var aplicaciones = PagoService.DistribuirConAbono(
-            montoBase: 20_000m, abono: 200_000m, tabla, hoy);
+        var aplicaciones = ReprogramacionAbierta.DistribuirConAbono(
+            montoBase: 20_000m, abono: 200_000m, tabla, hoy).Aplicaciones;
 
         var capitalAplicado = aplicaciones.Sum(a => a.CapitalAplicado);
         capitalAplicado.Should().Be(200_000m, "el abono va entero contra el capital");
@@ -124,14 +124,19 @@ public class AbonoCapitalInteresTests
         var tabla = TablaSoloInteres();
         var ultima = tabla[^1];
 
-        var aplicaciones = PagoService.DistribuirConAbono(
-            montoBase: 0m, abono: 200_000m, tabla, new DateOnly(2026, 11, 1));
+        // Sin monto base, el abono cae en la PRIMERA cuota impaga: ahí se
+        // cobra y ahí se ve. Antes caía en la última (la que tiene el capital),
+        // que es donde el dinero terminaba pero no donde el cajero lo cobró.
+        var aplicaciones = ReprogramacionAbierta.DistribuirConAbono(
+            montoBase: 0m, abono: 200_000m, tabla, new DateOnly(2026, 11, 1)).Aplicaciones;
 
-        var aplicacion = aplicaciones.Single(a => a.Cuota.Id == ultima.Id);
+        var aplicacion = aplicaciones.Single();
         aplicacion.CapitalAplicado.Should().Be(200_000m);
         aplicacion.InteresAplicado.Should().Be(0m, "un abono a capital no paga interes");
 
-        // Asi persiste RegistrarPagoAsync: acumulado Y capital, por separado
+        // Asi persiste RegistrarPagoAsync: acumulado Y capital, por separado.
+        // Se comprueba sobre la última, que es la que lleva el capital en este
+        // método: lo abonado se descuenta del capital del préstamo igual.
         ultima.MontoPagado += aplicacion.MontoAplicado;
         ultima.CapitalPagado += aplicacion.CapitalAplicado;
 

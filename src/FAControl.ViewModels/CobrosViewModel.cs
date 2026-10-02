@@ -308,12 +308,11 @@ public partial class CobrosViewModel : ObservableObject
             List<AplicacionPago> aplicaciones;
             if (EsLiquidacion)
                 aplicaciones = PagoService.DistribuirLiquidacion(_cuotasImpagas, FechaNegocio.Hoy);
-            else if (abono > 0m && PrestamoSeleccionado?.Metodo.ReprogramaConAbonos() == true)
-                aplicaciones = PreviewAbierto(ParsearMonto() - abono, abono);
             else if (abono > 0m)
-                // El monto base es lo que va a las cuotas normal; el resto es abono
-                aplicaciones = PagoService.DistribuirConAbono(
-                    ParsearMonto() - abono, abono, _cuotasImpagas, FechaNegocio.Hoy);
+                // Un solo camino para el abono en todos los métodos (2026-10-02):
+                // el monto base paga las cuotas como siempre y el abono baja el
+                // capital, reprogramando lo que falta.
+                aplicaciones = PreviewAbierto(ParsearMonto() - abono, abono);
             else
                 aplicaciones = PagoService.DistribuirPago(ParsearMonto(), _cuotasImpagas);
 

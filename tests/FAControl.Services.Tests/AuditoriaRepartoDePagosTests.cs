@@ -301,25 +301,38 @@ public class AuditoriaRepartoDePagosTests
             var baseCobro = cuotas.FirstOrDefault(c => c.SaldoPendiente > 0m)?.SaldoPendiente ?? 0m;
             if (baseCobro <= 0m)
                 continue;
-            // El abono solo puede caer sobre el capital que el cobro base NO
-            // se llevó. Con solo-interés todo el capital vive en la ÚLTIMA
-            // cuota, así que si el cobro base es esa cuota no queda nada que
-            // abonar: ese caso se saltea, no es un error del reparto.
-            var capitalDisponible = cuotas.Sum(PagoService.CapitalPendiente)
-                - PagoService.DistribuirPago(baseCobro, cuotas).Sum(a => a.CapitalAplicado);
+            // El abono solo puede caer sobre el capital de las cuotas que
+            // quedan DESPUÉS de la que cobra el monto base: son las que se
+            // reprograman. Si no queda ninguna, ese caso se saltea — no es un
+            // error del reparto.
+            var cobradas = PagoService.DistribuirPago(baseCobro, cuotas);
+            var ultimaCobrada = cobradas.Count > 0 ? cobradas[^1].Cuota.NumeroCuota : 0;
+            var capitalDisponible = cuotas
+                .Where(c => c.NumeroCuota > ultimaCobrada && c.FechaVencimiento > Hoy && c.MontoPagado == 0m)
+                .Sum(c => c.Capital);
             if (capitalDisponible <= 0.02m)
                 continue;
             var abono = Math.Round(capitalDisponible / 3m, 2, MidpointRounding.AwayFromZero);
 
-            var aplicaciones = PagoService.DistribuirConAbono(baseCobro, abono, cuotas, Hoy);
+            var distribucion = ReprogramacionAbierta.DistribuirConAbono(baseCobro, abono, cuotas, Hoy);
+            var aplicaciones = distribucion.Aplicaciones;
 
             if (aplicaciones.Sum(a => a.MontoAplicado) != baseCobro + abono)
                 fallas.AppendLine($"{caso}: reparte {aplicaciones.Sum(a => a.MontoAplicado):N2} y se pagó {baseCobro + abono:N2}");
             if (aplicaciones.Any(a => a.MontoAplicado < 0m || a.CapitalAplicado < 0m || a.InteresAplicado < 0m))
                 fallas.AppendLine($"{caso}: importe negativo con abono");
+            // La cuota del abono recibe MÁS capital que el suyo a propósito:
+            // el abono se cobra ahí (y la reprogramación le crece el capital
+            // para que cuadre). Las demás no pueden pasarse de lo que deben.
             foreach (var a in aplicaciones)
-                if (a.CapitalAplicado > PagoService.CapitalPendiente(a.Cuota))
+                if (a.Cuota.Id != distribucion.CuotaDelAbono.Id &&
+                    a.CapitalAplicado > PagoService.CapitalPendiente(a.Cuota))
                     fallas.AppendLine($"{caso}: se abonó más capital del que debe la cuota {a.Cuota.NumeroCuota}");
+
+            // Lo que sí no puede pasar nunca: cobrar más capital del que el
+            // préstamo entero debe.
+            if (aplicaciones.Sum(a => a.CapitalAplicado) > cuotas.Sum(PagoService.CapitalPendiente))
+                fallas.AppendLine($"{caso}: el cobro se llevó más capital del que debe el préstamo");
         }
 
         fallas.ToString().Should().BeEmpty();

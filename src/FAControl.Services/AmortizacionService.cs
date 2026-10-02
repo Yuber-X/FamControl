@@ -393,8 +393,15 @@ public class AmortizacionService
         return tabla;
     }
 
-    /// <summary>cuota = P × [i(1+i)^n] / [(1+i)^n − 1], o P/n sin interés. Redondeada a 2.</summary>
-    private static decimal CuotaFrancesa(decimal capital, decimal i, int n)
+    /// <summary>
+    /// cuota = P × [i(1+i)^n] / [(1+i)^n − 1], o P/n sin interés. Redondeada a 2.
+    ///
+    /// Pública desde el 2026-10-02: la reprogramación por abono la necesita
+    /// para volver a nivelar la cuota francesa sobre el saldo rebajado. La
+    /// fórmula tiene que ser LA MISMA que armó la tabla original, o el cuadro
+    /// quedaría con dos matemáticas distintas adentro.
+    /// </summary>
+    public static decimal CuotaFrancesa(decimal capital, decimal i, int n)
     {
         if (n <= 0)
             return capital;
