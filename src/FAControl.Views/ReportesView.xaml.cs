@@ -32,7 +32,10 @@ public partial class ReportesView : UserControl
         Desenganchar();
         _vm = DataContext as ReportesViewModel;
         if (_vm is not null)
+        {
             _vm.ImpresionSolicitada += MostrarReporte;
+            _vm.ReporteBuroSolicitado += MostrarReporteBuro;
+        }
     }
 
     private void Desenganchar()
@@ -40,6 +43,7 @@ public partial class ReportesView : UserControl
         if (_vm is null)
             return;
         _vm.ImpresionSolicitada -= MostrarReporte;
+        _vm.ReporteBuroSolicitado -= MostrarReporteBuro;
     }
 
     // Lógica de UI: abrir la vista previa imprimible del reporte de clientes
@@ -50,6 +54,10 @@ public partial class ReportesView : UserControl
             () => ReporteClientesDocumentFactory.Crear(reporte));
         ventana.MostrarDesde(this);
     }
+
+    // Lógica de UI: abrir la ventana del reporte al buró de crédito (051)
+    private void MostrarReporteBuro(ReporteBuroViewModel vm)
+        => new ReporteBuroWindow(vm).MostrarDesde(this);
 
     // Solo lógica de UI: pedir la ruta y delegar al ViewModel
     private async void BotonExportar_Click(object sender, RoutedEventArgs e)

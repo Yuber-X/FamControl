@@ -1,6 +1,54 @@
 ﻿# TODO.md — FAControl
 
-> Actualizado: 2026-08-20 (ronda de la prueba de Veronica — version 2.0.2)
+> Actualizado: 2026-11-29 (reporte al buró de crédito — versión 2.8.0)
+
+## Reporte al buró de crédito / Equifax (2.8.0)
+
+- [x] Migración 051: 16 campos del buró en `cliente`, y `tipo_buro` +
+      `reestructurado` en `prestamo`. Todos opcionales
+- [x] Relleno automático de sexo, nacionalidad, estado civil y ocupación desde
+      el pagaré notarial, donde la ficha estaba vacía
+- [x] Sección plegada "Datos para el buró de crédito" en la ficha del cliente
+- [x] `CalculadorBuro`: estatus N/S/A/L/C, los diez tramos de atraso, monto
+      adeudado, total en atraso y cuota pactada. 42 pruebas
+- [x] `ExportadorBuro`: escribe sobre la plantilla real de Equifax y verifica
+      los 50 títulos antes de tocar una celda. 10 pruebas
+- [x] Pantalla en Reportes › "Buró de crédito": revisión previa, qué falta por
+      cliente, y clasificación de préstamos desde la misma grilla
+
+### Hay que preguntarle al cliente ANTES de mandar el primer archivo
+
+- [ ] **Un préstamo cancelado, ¿cómo se reporta?** Hoy sale "C" (castigado) si
+      quedó capital sin recuperar, y "S" si no quedó nada. Es una decisión de
+      negocio y le marca el historial al deudor: confirmarlo con Verónica y,
+      si se puede, con el propio buró
+- [ ] **El código de afiliado.** La plantilla trae "NOMBRE DEL AFILIADO.." y
+      "AF0000....." como texto de ejemplo en las filas 1 y 2. Equifax le asignó
+      uno a la financiera: hay que ponerlo antes del primer envío
+- [ ] **¿Cada cuánto se reporta?** Mensual, quincenal. De eso depende si
+      conviene dejarlo programado como el export automático
+- [ ] **¿Los préstamos de AutoControl van como FIV?** Hoy entran al reporte y
+      se clasifican a mano; si siempre son financiamiento de vehículo,
+      conviene proponerlo solo
+
+### Pendiente de probar a mano
+
+- [ ] Abrir Reportes › Buró de crédito, preparar y revisar que los estatus
+      coincidan con lo que muestra Cobros
+- [ ] Clasificar dos o tres préstamos en la grilla, guardar, y volver a
+      preparar: los faltantes tienen que bajar
+- [ ] Generar el archivo y abrirlo en Excel al lado de la plantilla original
+- [ ] Editar un cliente, llenar la sección del buró, guardar y reabrir
+
+### Lo que quedó afuera a propósito
+
+- [ ] **Clasificar el préstamo desde el formulario de "Nuevo préstamo".** Hoy
+      solo se hace desde la grilla del reporte, así que todo préstamo nuevo
+      nace sin tipo y el reporte lo marca como faltante. Funciona, pero
+      conviene que se cargue de entrada
+- [ ] **Codeudores.** La columna RELACIÓN TIPO siempre va en 1 (deudor) porque
+      FAControl no los modela. Si la financiera empieza a tomarlos, hay que
+      agregarlos y reportarlos con 2
 
 ## El recibo muestra solo el capital (2.7.3)
 

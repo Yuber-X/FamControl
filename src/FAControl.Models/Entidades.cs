@@ -82,6 +82,14 @@ public class Cliente
     public DateTime? UpdatedAtUtc { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
 
+    /// <summary>
+    /// Datos personales, demográficos y laborales que exige el buró de crédito
+    /// (051). Van agrupados y no sueltos acá arriba porque son dieciséis campos
+    /// que solo usa el reporte a Equifax: mezclarlos con los cinco de siempre
+    /// haría irreconocible la ficha. Todos opcionales.
+    /// </summary>
+    public DatosBuroCliente Buro { get; set; } = new();
+
     public string NombreCompleto => $"{Nombre} {Apellido}".Trim();
 }
 

@@ -2,6 +2,91 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [2.8.0] — 2026-11-29 · Reporte al buró de crédito (Equifax)
+
+Pedido del cliente (2026-10-23, dos documentos en el Active):
+`ESTRUCTURA PARA REPORTAR A CLIENTES (PRODUCTO PRESTAMO).xlsx` y
+`INSTRUCTIVO PARA COMPLETAR DATA DE PRESTAMOS-V2.pdf`.
+
+El pedido llegó anotado como *"importación"*, pero los documentos son otra
+cosa: son la plantilla y el instructivo con los que Equifax
+(`recoleccion.informacion@equifax.com`) le exige a la financiera **reportar**
+su cartera al buró. FAControl tiene que **generar** ese archivo, no leerlo.
+Confirmado con Yuber antes de empezar.
+
+### Agregado
+
+- **Reporte al buró de crédito**, en Reportes › «Buró de crédito». Arma el
+  archivo con las 50 columnas de la estructura, una fila por préstamo (el buró
+  reporta cuentas, no personas) y lo escribe **sobre la plantilla original de
+  Equifax**, que viaja embebida en la aplicación. No se rearma el encabezado a
+  mano: así el archivo sale con sus seis filas de cabecera y sus títulos
+  exactos, y si Equifax manda una plantilla nueva alcanza con reemplazar
+  `assets/plantilla_buro_equifax.xlsx`.
+
+- **16 campos nuevos en la ficha del cliente** (migración 051), en una sección
+  plegada: tipo de entidad, sexo, estado civil, ocupación, fecha de nacimiento,
+  nacionalidad, sector, calle/número, municipio, ciudad, provincia, país,
+  segundo teléfono, empresa donde trabaja, y moneda y monto del salario.
+  Todos **opcionales**: la cartera ya existe y exigirlos trabaría el alta de
+  préstamos. El reporte avisa cuáles faltan antes de exportar.
+
+- **Relleno automático desde el pagaré notarial.** El préstamo ya venía
+  guardando sexo, nacionalidad, estado civil y ocupación del deudor —el acta
+  está declinada en género y sin eso sale mal escrita—. La migración los copia
+  a la ficha del cliente donde estaba vacía, tomando por cada campo el préstamo
+  más reciente que lo tenga. Son datos del mismo cliente, cargados por la misma
+  persona; cuatro de los dieciséis campos quedan llenos sin tipear nada.
+
+- **Clasificación del préstamo** (CON, VIV, COM, MIC, FIV, y el marcador de
+  reestructurado). Es obligatoria para el buró y la cartera vieja llegó sin
+  ella, así que se puede completar **desde la grilla del reporte** y guardar de
+  una vez: pedirle a alguien que abra doscientas fichas para ponerlo es pedirle
+  que no lo haga.
+
+- **Revisión previa.** Antes de exportar se ve cuántas cuentas salen y con qué
+  estatus, y qué dato le falta a cada cliente, separando lo que el buró rechaza
+  (cédula, nombres, tipo de préstamo) de lo que solo deja el registro pobre. Con
+  faltantes obligatorios el archivo no sale sin confirmación expresa. Lo que se
+  manda al buró le marca el historial crediticio a gente real durante años.
+
+### Corregido
+
+- **Dos pruebas que quedaron afirmando la regla vieja.** La suite de datos
+  estaba en rojo desde la 2.7.4: `Los_metodos_de_tabla_cerrada_siguen_exonerando_como_siempre`
+  y `Un_prestamo_con_abono_o_liquidado_no_muestra_interes_exonerado_como_saldo`
+  exigían que un abono adelantara la cuota siguiente y le exonerara el interés
+  —justo lo que la 2.7.4 eliminó por pedido del cliente—. Se reescribieron
+  contra la regla de hoy. **La 2.7.4 se entregó con esas dos fallando**; no
+  afectaba a la aplicación, pero dejaba la suite sin servir de red.
+
+### Decisiones
+
+- **Un préstamo cancelado con capital sin recuperar se reporta «C» (castigado)**,
+  no «S» (saldado). Saldado le limpiaría el historial a quien dejó de pagar. Si
+  no quedó capital, va como saldado. **Falta confirmarlo con Verónica y con el
+  buró** (ver TODO.md).
+- **El total en atraso no suma mora.** FAControl pacta un porcentaje de mora en
+  el acta notarial pero nunca lo devenga en las cuotas: calcularla acá sería
+  inventar un monto que no figura en ningún recibo.
+- **El monto adeudado es capital**, no capital con los intereses por venir.
+  Mismo criterio que el recibo desde la 2.7.3.
+- **Las fechas se escriben como texto `YYYYMMDD`**, que es lo que pide el
+  instructivo. Como celda de fecha, Excel las mostraría según la configuración
+  regional de quien abra el archivo.
+- **La moneda se guarda en ISO 4217** (DOP/USD) como manda CLAUDE.md §8.1, y se
+  traduce a `RD$`/`US$` recién al escribir el archivo.
+
+### Notas
+
+- El cálculo vive en `CalculadorBuro`, sin base de datos de por medio, con **42
+  pruebas** sobre los cortes del instructivo (estatus N/S/A/L/C, los diez tramos
+  de 30 días, y la coherencia entre ambos verificada día por día de 1 a 400).
+  Otras **10 pruebas** escriben el archivo de verdad y lo releen para comprobar
+  que cada dato cae en su columna entre las cincuenta.
+- **DealControl queda afuera** del reporte: sus ventas de vehículos no son el
+  "PRODUCTO PRESTAMO" de la estructura. Se reportan PrestControl y AutoControl.
+
 ## [2.7.4] — 2026-10-02 · El abono a capital ya no exonera interés
 
 Pedido del cliente (2026-10-01, con el recibo R-000077 del préstamo P-0004 en

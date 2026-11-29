@@ -567,6 +567,8 @@ public partial class App : Application
         servicios.AddSingleton<DashboardRepository>();
         servicios.AddSingleton<ReporteRepository>();
         servicios.AddSingleton<ExportacionRepository>();
+        // Buró de crédito (051): lee la cartera para el reporte a Equifax.
+        servicios.AddSingleton<BuroRepository>();
         servicios.AddSingleton<VehiculoRepository>();
         servicios.AddSingleton<VentaVehiculoRepository>();
         servicios.AddSingleton<AlquilerRepository>();
@@ -617,6 +619,7 @@ public partial class App : Application
         servicios.AddSingleton<DashboardService>();
         servicios.AddSingleton<ReporteService>();
         servicios.AddSingleton<ExportacionService>();
+        servicios.AddSingleton<ReporteBuroService>();
         servicios.AddSingleton<VehiculoService>();
         servicios.AddSingleton<VentaVehiculoService>();
         servicios.AddSingleton<AlquilerService>();
@@ -682,6 +685,7 @@ public partial class App : Application
         servicios.AddSingleton<HistorialViewModel>();
         servicios.AddSingleton<ReciclajeViewModel>();
         servicios.AddSingleton<FAControl.ViewModels.Importacion.ImportarPrestamosViewModel>();
+        servicios.AddSingleton<ReporteBuroViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
         servicios.AddSingleton<VehiculosViewModel>();
         servicios.AddSingleton<VehiculoFormViewModel>();

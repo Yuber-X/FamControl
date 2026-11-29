@@ -155,24 +155,44 @@ public class MetodosAbiertosCobroTests : IAsyncLifetime
         final.PrestamoQuedoPagado.Should().BeTrue();
     }
 
+    /// <summary>
+    /// ACTUALIZADO EN LA 2.8.0. Este test afirmaba la regla anterior a la
+    /// 2.7.4 —"el abono paga la cuota siguiente y le exonera el interés"— y
+    /// quedó en rojo cuando esa regla se dio vuelta el 2026-10-02 por pedido
+    /// del cliente (recibo R-000077: se estaban regalando RD$ 3,901.40).
+    /// La 2.7.4 salió con estas dos pruebas fallando; acá se ponen al día.
+    ///
+    /// La regla de hoy, para TODOS los métodos: se cobra la cuota que toca,
+    /// el abono baja el capital, y lo que queda se recalcula sobre el saldo
+    /// nuevo. No se adelanta ninguna cuota ni se perdona interés.
+    /// </summary>
     [Fact]
-    public async Task Los_metodos_de_tabla_cerrada_siguen_exonerando_como_siempre()
+    public async Task Un_abono_en_tabla_cerrada_baja_capital_sin_adelantar_la_cuota_siguiente()
     {
-        // Mismo préstamo, método capital_diferido (el viejo): el abono paga las
-        // próximas cuotas y no reprograma nada. Si esto cambiara, se estarían
-        // reescribiendo contratos ya firmados.
         var (prestamoId, _) = await _prestamos.CrearAsync(new NuevoPrestamo(
             _clienteId, 1_000_000m, 5m, 13, Modalidad.Mensual, MetodoAmortizacion.CapitalDiferido,
             FechaNegocio.Hoy.AddMonths(-6), Garantia: null, Notas: null, CuotaInicioCapital: 7));
         await _pagos.RegistrarPagoAsync(new SolicitudPago(prestamoId, 300_000m, MetodoPago.Efectivo, null));
 
         var antes = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
+        var abono = antes[7].Capital;
+
         await _pagos.RegistrarPagoAsync(new SolicitudPago(
-            prestamoId, antes[6].MontoTotal, MetodoPago.Efectivo, null, AbonoCapital: antes[7].Capital));
+            prestamoId, antes[6].MontoTotal, MetodoPago.Efectivo, null, AbonoCapital: abono));
 
         var despues = (await _prestamos.ObtenerCuotasAsync(prestamoId)).OrderBy(c => c.NumeroCuota).ToList();
-        despues.Select(c => c.Capital).Should().Equal(antes.Select(c => c.Capital), "la tabla pactada no se toca");
-        despues[7].Estado.Should().Be(EstadoCuota.Pagada, "el abono pagó la cuota 8 y le exoneró el interés");
+
+        despues[6].Estado.Should().Be(EstadoCuota.Pagada, "la cuota que tocaba se cobró y quedó saldada");
+        despues[7].Estado.Should().NotBe(EstadoCuota.Pagada,
+            "desde la 2.7.4 el abono ya no adelanta la cuota siguiente ni le exonera el interés");
+
+        despues.Sum(c => c.Capital).Should().Be(1_000_000m,
+            "reprogramar reparte el capital de nuevo, no lo crea ni lo destruye");
+
+        var capitalVivoAntes = antes.Skip(7).Sum(c => c.Capital);
+        var capitalVivoDespues = despues.Skip(7).Sum(c => c.Capital);
+        capitalVivoDespues.Should().Be(capitalVivoAntes - abono,
+            "el abono bajó el capital que queda por pagar");
     }
 
     /// <summary>
@@ -194,8 +214,18 @@ public class MetodosAbiertosCobroTests : IAsyncLifetime
 
         var resumen = (await _prestamos.ObtenerResumenesAsync()).Single(p => p.Codigo == codigo);
         var despues = await _prestamos.ObtenerCuotasAsync(prestamoId);
+
+        // Lo que este test vino a cuidar desde el 2026-09-14: el saldo de la
+        // lista sale de lo que de verdad queda por cobrar, y no de
+        // "total − pagado", que contaba como deuda el interés exonerado.
         resumen.SaldoPendiente.Should().Be(despues.Sum(c => c.SaldoPorCobrar));
-        resumen.SaldoPendiente.Should().Be(10 * cuotas[0].MontoTotal, "quedan 10 cuotas completas por cobrar");
+
+        // ACTUALIZADO EN LA 2.8.0: acá decía "quedan 10 cuotas completas",
+        // que era cierto cuando el abono adelantaba la cuota 2 y le perdonaba
+        // el interés. Desde la 2.7.4 no se adelanta ninguna: la 1 queda
+        // pagada, el abono baja capital y las 11 restantes se recalculan.
+        despues.Count(c => c.Estado == EstadoCuota.Pagada).Should().Be(1, "solo se saldó la cuota 1");
+        despues.Count(c => c.SaldoPorCobrar > 0m).Should().Be(11, "siguen vivas las once que faltan");
 
         // Liquida el resto
         var impagas = despues.Where(c => c.Estado == EstadoCuota.Pendiente).ToList();

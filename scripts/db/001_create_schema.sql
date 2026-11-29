@@ -170,6 +170,26 @@ CREATE TABLE cliente (
   direccion  VARCHAR(255) NULL,
   email      VARCHAR(150) NULL,
   notas      TEXT         NULL,
+  -- Buró de crédito (051). Los 16 campos que Equifax exige para reportar la
+  -- cartera y que no se capturaban en ningún lado. Todos opcionales: la
+  -- cartera ya existe y exigirlos trabaría el alta de préstamos. El generador
+  -- del reporte avisa cuáles faltan antes de exportar.
+  tipo_entidad     ENUM('P','E') NOT NULL DEFAULT 'P',  -- P=persona física, E=empresa (RNC)
+  sexo             ENUM('M','F')  NULL,
+  estado_civil     ENUM('S','C','U','D') NULL,          -- Soltero/Casado/Unión libre/Divorciado
+  ocupacion        VARCHAR(100)   NULL,
+  fecha_nacimiento DATE           NULL,
+  nacionalidad     VARCHAR(60)    NULL,
+  sector           VARCHAR(120)   NULL,
+  calle_numero     VARCHAR(120)   NULL,
+  municipio        VARCHAR(100)   NULL,
+  ciudad           VARCHAR(100)   NULL,
+  provincia        VARCHAR(100)   NULL,
+  pais             VARCHAR(60)    NULL,
+  telefono2        VARCHAR(20)    NULL,
+  empresa_trabajo  VARCHAR(150)   NULL,
+  moneda_salario   CHAR(3)        NULL,               -- ISO 4217: DOP o USD
+  salario_mensual  DECIMAL(18,2)  NULL,
   created_at DATETIME     NOT NULL DEFAULT (UTC_TIMESTAMP()),
   updated_at DATETIME     NULL,
   deleted_at DATETIME     NULL,                   -- soft delete: leer con deleted_at IS NULL
@@ -267,6 +287,14 @@ CREATE TABLE prestamo (
   dias_gracia         TINYINT UNSIGNED NULL,
   mora_porcentaje     DECIMAL(5,2)  NULL,
   registro_titulos    VARCHAR(150)  NULL,
+  -- Buró de crédito (051): clasificacion que exige el instructivo de Equifax.
+  -- CON=Consumo, VIV=Hipotecario, COM=Comercial, MIC=Microcredito (PYME),
+  -- FIV=Financiamiento de vehiculos. NULL-able porque la finalidad de un
+  -- prestamo viejo no se puede adivinar; el generador avisa cual falta.
+  tipo_buro           ENUM('CON','VIV','COM','MIC','FIV') NULL,
+  -- Un refinanciado se reporta como "REESTRUCTURADO <TIPO>" para no perder
+  -- la trazabilidad con el credito original (instructivo pag. 7).
+  reestructurado      TINYINT(1)    NOT NULL DEFAULT 0,
   estado              ENUM('activo','pagado','cancelado') NOT NULL DEFAULT 'activo',
   notas               TEXT          NULL,
   created_at          DATETIME      NOT NULL DEFAULT (UTC_TIMESTAMP()),

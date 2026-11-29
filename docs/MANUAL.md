@@ -1157,7 +1157,59 @@ Informes con filtros de fecha. Se pueden **imprimir** o **guardar en PDF**.
 Cada oficina tiene los suyos: préstamos y cobranza en PrestControl, ventas y
 alquileres en DealControl, ventas y productos en POS-500.
 
-### 10.2. Historial
+### 10.2. Reporte al buró de crédito (Equifax)
+
+El buró de crédito te pide, cada cierto tiempo, un archivo con **todos los
+préstamos** y cómo viene pagando cada cliente. Esta pantalla lo arma sola.
+
+Se abre desde **Reportes**, con el botón **«Buró de crédito»**.
+
+**Cómo se usa, paso a paso:**
+
+1. **Preparar reporte.** El programa recorre la cartera y te muestra cuántas
+   cuentas salen y en qué condición está cada una: al día, en atraso, legal,
+   castigado o saldado. Todavía no se generó ningún archivo.
+
+2. **Mirar qué falta.** Abajo del resumen hay una lista de clientes con datos
+   incompletos. Hay dos clases:
+   - **Obligatorio** (la casilla tildada): sin eso el buró rechaza ese
+     renglón. Son la cédula, el nombre y el tipo de préstamo.
+   - El resto: el archivo sale igual, pero el reporte queda pobre. Conviene
+     ir completándolos de a poco.
+
+   Para completarlos vas a **Clientes**, abrís la ficha y desplegás
+   **«Datos para el buró de crédito»**.
+
+3. **Clasificar los préstamos.** En la grilla, la columna **Tipo de préstamo**
+   se puede cambiar ahí mismo. El buró quiere saber para qué era la plata:
+
+   | Opción | Cuándo va |
+   |---|---|
+   | Consumo (CON) | El préstamo común a una persona |
+   | Hipotecario / vivienda (VIV) | Para comprar o arreglar una casa |
+   | Comercial (COM) | A una empresa, para su negocio |
+   | Microcrédito PYME (MIC) | A un negocio chico o un emprendedor |
+   | Financiamiento de vehículo (FIV) | Para comprar un carro o una motor |
+
+   Tildá **Reestr.** solo si ese préstamo es el refinanciamiento de otro
+   anterior. Cuando termines, apretá **«Guardar clasificación»**.
+
+4. **Generar el archivo para Equifax.** Te pregunta dónde guardarlo y arma el
+   `.xlsx` con el formato exacto que pidió el buró. Ese archivo es el que se
+   manda.
+
+> ⚠️ Si todavía faltan datos obligatorios, el programa te avisa y te pregunta
+> si querés el archivo igual. Pensalo: lo que se manda al buró le queda en el
+> historial a esa persona durante años.
+
+**Dos cosas que conviene saber:**
+
+- Se reporta **una fila por préstamo**, no por cliente. Alguien con tres
+  préstamos aparece tres veces, que es como lo quiere el buró.
+- El programa **no inventa nada**. Lo que no esté cargado va vacío y te lo
+  avisa antes.
+
+### 10.3. Historial
 
 **Todo lo que pasó en el programa, quién lo hizo y cuándo.** No se puede
 borrar ni editar. Sirve para averiguar qué ocurrió: quién registró tal pago,
@@ -1169,7 +1221,7 @@ quién cambió tal precio.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-### 10.3. Usuarios
+### 10.4. Usuarios
 
 Solo el administrador la ve. Acá se crean las cuentas de los empleados y se
 marca **qué puede hacer cada uno**: hay quien solo cobra, quien solo vende,
@@ -1178,7 +1230,7 @@ quien puede todo.
 > 💡 **Consejo:** dale a cada empleado su propia cuenta. Si todos usan la
 > misma, el historial no sirve para nada.
 
-### 10.4. Configuración
+### 10.5. Configuración
 
 | Sección | Para qué |
 |---|---|

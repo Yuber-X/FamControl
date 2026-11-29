@@ -38,11 +38,21 @@ public partial class ReportesViewModel : ObservableObject
     private readonly ExportacionService _exportacion;
     private readonly IDialogService _dialogos;
 
-    public ReportesViewModel(ReporteService reportes, ExportacionService exportacion, IDialogService dialogos)
+    /// <summary>
+    /// Pide abrir la ventana del reporte al buró. El ViewModel no sabe de
+    /// ventanas; la vista escucha y la muestra.
+    /// </summary>
+    public event Action<ReporteBuroViewModel>? ReporteBuroSolicitado;
+
+    private readonly ReporteBuroViewModel _buro;
+
+    public ReportesViewModel(ReporteService reportes, ExportacionService exportacion,
+        IDialogService dialogos, ReporteBuroViewModel buro)
     {
         _reportes = reportes;
         _exportacion = exportacion;
         _dialogos = dialogos;
+        _buro = buro;
 
         var hoy = FechaNegocio.Hoy;
         _desde = new DateTime(hoy.Year, hoy.Month, 1);
@@ -296,4 +306,15 @@ public partial class ReportesViewModel : ObservableObject
             _dialogos.MostrarError("Exportar", $"No se pudo exportar.\n\n{ex.Message}");
         }
     }
+    /// <summary>
+    /// Abre el reporte al buró de crédito. Se prepara al abrir para que la
+    /// ventana no arranque vacía.
+    /// </summary>
+    [RelayCommand]
+    private async Task AbrirReporteBuroAsync()
+    {
+        await _buro.PrepararAsync();
+        ReporteBuroSolicitado?.Invoke(_buro);
+    }
+
 }

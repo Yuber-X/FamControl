@@ -25,4 +25,15 @@
     <InternalsVisibleTo Include="FAControl.Services.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- La plantilla que mandó Equifax el 2026-10-23, embebida tal cual.
+         El reporte se escribe SOBRE ella en vez de rearmar el encabezado a
+         mano: así el archivo que recibe el buró es exactamente el formato
+         que pidió, con sus seis filas de cabecera y sus 50 columnas. Si
+         Equifax manda una plantilla nueva, se reemplaza este archivo. -->
+    <EmbeddedResource Include="..\..\assets\plantilla_buro_equifax.xlsx"
+                      Link="plantilla_buro_equifax.xlsx"
+                      LogicalName="FAControl.Services.plantilla_buro_equifax.xlsx" />
+  </ItemGroup>
+
 </Project>

@@ -20,7 +20,13 @@
                   Command="{Binding ImprimirCommand}" Margin="0,0,8,10"
                   ToolTip="Imprime según los filtros: un cliente elegido → su reporte; solo un usuario → sus cobros generales; sin filtro → todos los clientes." />
           <Button Content="Exportar Excel" Style="{DynamicResource Boton.Secundario}"
-                  Click="BotonExportar_Click" Margin="0,0,0,10" />
+                  Click="BotonExportar_Click" Margin="0,0,8,10" />
+          <!-- Reporte al buro de credito (051). Vive aca y no como pantalla
+               aparte porque es un reporte mas, y asi hereda el permiso de
+               Reportes en vez de pedir uno nuevo. -->
+          <Button Content="Buró de crédito" Style="{DynamicResource Boton.Secundario}"
+                  Command="{Binding AbrirReporteBuroCommand}" Margin="0,0,0,10"
+                  ToolTip="Genera el archivo que exige Equifax con la cartera de préstamos." />
         </WrapPanel>
         <!-- WrapPanel: con el texto en Grande una fila fija se sale de pantalla -->
         <WrapPanel Orientation="Horizontal">

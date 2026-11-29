@@ -65,6 +65,158 @@
                  VerticalContentAlignment="Top" Padding="10,8"
                  Text="{Binding Notas, UpdateSourceTrigger=PropertyChanged}" />
 
+        <!-- Buró de crédito (051). Plegado: son dieciséis campos que solo
+             hacen falta para el reporte a Equifax y que nadie necesita para
+             dar un préstamo. Quien los tenga que completar, los despliega. -->
+        <Expander Margin="0,20,0,0" IsExpanded="False">
+          <Expander.Header>
+            <StackPanel>
+              <TextBlock Text="Datos para el buró de crédito" Style="{DynamicResource Input.Label}" />
+              <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap"
+                         Text="Opcionales. Solo se usan al generar el reporte para Equifax; lo que quede vacío se avisa antes de exportar." />
+            </StackPanel>
+          </Expander.Header>
+
+          <StackPanel Margin="0,12,0,0">
+
+            <TextBlock Text="Tipo de entidad" Style="{DynamicResource Input.Label}" />
+            <ComboBox Height="40" FontSize="13"
+                      ItemsSource="{Binding OpcionesTipoEntidad}"
+                      DisplayMemberPath="Texto" SelectedValuePath="Valor"
+                      SelectedValue="{Binding TipoEntidad}" />
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Sexo" Style="{DynamicResource Input.Label}" />
+                <ComboBox Height="40" FontSize="13"
+                          ItemsSource="{Binding OpcionesSexo}"
+                          DisplayMemberPath="Texto" SelectedValuePath="Valor"
+                          SelectedValue="{Binding Sexo}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Estado civil" Style="{DynamicResource Input.Label}" />
+                <ComboBox Height="40" FontSize="13"
+                          ItemsSource="{Binding OpcionesEstadoCivil}"
+                          DisplayMemberPath="Texto" SelectedValuePath="Valor"
+                          SelectedValue="{Binding EstadoCivil}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Fecha de nacimiento" Style="{DynamicResource Input.Label}" />
+                <DatePicker Height="40" FontSize="13" SelectedDate="{Binding FechaNacimiento}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Nacionalidad" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Nacionalidad, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <TextBlock Text="Ocupación" Style="{DynamicResource Input.Label}" Margin="0,14,0,6" />
+            <TextBox Style="{DynamicResource Input.Texto}"
+                     Text="{Binding Ocupacion, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="Dónde vive" Style="{DynamicResource Texto.Caption}" Margin="0,18,0,0" />
+
+            <Grid Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Sector" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Sector, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Calle / número" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding CalleNumero, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Municipio" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Municipio, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Ciudad" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Ciudad, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Provincia" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Provincia, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="País" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding Pais, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+            <TextBlock Text="Segundo teléfono" Style="{DynamicResource Input.Label}" Margin="0,14,0,6" />
+            <TextBox Style="{DynamicResource Input.Texto}"
+                     Text="{Binding Telefono2, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="Trabajo" Style="{DynamicResource Texto.Caption}" Margin="0,18,0,0" />
+
+            <TextBlock Text="Empresa donde trabaja" Style="{DynamicResource Input.Label}" Margin="0,8,0,6" />
+            <TextBox Style="{DynamicResource Input.Texto}"
+                     Text="{Binding EmpresaTrabajo, UpdateSourceTrigger=PropertyChanged}" />
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Moneda del salario" Style="{DynamicResource Input.Label}" />
+                <ComboBox Height="40" FontSize="13"
+                          ItemsSource="{Binding OpcionesMoneda}"
+                          DisplayMemberPath="Texto" SelectedValuePath="Valor"
+                          SelectedValue="{Binding MonedaSalario}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Salario mensual" Style="{DynamicResource Input.Label}" />
+                <TextBox Style="{DynamicResource Input.Texto}"
+                         Text="{Binding SalarioMensual, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+
+          </StackPanel>
+        </Expander>
+
         <TextBlock Text="{Binding MensajeError}"
                    Foreground="{DynamicResource Brush.Destructivo}"
                    Style="{DynamicResource Texto.Caption}"

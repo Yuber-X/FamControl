@@ -15,16 +15,41 @@ public class ClienteRepository
 
     public ClienteRepository(ConexionFactory factory) => _factory = factory;
 
+    /// <summary>Las columnas de siempre de la ficha.</summary>
+    private const string ColumnasBase =
+        "id, cedula, nombre, apellido, telefono, direccion, email, notas, created_at, updated_at";
+
+    /// <summary>
+    /// Las dieciséis del buró de crédito (051). Separadas de las de arriba
+    /// para que se vea de un vistazo qué es ficha de toda la vida y qué entró
+    /// por el reporte a Equifax.
+    /// </summary>
+    private const string ColumnasBuro =
+        "tipo_entidad, sexo, estado_civil, ocupacion, fecha_nacimiento, nacionalidad, " +
+        "sector, calle_numero, municipio, ciudad, provincia, pais, telefono2, " +
+        "empresa_trabajo, moneda_salario, salario_mensual";
+
+    private const string Columnas = ColumnasBase + ", " + ColumnasBuro;
+
+    /// <summary>Los mismos nombres con @ delante, para el VALUES del INSERT.</summary>
+    private static readonly string ParametrosBuro =
+        string.Join(", ", ColumnasBuro.Split(',', StringSplitOptions.TrimEntries).Select(c => $"@{c}"));
+
     public async Task<long> CrearAsync(ClienteDatos datos, ModoApp ambito, CancellationToken ct = default)
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            INSERT INTO {DbNames.Cliente} (ambito, cedula, nombre, apellido, telefono, direccion, email, notas)
-            VALUES (@ambito, @cedula, @nombre, @apellido, @telefono, @direccion, @email, @notas);
+            INSERT INTO {DbNames.Cliente}
+                (ambito, cedula, nombre, apellido, telefono, direccion, email, notas, {ColumnasBuro})
+            VALUES
+                (@ambito, @cedula, @nombre, @apellido, @telefono, @direccion, @email, @notas, {ParametrosBuro});
             SELECT LAST_INSERT_ID();
             """;
         AgregarParametrosDatos(cmd, datos);
+        // En un alta no hay nada que preservar: sin datos de buró van los
+        // valores por defecto (tipo_entidad 'P' y el resto NULL).
+        AgregarParametrosBuro(cmd, datos.Buro ?? new DatosBuroCliente());
         cmd.Parameters.AddWithValue("@ambito", ambito.ClaveDb());
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct));
     }
@@ -33,13 +58,22 @@ public class ClienteRepository
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
+        // Sin datos de buró, las dieciséis columnas no se mencionan siquiera:
+        // los lugares que editan un cliente sin pasar por el formulario
+        // completo (importación, POS) no tienen por qué borrar lo que alguien
+        // ya se tomó el trabajo de cargar.
+        var buro = datos.Buro is null ? string.Empty : $", {AsignacionesBuro}";
+
         cmd.CommandText = $"""
             UPDATE {DbNames.Cliente}
             SET cedula = @cedula, nombre = @nombre, apellido = @apellido, telefono = @telefono,
-                direccion = @direccion, email = @email, notas = @notas, updated_at = UTC_TIMESTAMP()
+                direccion = @direccion, email = @email, notas = @notas{buro},
+                updated_at = UTC_TIMESTAMP()
             WHERE id = @id AND deleted_at IS NULL;
             """;
         AgregarParametrosDatos(cmd, datos);
+        if (datos.Buro is not null)
+            AgregarParametrosBuro(cmd, datos.Buro);
         cmd.Parameters.AddWithValue("@id", id);
         await cmd.ExecuteNonQueryAsync(ct);
     }
@@ -388,7 +422,7 @@ public class ClienteRepository
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            SELECT id, cedula, nombre, apellido, telefono, direccion, email, notas, created_at, updated_at
+            SELECT {Columnas}
             FROM {DbNames.Cliente}
             WHERE deleted_at IS NULL AND ambito = @ambito
             ORDER BY nombre, apellido;
@@ -407,7 +441,7 @@ public class ClienteRepository
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            SELECT id, cedula, nombre, apellido, telefono, direccion, email, notas, created_at, updated_at
+            SELECT {Columnas}
             FROM {DbNames.Cliente}
             WHERE id = @id AND deleted_at IS NULL;
             """;
@@ -427,7 +461,7 @@ public class ClienteRepository
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            SELECT id, cedula, nombre, apellido, telefono, direccion, email, notas, created_at, updated_at
+            SELECT {Columnas}
             FROM {DbNames.Cliente}
             WHERE cedula = @cedula AND ambito = @ambito AND deleted_at IS NULL
             LIMIT 1;
@@ -452,6 +486,100 @@ public class ClienteRepository
         CreatedAtUtc = DateTime.SpecifyKind(reader.GetDateTime("created_at"), DateTimeKind.Utc),
         UpdatedAtUtc = reader.IsDBNull(reader.GetOrdinal("updated_at"))
             ? null
-            : DateTime.SpecifyKind(reader.GetDateTime("updated_at"), DateTimeKind.Utc)
+            : DateTime.SpecifyKind(reader.GetDateTime("updated_at"), DateTimeKind.Utc),
+        Buro = MapearBuro(reader)
     };
+
+    // ---------- Buró de crédito (051) ----------
+
+    private static DatosBuroCliente MapearBuro(MySqlDataReader reader) => new(
+        TipoEntidad: Texto(reader, "tipo_entidad") == "E" ? TipoEntidadBuro.Empresa : TipoEntidadBuro.Persona,
+        Sexo: Texto(reader, "sexo") switch
+        {
+            "M" => SexoPersona.Masculino,
+            "F" => SexoPersona.Femenino,
+            _ => SexoPersona.NoIndicado
+        },
+        EstadoCivil: Texto(reader, "estado_civil") switch
+        {
+            "S" => EstadoCivilBuro.Soltero,
+            "C" => EstadoCivilBuro.Casado,
+            "U" => EstadoCivilBuro.UnionLibre,
+            "D" => EstadoCivilBuro.Divorciado,
+            _ => null
+        },
+        Ocupacion: Texto(reader, "ocupacion"),
+        FechaNacimiento: Fecha(reader, "fecha_nacimiento"),
+        Nacionalidad: Texto(reader, "nacionalidad"),
+        Sector: Texto(reader, "sector"),
+        CalleNumero: Texto(reader, "calle_numero"),
+        Municipio: Texto(reader, "municipio"),
+        Ciudad: Texto(reader, "ciudad"),
+        Provincia: Texto(reader, "provincia"),
+        Pais: Texto(reader, "pais"),
+        Telefono2: Texto(reader, "telefono2"),
+        EmpresaTrabajo: Texto(reader, "empresa_trabajo"),
+        MonedaSalario: Texto(reader, "moneda_salario"),
+        SalarioMensual: Decimal(reader, "salario_mensual"));
+
+    private static string? Texto(MySqlDataReader reader, string columna)
+    {
+        var i = reader.GetOrdinal(columna);
+        return reader.IsDBNull(i) ? null : reader.GetString(i);
+    }
+
+    private static DateOnly? Fecha(MySqlDataReader reader, string columna)
+    {
+        var i = reader.GetOrdinal(columna);
+        return reader.IsDBNull(i) ? null : DateOnly.FromDateTime(reader.GetDateTime(i));
+    }
+
+    private static decimal? Decimal(MySqlDataReader reader, string columna)
+    {
+        var i = reader.GetOrdinal(columna);
+        return reader.IsDBNull(i) ? null : reader.GetDecimal(i);
+    }
+
+    /// <summary>
+    /// Las letras que espera la base, que son las mismas que exige Equifax.
+    /// Se guardan así y no como número para que la columna se pueda leer sin
+    /// el programa delante: un SELECT muestra 'M'/'F', no 1/2.
+    /// </summary>
+    private static void AgregarParametrosBuro(MySqlCommand cmd, DatosBuroCliente b)
+    {
+        cmd.Parameters.AddWithValue("@tipo_entidad", b.TipoEntidad == TipoEntidadBuro.Empresa ? "E" : "P");
+        cmd.Parameters.AddWithValue("@sexo", b.Sexo switch
+        {
+            SexoPersona.Masculino => "M",
+            SexoPersona.Femenino => "F",
+            _ => (object)DBNull.Value
+        });
+        cmd.Parameters.AddWithValue("@estado_civil", b.EstadoCivil switch
+        {
+            EstadoCivilBuro.Soltero => "S",
+            EstadoCivilBuro.Casado => "C",
+            EstadoCivilBuro.UnionLibre => "U",
+            EstadoCivilBuro.Divorciado => "D",
+            _ => (object)DBNull.Value
+        });
+        cmd.Parameters.AddWithValue("@ocupacion", (object?)b.Ocupacion ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@fecha_nacimiento",
+            b.FechaNacimiento.HasValue ? b.FechaNacimiento.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@nacionalidad", (object?)b.Nacionalidad ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@sector", (object?)b.Sector ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@calle_numero", (object?)b.CalleNumero ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@municipio", (object?)b.Municipio ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ciudad", (object?)b.Ciudad ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@provincia", (object?)b.Provincia ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@pais", (object?)b.Pais ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@telefono2", (object?)b.Telefono2 ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@empresa_trabajo", (object?)b.EmpresaTrabajo ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@moneda_salario", (object?)b.MonedaSalario ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@salario_mensual", (object?)b.SalarioMensual ?? DBNull.Value);
+    }
+
+    /// <summary>Los dieciséis <c>columna = @columna</c> del UPDATE, en una línea.</summary>
+    private static readonly string AsignacionesBuro =
+        string.Join(", ", ColumnasBuro.Split(',', StringSplitOptions.TrimEntries)
+                                      .Select(c => $"{c} = @{c}"));
 }

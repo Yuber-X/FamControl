@@ -115,6 +115,13 @@ public record ClienteVencido(
     DateOnly PrimerVencimiento);
 
 /// <summary>Datos que captura el formulario de cliente (nuevo o edición).</summary>
+/// <param name="Buro">
+/// Los dieciséis campos del buró de crédito (051). Va último y con valor por
+/// defecto a propósito: así las decenas de lugares que ya construían un
+/// <c>ClienteDatos</c> siguen compilando sin cambios, y solo el formulario de
+/// cliente —el único que los captura— se molesta en pasarlos. null equivale a
+/// "no se tocan": el repositorio deja las columnas como estaban.
+/// </param>
 public record ClienteDatos(
     string Cedula,
     string Nombre,
@@ -122,7 +129,8 @@ public record ClienteDatos(
     string? Telefono,
     string? Direccion,
     string? Email,
-    string? Notas);
+    string? Notas,
+    DatosBuroCliente? Buro = null);
 
 /// <summary>
 /// Cliente con cuota próxima a vencer o vencida, para el recordatorio por
