@@ -112,6 +112,9 @@ public partial class App : Application
         DispatcherUnhandledException += (_, e) =>
         {
             Log.Error(e.Exception, "Error no controlado en la interfaz");
+            // El asistente deja constancia del problema para poder reportarlo.
+            IncidenteService.CapturarExcepcion("(error inesperado)",
+                "Error no controlado en la interfaz", e.Exception);
             MessageBox.Show(
                 "Ocurrió un error inesperado.\n\n" + e.Exception.Message +
                 "\n\nLa aplicación sigue abierta. Si se repite, avisa al soporte: " +
@@ -649,6 +652,10 @@ public partial class App : Application
         servicios.AddSingleton(FAControl.Common.LicenciaLocal.Cargar());
         servicios.AddSingleton<LicenciaService>();
         servicios.AddSingleton<RecuperacionService>();
+        // Asistente del cliente (bot local, sin IA): carga el guión embebido.
+        servicios.AddSingleton<FAControl.Services.Asistente.AsistenteService>();
+        // Registro de problemas que reporta el asistente (o atrapa la red de seguridad).
+        servicios.AddSingleton<IncidenteService>();
         servicios.AddSingleton<FAControl.Common.IDialogService, DialogService>();
         servicios.AddSingleton<NotificadorVencidos>();
         // MISMA instancia: el guard "ya avisé hoy" vive en ella, y Configuración
@@ -709,6 +716,10 @@ public partial class App : Application
         servicios.AddSingleton<FAControl.ViewModels.Pos.CuadreViewModel>();
         servicios.AddSingleton<FAControl.ViewModels.Pos.ReportesViewModel>();
         servicios.AddSingleton<FAControl.ViewModels.Pos.PaginasPos>();
+
+        // El asistente vive como panel global del shell (singleton: una sola
+        // conversación por sesión, compartida por todas las pantallas).
+        servicios.AddSingleton<AsistenteViewModel>();
 
         servicios.AddSingleton<MainViewModel>();
 

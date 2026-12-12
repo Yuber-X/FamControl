@@ -9,6 +9,10 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.FondoApp}">
 
+  <!-- Contenedor raíz: el lienzo de la app + el asistente flotante encima.
+       El asistente va fuera del ScrollViewer a propósito, para que NO lo
+       escale ni lo desplace AplicarEscala(): queda fijo contra el borde. -->
+  <Grid>
   <!-- Lienzo: SOLO en tamaño Grande el contenido puede exceder la pantalla; ahí
        AplicarEscala() habilita el scroll y le fija tamaño a Raiz. En Pequeño/
        Mediano las barras quedan deshabilitadas y Raiz llena el lienzo (idéntico
@@ -308,4 +312,8 @@
     </Grid>
   </Grid>
   </ScrollViewer>
+
+    <!-- Asistente del cliente: panel global, siempre disponible -->
+    <views:AsistentePanel DataContext="{Binding Asistente}" />
+  </Grid>
 </Window>

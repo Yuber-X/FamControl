@@ -1,6 +1,43 @@
 ﻿# TODO.md — FAControl
 
-> Actualizado: 2026-11-29 (reporte al buró de crédito — versión 2.8.0)
+> Actualizado: 2026-12-12 (asistente del cliente — Fase 1 hecha)
+
+## Asistente del cliente (bot local, sin IA) — en progreso
+
+Guía a las usuarias con poca práctica: dice los pasos, lleva a la pantalla
+correcta de un toque, responde dudas típicas. El bot nunca borra solo; lleva
+al flujo seguro y la persona confirma. Decisiones tomadas con Yuber el
+2026-12-12: (1) guía + pre-llena + confirma la persona; (2) personaje
+*placeholder* ahora, pixel-art después.
+
+- [x] **Fase 1 — cimientos.** Motor (`AsistenteService` + `CoincididorTemas`),
+      guión JSON embebido, panel desplegable en el shell, navegación «a un
+      click», guión semilla de PrestControl (10 temas, incl. eliminar
+      préstamo). 13 pruebas, 606 en verde en total. Compila sin warnings.
+- [x] **Fase 2 — el personaje.** `PersonajeControl` con cinco poses animadas
+      (quieto, hablando, señalando, error, celebrando) vía `VisualStateManager`.
+      Placeholder (emoji) ahora; el pixel-art se intercambia dentro del control.
+- [x] **Fase 3 — «muéstrame cómo».** Modo guiado paso a paso dentro del panel
+      (una instrucción a la vez, Anterior/Siguiente, progreso, celebración al
+      final). *Nota:* el resaltado del botón real EN la pantalla quedó como
+      mejora futura (toca muchas Views; el paso a paso en el panel ya cubre el
+      caso de la clienta que se pierde).
+- [x] **Fase 4 — acciones a un click.** El bot navega a la pantalla correcta
+      (Préstamos, Cobros, Reciclaje, Configuración…); la operación final siempre
+      la confirma la persona en el flujo seguro. El pre-llenado fino de cada
+      formulario queda para cuando se pida (hoy navega + guía).
+- [x] **Fase 5 — documentar errores.** `IncidenteService` → `incidentes.jsonl`,
+      botón «Reportar un problema» + envío por WhatsApp, y la red de seguridad
+      global deja constancia de errores no controlados.
+- [x] **Fase 6 — contenido completo.** Temas de DealControl y POS-500, filtrados
+      por modo. 14 pruebas del asistente, 607 en verde en total.
+- [ ] **Fase 7 — actualizador e instalador.** *Pendiente a propósito:* se hace
+      DESPUÉS de tu revisión visual, para no empaquetar UI sin smoke test.
+
+### Abierto para Yuber (no bloquea)
+
+- [ ] Revisar visualmente el panel y la voz de las respuestas (tu paso de test).
+- [ ] ¿Nombre propio para el asistente? (hoy dice «Asistente» a secas.)
 
 ## Reporte al buró de crédito / Equifax (2.8.0)
 

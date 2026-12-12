@@ -74,6 +74,8 @@ public partial class MainViewModel : ObservableObject
     private readonly ClienteFichaDealViewModel _fichaDealVm;
     /// <summary>Las paginas del punto de venta, agrupadas (POS-500, 2026-07-30).</summary>
     private readonly Pos.PaginasPos _pos;
+    /// <summary>El asistente del cliente (bot local): panel global del shell.</summary>
+    private readonly AsistenteViewModel _asistente;
 
     public MainViewModel(PrestamosViewModel prestamosVm, PrestamoNuevoViewModel nuevoVm,
         PrestamoDetalleViewModel detalleVm, CobrosViewModel cobrosVm,
@@ -89,8 +91,13 @@ public partial class MainViewModel : ObservableObject
         PanelDealViewModel panelDealVm, VehiculoFichaViewModel fichaVehiculoVm,
         VentaFinanciamientoViewModel financiamientoVm,
         ContratosDealViewModel contratosDealVm, ReportesDealViewModel reportesDealVm,
-        ClienteFichaDealViewModel fichaDealVm, Pos.PaginasPos pos)
+        ClienteFichaDealViewModel fichaDealVm, Pos.PaginasPos pos,
+        AsistenteViewModel asistente)
     {
+        _asistente = asistente;
+        // "A un click": el asistente pide ir a una pantalla y el shell navega.
+        // El bot NUNCA ejecuta la operación destructiva; solo lleva al flujo seguro.
+        _asistente.AccionSolicitada += AtenderAccionAsistente;
         _panelVm = panelVm;
         _panelDealVm = panelDealVm;
         _fichaVehiculoVm = fichaVehiculoVm;
@@ -232,6 +239,21 @@ public partial class MainViewModel : ObservableObject
     public string NombreUsuario => SesionActual.Nombre;
     public string RolUsuario => SesionActual.Rol;
 
+    /// <summary>El asistente del cliente, expuesto para el panel global del shell.</summary>
+    public AsistenteViewModel Asistente => _asistente;
+
+    /// <summary>
+    /// Atiende una acción "a un click" del asistente: navega a la pantalla que
+    /// pidió, si existe y el usuario puede verla. No ejecuta ninguna operación.
+    /// </summary>
+    private void AtenderAccionAsistente(FAControl.Services.Asistente.AccionAsistente accion)
+    {
+        if (Enum.TryParse<Pagina>(accion.Destino, ignoreCase: true, out var destino))
+            _ = NavegarAsync(destino);
+        else
+            Log.Warning("Asistente: acción con destino desconocido {Destino}.", accion.Destino);
+    }
+
     /// <summary>Modo activo de la suite (elegido en el launcher). Gobierna qué módulos aparecen.</summary>
     public ModoApp Modo { get; private set; } = ModoApp.PrestControl;
     public bool EsPrestControl => Modo == ModoApp.PrestControl;
@@ -326,6 +348,8 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(EsAutoControl));
         OnPropertyChanged(nameof(EsPos500));
         RefrescarPermisos();
+        // El asistente cambia sus sugerencias según la estancia activa.
+        _asistente.SincronizarModo(modo);
     }
 
     /// <summary>
@@ -401,6 +425,8 @@ public partial class MainViewModel : ObservableObject
         {
             PaginaActual = destino;
             TituloPagina = TituloDe(destino);
+            // El asistente sabe en qué pantalla está la persona (para los reportes).
+            _asistente.ContextoPantalla = TituloPagina;
 
             switch (destino)
             {

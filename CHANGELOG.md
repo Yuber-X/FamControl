@@ -2,6 +2,63 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [Sin publicar] — Asistente del cliente (en progreso)
+
+Pedido del cliente: un bot que guíe a las usuarias con poca práctica —dice
+los pasos, lleva a la pantalla correcta de un toque, y responde las dudas
+típicas— para que no pidan cambios riesgosos (ej. «eliminar un préstamo», que
+ya está resuelto de forma segura con soft-delete + papelera). Sin IA ni
+internet: FAControl es 100% local, así que el bot responde con contenido
+pre-escrito y coincidencia por palabras clave.
+
+### Agregado (Fase 1 — cimientos)
+
+- **Motor del asistente** (`FAControl.Services/Asistente`): un «guión» de temas
+  (preguntas frecuentes + guías de pasos) en JSON embebido y editable, y un
+  `CoincididorTemas` puro que busca ignorando mayúsculas y acentos («como
+  elimino un prestamo» encuentra el tema correcto). 13 pruebas.
+- **Panel del asistente** (`AsistentePanel`): chat desplegable a la derecha del
+  shell, con botón flotante (personaje *placeholder*; el pixel-art llega en la
+  Fase 2), sugerencias por modo y respuestas con pasos numerados.
+- **Acciones «a un click»**: el bot lleva a la pantalla correcta (Préstamos,
+  Cobros, Reciclaje, Configuración…) pero **nunca ejecuta la operación
+  destructiva**: la persona confirma en el flujo seguro de siempre.
+- Guión semilla de PrestControl con 10 temas, incluido el paso a paso de
+  **eliminar un préstamo** con la salvaguarda del NCF y la papelera de 15 días.
+
+### Agregado (Fase 2 — el personaje)
+
+- **`PersonajeControl`**: el personaje del asistente con cinco poses animadas
+  (quieto, hablando, señalando, error, celebrando) vía `VisualStateManager`.
+  Hoy es un *placeholder* (emoji sobre un disco); el pixel-art final se
+  intercambia dentro del control sin tocar la lógica ni los estados. El
+  ViewModel cambia la pose según lo que pasa en la conversación.
+
+### Agregado (Fase 3 — «muéstrame cómo»)
+
+- **Modo guiado paso a paso**: una instrucción a la vez, con «Anterior» /
+  «Siguiente» y una barra de progreso, para quien se pierde con una lista
+  larga. Al terminar, el personaje celebra. Botón «Muéstrame paso a paso» en
+  cada tema que tiene guía.
+
+### Agregado (Fase 5 — documentar problemas)
+
+- **`IncidenteService`**: guarda los problemas en `logs/incidentes.jsonl`
+  (local, sin internet). El botón «Reportar un problema» del asistente captura
+  qué pasó + la pantalla + el usuario + la versión, y ofrece **enviarlo por
+  WhatsApp** al desarrollador con el texto ya armado. La red de seguridad
+  global también deja constancia de cualquier error no controlado.
+
+### Agregado (Fase 6 — contenido Deal/POS)
+
+- Temas del asistente para **DealControl** (vehículos, ventas al contado,
+  alquileres, gastos) y **POS-500** (vender, productos, cuadre de caja,
+  caducidad, comprobantes), más «cambiar contraseña» transversal. El contenido
+  se filtra por modo: el POS no ofrece flujos de préstamo y viceversa.
+
+> **Pendiente de tu revisión antes de empaquetar (Fase 7):** smoke test visual
+> del panel y de la voz de las respuestas; luego, actualizador e instalador.
+
 ## [2.8.0] — 2026-11-29 · Reporte al buró de crédito (Equifax)
 
 Pedido del cliente (2026-10-23, dos documentos en el Active):

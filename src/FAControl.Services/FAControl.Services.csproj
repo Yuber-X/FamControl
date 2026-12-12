@@ -34,6 +34,15 @@
     <EmbeddedResource Include="..\..\assets\plantilla_buro_equifax.xlsx"
                       Link="plantilla_buro_equifax.xlsx"
                       LogicalName="FAControl.Services.plantilla_buro_equifax.xlsx" />
+    <!-- Guión del asistente del cliente. Embebido para que viaje dentro del
+         ejecutable (app 100% local); editable sin recompilar re-publicando.
+         El Remove lo saca del glob None por defecto (evita el duplicado que
+         anula el embebido). El archivo NO lleva '.es-do.' con puntos a
+         propósito: MSBuild lo tomaría por un código de cultura (es-DO) y lo
+         mandaría a un satélite en vez del manifiesto principal. -->
+    <None Remove="Asistente\guion-es-do.json" />
+    <EmbeddedResource Include="Asistente\guion-es-do.json"
+                      LogicalName="FAControl.Services.Asistente.guion-es-do.json" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,228 @@
+{
+  "//": "Guión del asistente de FAControl. Contenido editable: se puede cambiar texto y pasos sin tocar código. 'modos' vacío = aplica a todos. Fase 1 — semilla de PrestControl.",
+  "temas": [
+    {
+      "id": "eliminar-prestamo",
+      "titulo": "Eliminar un préstamo",
+      "categoria": "Préstamos",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": true,
+      "claves": ["eliminar", "borrar", "quitar", "prestamo", "deshacer", "equivocado", "duplicado", "sacar"],
+      "respuesta": "Tranquila, se puede. Eliminar un préstamo NO borra los pagos ni los recibos: todo queda guardado en el Historial, y el préstamo pasa a la Papelera por 15 días por si hay que recuperarlo. Yo te llevo paso a paso; tú solo confirmas al final.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú de la izquierda, entra a \"Préstamos\"." },
+        { "numero": 2, "texto": "Busca en la lista el préstamo que quieres eliminar y ábrelo.", "pista": "Puedes buscar por el nombre del cliente." },
+        { "numero": 3, "texto": "Dentro del préstamo, pulsa el botón \"Eliminar\"." },
+        { "numero": 4, "texto": "Te va a preguntar si liberar el comprobante (NCF). Si ese número ya se le entregó al cliente o se reportó, deja la casilla SIN marcar.", "pista": "Si no estás segura, déjala sin marcar. Reusar un NCF que ya salió trae problemas con la DGII." },
+        { "numero": 5, "texto": "Escribe el motivo (por qué lo eliminas) y pulsa \"Confirmar\"." },
+        { "numero": 6, "texto": "Listo. Si te arrepientes, el préstamo está en \"Reciclaje\" por 15 días." }
+      ],
+      "accion": { "etiqueta": "Llévame a Préstamos", "destino": "Prestamos" }
+    },
+    {
+      "id": "cancelar-vs-eliminar",
+      "titulo": "¿Cancelar o eliminar un préstamo?",
+      "categoria": "Préstamos",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": false,
+      "claves": ["cancelar", "eliminar", "diferencia", "anular", "cerrar", "prestamo"],
+      "respuesta": "No es lo mismo. CANCELAR es para un préstamo real que ya no se va a seguir cobrando: queda en el sistema como cancelado y sus cuotas pendientes se cierran. ELIMINAR es para un préstamo que se registró por error o duplicado: desaparece de las listas pero queda en el Historial y va a la Papelera. Si el préstamo existió de verdad, cancélalo; si fue un error de tecleo, elimínalo."
+    },
+    {
+      "id": "recuperar-prestamo",
+      "titulo": "Recuperar algo que eliminé",
+      "categoria": "Préstamos",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": true,
+      "claves": ["recuperar", "restaurar", "papelera", "reciclaje", "deshacer", "volver", "elimine", "borre", "regresar"],
+      "respuesta": "Si lo eliminaste hace menos de 15 días, todavía se recupera. Entra a \"Reciclaje\" en el menú, busca lo que eliminaste y pulsa \"Restaurar\". Después de 15 días el sistema lo borra solo, así que no esperes.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú de la izquierda, entra a \"Reciclaje\"." },
+        { "numero": 2, "texto": "Busca en la lista el préstamo que eliminaste." },
+        { "numero": 3, "texto": "Pulsa \"Restaurar\". Vuelve a aparecer igual que antes." }
+      ],
+      "accion": { "etiqueta": "Llévame a Reciclaje", "destino": "Reciclaje" }
+    },
+    {
+      "id": "registrar-pago",
+      "titulo": "Registrar un pago / cobro",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": true,
+      "claves": ["pago", "cobro", "cobrar", "abono", "registrar", "recibir", "cuota", "pagar"],
+      "respuesta": "Para registrar un pago entra a \"Cobros\", busca al cliente o el préstamo, escribe el monto que te dieron y guarda. El recibo se imprime solo. Puedes cobrar la cuota completa, un abono parcial, o adelantar cuotas.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú, entra a \"Cobros\"." },
+        { "numero": 2, "texto": "Busca al cliente o el préstamo que viene a pagar." },
+        { "numero": 3, "texto": "Escribe el monto que te entregó y el método (efectivo, transferencia...)." },
+        { "numero": 4, "texto": "Pulsa \"Registrar\". El recibo sale impreso." }
+      ],
+      "accion": { "etiqueta": "Llévame a Cobros", "destino": "Cobros" }
+    },
+    {
+      "id": "pago-equivocado",
+      "titulo": "Registré un pago equivocado",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": false,
+      "claves": ["pago", "error", "equivocado", "equivoque", "monto", "mal", "corregir", "arreglar", "recibo"],
+      "respuesta": "Un pago ya registrado NO se edita ni se borra (es una regla de contabilidad: el recibo ya salió). Lo correcto es hacer un pago de corrección por la diferencia, con una nota que explique qué pasó. Si no sabes cómo, es mejor que me llames a mí (tu desarrollador) antes de tocar nada, para no descuadrar las cuentas."
+    },
+    {
+      "id": "nuevo-prestamo",
+      "titulo": "Hacer un préstamo nuevo",
+      "categoria": "Préstamos",
+      "modos": ["PrestControl"],
+      "destacado": true,
+      "claves": ["nuevo", "prestamo", "crear", "prestar", "hacer", "agregar", "registrar"],
+      "respuesta": "Entra a \"Nuevo préstamo\", elige al cliente (o créalo si es nuevo), pon el monto, la tasa y las cuotas. El sistema te muestra la tabla de cuotas antes de guardar para que la revises. Si todo está bien, guarda.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú, entra a \"Nuevo préstamo\"." },
+        { "numero": 2, "texto": "Elige al cliente. Si es nuevo, pulsa para crearlo primero." },
+        { "numero": 3, "texto": "Escribe el monto, la tasa de interés y la cantidad de cuotas." },
+        { "numero": 4, "texto": "Revisa la tabla de cuotas que aparece y pulsa \"Guardar\"." }
+      ],
+      "accion": { "etiqueta": "Llévame a Nuevo préstamo", "destino": "NuevoPrestamo" }
+    },
+    {
+      "id": "nuevo-cliente",
+      "titulo": "Agregar un cliente nuevo",
+      "categoria": "Clientes",
+      "modos": [],
+      "destacado": false,
+      "claves": ["cliente", "nuevo", "agregar", "crear", "persona", "registrar", "cedula"],
+      "respuesta": "Entra a \"Clientes\", pulsa el botón de agregar, y llena la cédula, el nombre y el teléfono. La cédula no se puede repetir: si te avisa que ya existe, es que esa persona ya está registrada.",
+      "accion": { "etiqueta": "Llévame a Clientes", "destino": "Clientes" }
+    },
+    {
+      "id": "reimprimir-recibo",
+      "titulo": "Volver a imprimir un recibo",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": false,
+      "claves": ["recibo", "imprimir", "reimprimir", "reimpresion", "copia", "factura", "papel"],
+      "respuesta": "Busca el pago en el historial de cobros del préstamo y vuelve a imprimirlo desde ahí. El número de recibo es el mismo de siempre, no cambia."
+    },
+    {
+      "id": "respaldo",
+      "titulo": "Hacer un respaldo (copia de seguridad)",
+      "categoria": "Configuración",
+      "modos": [],
+      "destacado": true,
+      "claves": ["respaldo", "backup", "copia", "seguridad", "guardar", "perder", "datos"],
+      "respuesta": "Es lo más importante que puedes hacer. Entra a \"Configuración\" y pulsa \"Hacer respaldo\": elige una carpeta (mejor una memoria USB) y guarda. Hazlo seguido. Si la computadora se daña, con ese archivo no pierdes nada.",
+      "accion": { "etiqueta": "Llévame a Configuración", "destino": "Configuracion" }
+    },
+    {
+      "id": "que-significa-mora",
+      "titulo": "¿Qué significan los colores de las cuotas?",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": false,
+      "claves": ["mora", "color", "colores", "semaforo", "vencido", "vencida", "rojo", "amarillo", "verde", "atrasado"],
+      "respuesta": "Son el semáforo de cobro: verde = al día; amarillo = por vencer en los próximos días; rojo = ya venció y está atrasado; y si pasó más de 15 días sin pagar, está en mora. Te sirven para saber a quién llamar primero."
+    },
+
+    {
+      "id": "cambiar-contrasena",
+      "titulo": "Cambiar mi contraseña",
+      "categoria": "Configuración",
+      "modos": [],
+      "destacado": false,
+      "claves": ["contrasena", "clave", "password", "cambiar", "seguridad", "pin"],
+      "respuesta": "Entra a \"Configuración\" y busca \"Cambiar contraseña\": te pide la actual y la nueva dos veces. Si la olvidaste por completo, llámame (tu desarrollador) desde el botón de Ayuda.",
+      "accion": { "etiqueta": "Llévame a Configuración", "destino": "Configuracion" }
+    },
+
+    {
+      "id": "deal-nuevo-vehiculo",
+      "titulo": "Agregar un vehículo al inventario",
+      "categoria": "Vehículos",
+      "modos": ["DealerControl"],
+      "destacado": true,
+      "claves": ["vehiculo", "carro", "auto", "nuevo", "agregar", "inventario", "registrar"],
+      "respuesta": "Entra a \"Vehículos\", pulsa el botón de agregar y llena la marca, el modelo, el año, el chasis y el precio. Ese vehículo queda disponible para alquilar o para vender.",
+      "accion": { "etiqueta": "Llévame a Vehículos", "destino": "Vehiculos" }
+    },
+    {
+      "id": "deal-venta-contado",
+      "titulo": "Registrar una venta al contado",
+      "categoria": "Ventas",
+      "modos": ["DealerControl"],
+      "destacado": true,
+      "claves": ["venta", "vender", "contado", "vehiculo", "carro", "registrar"],
+      "respuesta": "Entra a \"Ventas al contado\", elige el vehículo y el cliente, confirma el precio y guarda. Si la venta es financiada (a cuotas), eso va por AutoControl, no aquí.",
+      "accion": { "etiqueta": "Llévame a Ventas al contado", "destino": "Ventas" }
+    },
+    {
+      "id": "deal-alquiler-nuevo",
+      "titulo": "Iniciar un alquiler (rent a car)",
+      "categoria": "Alquileres",
+      "modos": ["DealerControl"],
+      "destacado": true,
+      "claves": ["alquiler", "alquilar", "rentar", "rent", "car", "nuevo", "iniciar"],
+      "respuesta": "Entra a \"Alquileres\", pulsa para iniciar uno nuevo, elige el vehículo y el cliente, y pon las fechas y la tarifa. Cuando el cliente devuelva el vehículo, lo cierras desde ahí mismo.",
+      "accion": { "etiqueta": "Llévame a Alquileres", "destino": "Alquileres" }
+    },
+    {
+      "id": "deal-gasto",
+      "titulo": "Registrar un gasto o importación de un vehículo",
+      "categoria": "Gastos",
+      "modos": ["DealerControl"],
+      "destacado": false,
+      "claves": ["gasto", "costo", "importacion", "reparacion", "vehiculo", "registrar"],
+      "respuesta": "Entra a \"Importación / gastos\", elige el vehículo y agrega el gasto con su monto y descripción. Así el costo real del vehículo queda al día para cuando lo vendas.",
+      "accion": { "etiqueta": "Llévame a Importación / gastos", "destino": "Gastos" }
+    },
+
+    {
+      "id": "pos-vender",
+      "titulo": "Hacer una venta / factura",
+      "categoria": "Punto de venta",
+      "modos": ["Pos500"],
+      "destacado": true,
+      "claves": ["vender", "venta", "factura", "facturar", "cobrar", "cliente"],
+      "respuesta": "Entra a \"Vender\", busca los productos (por nombre o con el lector de código de barras), confirma el total y el método de pago, y guarda. La factura se imprime sola.",
+      "accion": { "etiqueta": "Llévame a Vender", "destino": "Vender" }
+    },
+    {
+      "id": "pos-producto",
+      "titulo": "Agregar o cambiar un producto",
+      "categoria": "Punto de venta",
+      "modos": ["Pos500"],
+      "destacado": true,
+      "claves": ["producto", "articulo", "nuevo", "agregar", "precio", "codigo", "inventario"],
+      "respuesta": "Entra a \"Productos\", pulsa para agregar (o toca uno para cambiarlo), y llena el nombre, el código, el precio y el impuesto. Para entradas de mercancía al almacén, usa la pantalla \"Almacén\".",
+      "accion": { "etiqueta": "Llévame a Productos", "destino": "Productos" }
+    },
+    {
+      "id": "pos-cuadre",
+      "titulo": "Cuadrar la caja al cierre",
+      "categoria": "Punto de venta",
+      "modos": ["Pos500"],
+      "destacado": true,
+      "claves": ["cuadre", "caja", "cierre", "cerrar", "efectivo", "contar", "arqueo"],
+      "respuesta": "Al final del día entra a \"Cuadre de caja\": el sistema te dice cuánto debería haber según las ventas, tú cuentas el efectivo real y anotas la diferencia si la hay. Luego se cierra el día.",
+      "accion": { "etiqueta": "Llévame a Cuadre de caja", "destino": "Cuadre" }
+    },
+    {
+      "id": "pos-caducidad",
+      "titulo": "Revisar productos por vencer",
+      "categoria": "Punto de venta",
+      "modos": ["Pos500"],
+      "destacado": false,
+      "claves": ["caducidad", "vencimiento", "vencer", "vence", "fecha", "lote"],
+      "respuesta": "Entra a \"Caducidad\": muestra los productos próximos a vencerse para que los vendas primero o los saques. Así no pierdes mercancía por fecha."
+    },
+    {
+      "id": "pos-comprobante",
+      "titulo": "Buscar una factura o comprobante",
+      "categoria": "Punto de venta",
+      "modos": ["Pos500"],
+      "destacado": false,
+      "claves": ["comprobante", "factura", "buscar", "ncf", "copia", "reimprimir"],
+      "respuesta": "Entra a \"Buscar comprobante\", busca por número, fecha o cliente, y desde ahí puedes verlo o volver a imprimirlo.",
+      "accion": { "etiqueta": "Llévame a Buscar comprobante", "destino": "Comprobantes" }
+    }
+  ]
+}
