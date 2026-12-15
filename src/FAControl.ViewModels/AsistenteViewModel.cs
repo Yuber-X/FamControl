@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FAControl.Common;
 using FAControl.Services;
 using FAControl.Services.Asistente;
+using FAControl.Services.IA;
 
 namespace FAControl.ViewModels;
 
@@ -44,14 +45,32 @@ public partial class AsistenteViewModel : ObservableObject
 {
     private readonly AsistenteService _asistente;
     private readonly IncidenteService _incidentes;
+    private readonly AsistenteClaudeService _claude;
     private ModoApp _modo = ModoApp.PrestControl;
     private bool _saludado;
 
-    public AsistenteViewModel(AsistenteService asistente, IncidenteService incidentes)
+    /// <summary>
+    /// Historial del chat para Claude (solo turnos de texto: lo que escribió la
+    /// persona y lo que respondió el modelo). Se usa SOLO cuando la inteligencia
+    /// está disponible; el guión offline no lo necesita.
+    /// </summary>
+    private readonly List<MensajeChat> _historialClaude = [];
+
+    public AsistenteViewModel(AsistenteService asistente, IncidenteService incidentes,
+        AsistenteClaudeService claude)
     {
         _asistente = asistente;
         _incidentes = incidentes;
+        _claude = claude;
     }
+
+    /// <summary>
+    /// True si el asistente está pensando una respuesta de Claude (bloquea el
+    /// envío y muestra que está trabajando).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EnviarCommand))]
+    private bool _pensando;
 
     /// <summary>
     /// Pantalla donde está parada la persona (lo actualiza el shell al navegar).
@@ -118,6 +137,7 @@ public partial class AsistenteViewModel : ObservableObject
         _saludado = false;
         EstadoPersonaje = EstadoAsistente.Quieto;
         Mensajes.Clear();
+        _historialClaude.Clear();   // el hilo con Claude es por estancia
         if (Abierto) Saludar();
     }
 
@@ -137,7 +157,7 @@ public partial class AsistenteViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(PuedeEnviar))]
-    private void Enviar()
+    private async Task EnviarAsync()
     {
         var consulta = Consulta.Trim();
         if (consulta.Length == 0) return;
@@ -148,6 +168,51 @@ public partial class AsistenteViewModel : ObservableObject
         // En modo reporte, lo que escribe la persona es el "qué pasó", no una búsqueda.
         if (EnReporte) { GuardarReporte(consulta); return; }
 
+        // Si la inteligencia está activada, la pregunta libre va a Claude. El guión
+        // sigue vivo para las sugerencias, las guías paso a paso y como respaldo si
+        // Claude no pudo (sin internet, sin saldo).
+        if (_claude.EstaDisponible)
+        {
+            if (await ResponderConClaudeAsync(consulta)) return;
+            // Claude no pudo: caemos al guión offline (abajo).
+        }
+
+        ResponderConGuion(consulta);
+    }
+
+    /// <summary>
+    /// Pregunta a Claude y muestra su respuesta. Devuelve false si no se pudo
+    /// (para que la llamadora caiga al guión offline).
+    /// </summary>
+    private async Task<bool> ResponderConClaudeAsync(string consulta)
+    {
+        Pensando = true;
+        EstadoPersonaje = EstadoAsistente.Hablando;
+        try
+        {
+            _historialClaude.Add(new MensajeChat("user", consulta));
+            var respuesta = await _claude.PreguntarAsync(_historialClaude);
+            if (!respuesta.Ok)
+            {
+                // Quitamos el turno que no obtuvo respuesta para no enredar el hilo.
+                _historialClaude.RemoveAt(_historialClaude.Count - 1);
+                return false;
+            }
+
+            _historialClaude.Add(new MensajeChat("assistant", respuesta.Texto));
+            EstadoPersonaje = EstadoAsistente.Hablando;
+            Mensajes.Add(MensajeAsistente.DelBot(respuesta.Texto));
+            return true;
+        }
+        finally
+        {
+            Pensando = false;
+        }
+    }
+
+    /// <summary>Respuesta por el guión offline (coincidencia por palabras clave).</summary>
+    private void ResponderConGuion(string consulta)
+    {
         var encontrados = _asistente.Buscar(consulta, _modo);
         if (encontrados.Count == 0)
         {
@@ -173,7 +238,7 @@ public partial class AsistenteViewModel : ObservableObject
         });
     }
 
-    private bool PuedeEnviar() => !string.IsNullOrWhiteSpace(Consulta);
+    private bool PuedeEnviar() => !Pensando && !string.IsNullOrWhiteSpace(Consulta);
 
     [RelayCommand]
     private void MostrarTema(TemaAsistente? tema)

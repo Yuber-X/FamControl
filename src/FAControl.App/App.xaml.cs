@@ -654,6 +654,11 @@ public partial class App : Application
         servicios.AddSingleton<RecuperacionService>();
         // Asistente del cliente (bot local, sin IA): carga el guión embebido.
         servicios.AddSingleton<FAControl.Services.Asistente.AsistenteService>();
+        // "Aumentar inteligencia" (capa OPCIONAL/ONLINE con la API de Claude).
+        // Las herramientas envuelven Services que ya aíslan por modo y validan
+        // permisos; si no hay key/activación, el asistente cae al guión offline.
+        servicios.AddSingleton<FAControl.Services.IA.RegistroHerramientas>();
+        servicios.AddSingleton<FAControl.Services.IA.AsistenteClaudeService>();
         // Registro de problemas que reporta el asistente (o atrapa la red de seguridad).
         servicios.AddSingleton<IncidenteService>();
         servicios.AddSingleton<FAControl.Common.IDialogService, DialogService>();

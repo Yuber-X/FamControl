@@ -58,6 +58,14 @@ public partial class ConfiguracionView : UserControl
     private void CampoGmailPassword_PasswordChanged(object sender, RoutedEventArgs e) =>
         Vm?.GuardarPasswordCorreo(CampoGmailPassword.Password);
 
+    // API key de Claude: igual que la de Gmail, la PasswordBox no se bindea; se
+    // deposita en el VM, que la cifra con DPAPI al probar/guardar.
+    private void CampoApiKey_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not null)
+            Vm.ApiKeyClaude = CampoApiKey.Password;
+    }
+
     // Abre el enlace de "Contraseñas de aplicaciones" de Google en el navegador
     private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {

@@ -546,6 +546,70 @@
         </StackPanel>
       </Border>
 
+      <!-- ===== Inteligencia (Claude) — "Aumentar inteligencia" ===== -->
+      <Border Style="{DynamicResource Card}" Margin="0,0,0,12">
+        <StackPanel>
+          <TextBlock Text="Inteligencia (Claude) — asistente ✨" Style="{DynamicResource Texto.Titulo3}" Margin="0,0,0,4" />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
+                     Text="Enciende el asistente con la inteligencia de Claude. Es una capa OPCIONAL que usa internet; FAControl funciona igual sin ella y el asistente sigue respondiendo con su guía offline. El asistente solo lee datos según el permiso de cada usuario y el modo activo." />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
+                     Foreground="{DynamicResource Brush.TextoTerciario}"
+                     Text="⚠ La API key se obtiene en console.anthropic.com (facturación por uso) y la coloca el técnico. NO es la misma suscripción de claude.ai. La clave se guarda cifrada en este equipo y nunca se muestra." />
+
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="API key de Claude" Style="{DynamicResource Input.Label}" />
+              <PasswordBox x:Name="CampoApiKey" Width="260" Height="34"
+                           Style="{DynamicResource Input.Password}"
+                           PasswordChanged="CampoApiKey_PasswordChanged" />
+              <TextBlock Text="✓ Clave guardada — deja el campo vacío para conservarla."
+                         Style="{DynamicResource Texto.Caption}" Margin="0,4,0,0"
+                         Foreground="{DynamicResource Brush.DeltaPositivo}"
+                         Visibility="{Binding HayApiKeyGuardada, Converter={StaticResource BoolAVisibilidad}}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="Modelo" Style="{DynamicResource Input.Label}" />
+              <ComboBox Width="220" Height="34" ItemsSource="{Binding ModelosIA}"
+                        SelectedItem="{Binding ModeloIASeleccionado, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="13" />
+                      <TextBlock Text="{Binding Descripcion}" FontSize="11"
+                                 Foreground="{DynamicResource Brush.TextoTerciario}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="Tope de tokens por día (0 = sin tope)" Style="{DynamicResource Input.Label}" />
+              <TextBox Width="160" Height="34" Style="{DynamicResource Input.Texto}"
+                       Text="{Binding TopeTokensDiaTexto, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="Correo del técnico (aviso)" Style="{DynamicResource Input.Label}" />
+              <TextBox Width="240" Height="34" Style="{DynamicResource Input.Texto}"
+                       Text="{Binding CorreoDesarrollador, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+          </WrapPanel>
+
+          <CheckBox Style="{DynamicResource Switch.Moderno}" Content="Inteligencia activada en este equipo"
+                    FontSize="13" Margin="0,6,0,0"
+                    IsChecked="{Binding InteligenciaActiva}" />
+
+          <WrapPanel Margin="0,14,0,0">
+            <Button Content="Probar y activar" Style="{DynamicResource Boton.Primario}" Margin="0,0,8,6"
+                    Command="{Binding ProbarInteligenciaCommand}"
+                    IsEnabled="{Binding OcupadoIa, Converter={StaticResource InversorBool}}" />
+            <Button Content="Quitar del equipo" Style="{DynamicResource Boton.Secundario}" Margin="0,0,8,6"
+                    Command="{Binding QuitarInteligenciaCommand}" />
+          </WrapPanel>
+          <TextBlock Text="{Binding MensajeIa}" Style="{DynamicResource Texto.Caption}"
+                     TextWrapping="Wrap" Margin="0,8,0,0" />
+        </StackPanel>
+      </Border>
+
       <!-- ============ RESPALDO ============ -->
       <Border Style="{DynamicResource Card}" Margin="0,0,0,12">
         <StackPanel>

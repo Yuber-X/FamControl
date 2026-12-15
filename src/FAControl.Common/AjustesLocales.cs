@@ -258,6 +258,59 @@ public class AjustesLocales
         set => GmailAppPasswordCifrada = Secreto.Proteger(value);
     }
 
+    // ---------- "Aumentar inteligencia" (asistente con la API de Claude) ----------
+    // Capa OPCIONAL y ONLINE. FAControl funciona igual sin esto: el asistente cae
+    // al guión offline. La API key la coloca Yuber por AnyDesk (ver
+    // docs/ASISTENTE-IA.md). Es por PC.
+
+    /// <summary>
+    /// API key de la consola de Anthropic, cifrada con DPAPI (nunca en claro).
+    /// Blob persistido en el JSON; se lee/escribe con ApiKeyClaude.
+    /// </summary>
+    public string ApiKeyClaudeCifrada { get; set; } = string.Empty;
+
+    /// <summary>True cuando la inteligencia quedó activada (hay key y Yuber la encendió).</summary>
+    public bool InteligenciaActiva { get; set; }
+
+    /// <summary>Id del modelo elegido en el selector. Vacío = el de por defecto (Sonnet 5.5).</summary>
+    public string ModeloClaudeId { get; set; } = string.Empty;
+
+    /// <summary>Tope de tokens por día (red de seguridad de costo). 0 = sin tope.</summary>
+    public int TopeTokensDia { get; set; } = 200_000;
+
+    /// <summary>Tokens consumidos en el día de negocio <see cref="FechaTokens"/>.</summary>
+    public int TokensUsadosHoy { get; set; }
+    public DateOnly? FechaTokens { get; set; }
+
+    /// <summary>
+    /// True si ya se avisó a Yuber (correo) de que este cliente quiere activar la
+    /// inteligencia. Evita mandar el mismo correo cada vez que pulsan el botón.
+    /// </summary>
+    public bool SolicitudInteligenciaAvisada { get; set; }
+
+    /// <summary>
+    /// Correo del desarrollador (Yuber) para el aviso de "Aumentar inteligencia".
+    /// NO se hardcodea en el código: lo coloca Yuber por AnyDesk. Vacío = no se
+    /// manda correo (solo se muestra el mensaje de planes).
+    /// </summary>
+    public string CorreoDesarrollador { get; set; } = string.Empty;
+
+    /// <summary>API key de Claude en texto plano (cifra/descifra con DPAPI).</summary>
+    [JsonIgnore]
+    public string ApiKeyClaude
+    {
+        get => Secreto.Revelar(ApiKeyClaudeCifrada);
+        set => ApiKeyClaudeCifrada = Secreto.Proteger(value);
+    }
+
+    /// <summary>True si hay una API key colocada (esté o no activada).</summary>
+    [JsonIgnore]
+    public bool HayApiKey => !string.IsNullOrWhiteSpace(ApiKeyClaudeCifrada);
+
+    /// <summary>True si el asistente de Claude puede operar (key + activado).</summary>
+    [JsonIgnore]
+    public bool InteligenciaDisponible => InteligenciaActiva && HayApiKey;
+
     private static readonly string Ruta = Path.Combine(AppContext.BaseDirectory, "ajustes.json");
     private static readonly JsonSerializerOptions Opciones = new() { WriteIndented = true };
 

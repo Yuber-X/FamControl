@@ -28,6 +28,8 @@ public partial class ConfiguracionViewModel : ObservableObject
     private readonly NcfService _ncf;
     /// <summary>Configuracion del NEGOCIO del punto de venta (vive en la BD, no en ajustes.json).</summary>
     private readonly FAControl.Services.Pos.ConfiguracionNegocioService _negocioPos;
+    /// <summary>Capa de "Aumentar inteligencia" (API de Claude). Opcional/online.</summary>
+    private readonly FAControl.Services.IA.AsistenteClaudeService _asistenteIa;
 
     /// <summary>El shell escala la UI cuando cambia el tamaño de texto.</summary>
     public event Action<double>? EscalaCambiada;
@@ -39,7 +41,8 @@ public partial class ConfiguracionViewModel : ObservableObject
         ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos,
         IAvisoVencidos avisoVencidos, RecordatorioService recordatorios,
         FAControl.Services.Pos.RecordatorioCaducidadService caducidad, EmailService email,
-        NcfService ncf, FAControl.Services.Pos.ConfiguracionNegocioService negocioPos)
+        NcfService ncf, FAControl.Services.Pos.ConfiguracionNegocioService negocioPos,
+        FAControl.Services.IA.AsistenteClaudeService asistenteIa)
     {
         _auth = auth;
         _respaldo = respaldo;
@@ -52,6 +55,17 @@ public partial class ConfiguracionViewModel : ObservableObject
         _email = email;
         _ncf = ncf;
         _negocioPos = negocioPos;
+        _asistenteIa = asistenteIa;
+
+        // Inteligencia (Claude): se leen los ajustes guardados. La API key NO se
+        // rellena (seguridad); solo se marca si ya hay una.
+        _inteligenciaActiva = ajustes.InteligenciaActiva;
+        _hayApiKeyGuardada = ajustes.HayApiKey;
+        _topeTokensDiaTexto = ajustes.TopeTokensDia.ToString(CultureInfo.InvariantCulture);
+        _correoDesarrollador = ajustes.CorreoDesarrollador;
+        ModelosIA = new ObservableCollection<FAControl.Services.IA.ModeloClaude>(
+            FAControl.Services.IA.CatalogoModelos.Todos);
+        _modeloIASeleccionado = FAControl.Services.IA.CatalogoModelos.Resolver(ajustes.ModeloClaudeId);
 
         Tamanos =
         [
@@ -1214,4 +1228,105 @@ public partial class ConfiguracionViewModel : ObservableObject
         UltimaExportacionTexto = _ajustes.UltimaExportacionUtc is { } ultima
             ? $"Última exportación: {FechaNegocio.AUtcLocal(ultima):dd/MM/yyyy hh:mm tt}"
             : "Aún no se ha exportado.";
+
+    // ------------------------------------------------------------------
+    // Inteligencia (Claude) — "Aumentar inteligencia". SOLO Admin.
+    // La API key la coloca el desarrollador (Yuber) por AnyDesk. Se cifra con
+    // DPAPI (igual que la contraseña de correo) y nunca se muestra en claro.
+    // Es capa OPCIONAL/ONLINE: sin esto el asistente cae al guión offline.
+    // ------------------------------------------------------------------
+
+    public ObservableCollection<FAControl.Services.IA.ModeloClaude> ModelosIA { get; }
+
+    [ObservableProperty] private FAControl.Services.IA.ModeloClaude _modeloIASeleccionado;
+    [ObservableProperty] private bool _inteligenciaActiva;
+    [ObservableProperty] private bool _hayApiKeyGuardada;
+    [ObservableProperty] private string _topeTokensDiaTexto = "200000";
+    [ObservableProperty] private string _correoDesarrollador = string.Empty;
+    [ObservableProperty] private string _mensajeIa = string.Empty;
+    [ObservableProperty] private bool _ocupadoIa;
+
+    /// <summary>La API key recién escrita; la View la deposita aquí (PasswordBox).</summary>
+    public string ApiKeyClaude { get; set; } = string.Empty;
+
+    partial void OnInteligenciaActivaChanged(bool value) => GuardarAjustesIa();
+    partial void OnModeloIASeleccionadoChanged(FAControl.Services.IA.ModeloClaude value) => GuardarAjustesIa();
+    partial void OnCorreoDesarrolladorChanged(string value) => GuardarAjustesIa();
+
+    private void GuardarAjustesIa()
+    {
+        _ajustes.InteligenciaActiva = InteligenciaActiva;
+        _ajustes.ModeloClaudeId = ModeloIASeleccionado?.Id ?? string.Empty;
+        _ajustes.CorreoDesarrollador = CorreoDesarrollador?.Trim() ?? string.Empty;
+        if (int.TryParse(TopeTokensDiaTexto, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tope) && tope >= 0)
+            _ajustes.TopeTokensDia = tope;
+        _ajustes.Guardar();
+    }
+
+    /// <summary>
+    /// Guarda la API key recién escrita (se le quitan espacios). No se activa
+    /// sola: hay que probarla y marcar "activada".
+    /// </summary>
+    public void EstablecerApiKey(string apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+            return;
+        _ajustes.ApiKeyClaude = apiKey.Replace(" ", string.Empty).Trim();
+        _ajustes.Guardar();
+        HayApiKeyGuardada = true;
+    }
+
+    /// <summary>Prueba la key contra la API de Claude (una petición mínima).</summary>
+    [RelayCommand]
+    private async Task ProbarInteligenciaAsync()
+    {
+        MensajeIa = string.Empty;
+        // Si el admin acaba de escribir una key sin guardarla, se usa esa;
+        // si no, la ya guardada.
+        var key = string.IsNullOrWhiteSpace(ApiKeyClaude)
+            ? _ajustes.ApiKeyClaude
+            : ApiKeyClaude.Replace(" ", string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            MensajeIa = "Primero coloca la API key.";
+            return;
+        }
+
+        try
+        {
+            OcupadoIa = true;
+            var (ok, mensaje) = await _asistenteIa.ProbarConexionAsync(
+                key, ModeloIASeleccionado?.Id ?? string.Empty);
+            MensajeIa = mensaje;
+            if (ok)
+            {
+                // La prueba pasó: se guarda la key y se deja activada.
+                EstablecerApiKey(key);
+                InteligenciaActiva = true;   // dispara GuardarAjustesIa
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Fallo probando la API de Claude");
+            MensajeIa = ex.Message;
+        }
+        finally
+        {
+            OcupadoIa = false;
+        }
+    }
+
+    /// <summary>Borra la key y apaga la inteligencia (para quitarla de un equipo).</summary>
+    [RelayCommand]
+    private void QuitarInteligencia()
+    {
+        _ajustes.ApiKeyClaude = string.Empty;
+        _ajustes.InteligenciaActiva = false;
+        _ajustes.Guardar();
+        HayApiKeyGuardada = false;
+        InteligenciaActiva = false;
+        ApiKeyClaude = string.Empty;
+        MensajeIa = "La inteligencia quedó desactivada en este equipo.";
+    }
 }
