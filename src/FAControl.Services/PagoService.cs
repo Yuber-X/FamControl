@@ -1,4 +1,5 @@
-﻿using FAControl.Common;
+﻿using System.Text.Json;
+using FAControl.Common;
 using FAControl.Data;
 using FAControl.Models;
 using MySqlConnector;
@@ -26,6 +27,7 @@ public class PagoService
     private readonly ConexionFactory _factory;
     private readonly PrestamoRepository _prestamos;
     private readonly PagoRepository _pagos;
+    private readonly CobroRepository _cobros;
     private readonly ClienteRepository _clientes;
     private readonly ContadorRepository _contador;
     private readonly AuditoriaService _auditoria;
@@ -33,18 +35,25 @@ public class PagoService
     private readonly NcfRepository _ncf;
 
     public PagoService(ConexionFactory factory, PrestamoRepository prestamos, PagoRepository pagos,
-        ClienteRepository clientes, ContadorRepository contador, AuditoriaService auditoria,
-        AjustesLocales ajustes, NcfRepository ncf)
+        CobroRepository cobros, ClienteRepository clientes, ContadorRepository contador,
+        AuditoriaService auditoria, AjustesLocales ajustes, NcfRepository ncf)
     {
         _factory = factory;
         _prestamos = prestamos;
         _pagos = pagos;
+        _cobros = cobros;
         _clientes = clientes;
         _contador = contador;
         _auditoria = auditoria;
         _ajustes = ajustes;
         _ncf = ncf;
     }
+
+    /// <summary>
+    /// Serializador del snapshot del cobro (052). Opciones fijas y explícitas
+    /// para que lo guardado hoy se pueda leer igual mañana.
+    /// </summary>
+    private static readonly JsonSerializerOptions SnapshotJson = new() { WriteIndented = false };
 
     // ============================================================
     // Lógica pura de distribución (sin BD — 100% testeable)
@@ -179,6 +188,12 @@ public class PagoService
             if (cuotas.Count == 0)
                 throw new InvalidOperationException($"El préstamo {prestamo.Codigo} no tiene cuotas pendientes.");
 
+            // SNAPSHOT para poder ANULAR el cobro después (052): la foto del
+            // estado de las cuotas y del préstamo ANTES de tocar nada. Se arma
+            // aquí, antes de distribuir/reprogramar, porque esas operaciones
+            // mutan las cuotas en memoria y perderíamos el estado previo.
+            var snapshotJson = SerializarSnapshot(prestamo, cuotas);
+
             // El abono NUNCA paga cuotas: baja el saldo y reprograma las que
             // faltan (2026-10-02; hasta entonces en los métodos de tabla
             // cerrada adelantaba cuotas y les exoneraba el interés). Ver
@@ -212,6 +227,21 @@ public class PagoService
             // necesita el recalculo del prestamo abierto): leerlo al final
             // devolveria el saldo YA descontado y el recibo restaria el cobro
             // dos veces.
+            // El cobro (052) se crea ANTES que los pagos para que cada fila de
+            // pago nazca ligada a él (cobro_id) y la anulación sepa qué revertir.
+            // El NCF va aquí también, como constancia que sobrevive a la anulación.
+            var totalDelCobro = aplicaciones.Sum(a => a.MontoAplicado);
+            var cobroId = await _cobros.InsertarAsync(new Cobro
+            {
+                PrestamoId = solicitud.PrestamoId,
+                FechaPagoUtc = fechaPagoUtc,
+                MetodoPago = solicitud.MetodoPago,
+                MontoTotal = totalDelCobro,
+                Ncf = ncfDelCobro,
+                SnapshotJson = snapshotJson,
+                Notas = string.IsNullOrWhiteSpace(solicitud.Notas) ? null : solicitud.Notas
+            }, conexion, transaccion, ct);
+
             var pagosInsertados = new List<Pago>();
             var lineas = new List<ReciboLinea>();
 
@@ -231,6 +261,7 @@ public class PagoService
                     var pago = new Pago
                     {
                         CuotaId = aplicacion.Cuota.Id,
+                        CobroId = cobroId,
                         NumeroRecibo = numeroRecibo,
                         FechaPagoUtc = fechaPagoUtc,
                         MontoPagado = aplicacion.MontoAplicado,
@@ -485,6 +516,99 @@ public class PagoService
 
     public Task<IReadOnlyList<PagoResumen>> ObtenerRecientesAsync(int limite = 20, CancellationToken ct = default) =>
         _pagos.ObtenerRecientesAsync(limite, ct);
+
+    // ============================================================
+    // Anular un cobro (052) — restaura el snapshot
+    // ============================================================
+
+    /// <summary>
+    /// Anula un cobro mal registrado. Deshace TODO lo que hizo restaurando el
+    /// snapshot del estado previo (cuotas + préstamo), marca los pagos como
+    /// borrados, devuelve el NCF a la secuencia y deja el cobro como 'anulado'
+    /// (no se borra: queda como constancia, igual que una factura anulada).
+    /// Todo en UNA transacción. El cobro correcto se registra después con
+    /// <see cref="RegistrarPagoAsync"/> como de costumbre.
+    /// </summary>
+    public async Task<ResultadoAnulacion> AnularCobroAsync(long cobroId, string motivo,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new ArgumentException("Hay que indicar el motivo de la anulación.", nameof(motivo));
+
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var transaccion = await conexion.BeginTransactionAsync(ct);
+        try
+        {
+            var cobro = await _cobros.ObtenerParaAnularAsync(cobroId, conexion, transaccion, ct)
+                ?? throw new InvalidOperationException("No se encontró el cobro que se intenta anular.");
+            if (cobro.Estado == EstadoCobro.Anulado)
+                throw new InvalidOperationException("Este cobro ya estaba anulado.");
+
+            var snapshot = DeserializarSnapshot(cobro.SnapshotJson);
+
+            // 1) Cada cuota vuelve a su estado previo: deshace el abono, la
+            //    reprogramación y el recálculo de interés que hizo el cobro.
+            foreach (var c in snapshot.Cuotas)
+                await _prestamos.RestaurarCuotaAsync(c.Id, c.Capital, c.Interes, c.MontoTotal,
+                    c.SaldoDespues, c.MontoPagado, c.CapitalPagado, c.Estado, c.FechaVencimiento,
+                    conexion, transaccion, ct);
+
+            // 2) Si el cobro había dejado el préstamo 'pagado', se reabre.
+            var prestamo = await _prestamos.ObtenerPorIdAsync(cobro.PrestamoId, ct);
+            if (prestamo is not null && prestamo.Estado != snapshot.PrestamoEstado)
+                await _prestamos.ActualizarEstadoAsync(cobro.PrestamoId, snapshot.PrestamoEstado,
+                    conexion, transaccion, ct);
+
+            // 3) El NCF vuelve a la secuencia (si el cobro llevó comprobante): así
+            //    no queda un hueco en el rango autorizado por la DGII.
+            IReadOnlyList<string> ncfLiberados = [];
+            if (!string.IsNullOrEmpty(cobro.Ncf))
+                ncfLiberados = await _ncf.LiberarDeCobroAsync(cobroId, SesionActual.Modo, SesionActual.Id,
+                    conexion, transaccion, ct);
+
+            // 4) Los pagos del cobro se borran (suave) y el cobro queda 'anulado'.
+            await _pagos.MarcarEliminadosDeCobroAsync(cobroId, conexion, transaccion, ct);
+            await _cobros.MarcarAnuladoAsync(cobroId, SesionActual.Id, motivo.Trim(), conexion, transaccion, ct);
+
+            // 5) Auditoría: acción Anular (su propia categoría, buscable aparte).
+            await _auditoria.RegistrarEnTransaccionAsync(AccionAuditoria.Anular, DbNames.Cobro, cobroId,
+                $"Cobro anulado por {cobro.MontoTotal:N2} DOP del préstamo {prestamo?.Codigo ?? cobro.PrestamoId.ToString()} " +
+                $"— motivo: {motivo.Trim()}" +
+                (cobro.Ncf is null
+                    ? string.Empty
+                    : ncfLiberados.Count > 0
+                        ? $" — comprobante {cobro.Ncf} devuelto a la secuencia"
+                        : $" — comprobante {cobro.Ncf}"),
+                conexion, transaccion, ct);
+
+            await transaccion.CommitAsync(ct);
+
+            Log.Information("Cobro {CobroId} anulado ({Monto:N2} DOP) del préstamo {Codigo} — motivo: {Motivo}",
+                cobroId, cobro.MontoTotal, prestamo?.Codigo, motivo.Trim());
+
+            return new ResultadoAnulacion(cobro.PrestamoId, prestamo?.Codigo ?? "", cobro.MontoTotal, ncfLiberados);
+        }
+        catch
+        {
+            await transaccion.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    private static string SerializarSnapshot(Prestamo prestamo, IReadOnlyList<Cuota> cuotas)
+    {
+        var snapshot = new CobroSnapshot(
+            prestamo.Estado,
+            cuotas.Select(c => new CuotaSnapshot(
+                c.Id, c.Capital, c.Interes, c.MontoTotal, c.SaldoDespues,
+                c.MontoPagado, c.CapitalPagado, c.Estado, c.FechaVencimiento)).ToList());
+        return JsonSerializer.Serialize(snapshot, SnapshotJson);
+    }
+
+    private static CobroSnapshot DeserializarSnapshot(string json) =>
+        JsonSerializer.Deserialize<CobroSnapshot>(json, SnapshotJson)
+        ?? throw new InvalidOperationException(
+            "El snapshot del cobro está vacío o dañado; no se puede anular con seguridad.");
 
     private static string AgregarNota(string? notas, string extra) =>
         string.IsNullOrWhiteSpace(notas) ? extra : $"{notas} | {extra}";

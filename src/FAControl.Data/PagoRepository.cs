@@ -23,12 +23,13 @@ public class PagoRepository
         cmd.Transaction = transaccion;
         cmd.CommandText = $"""
             INSERT INTO {DbNames.Pago}
-              (cuota_id, numero_recibo, fecha_pago, monto_pagado, monto_interes, monto_capital, metodo_pago, ncf, notas, created_by)
+              (cuota_id, cobro_id, numero_recibo, fecha_pago, monto_pagado, monto_interes, monto_capital, metodo_pago, ncf, notas, created_by)
             VALUES
-              (@cuotaId, @numeroRecibo, @fechaPago, @montoPagado, @montoInteres, @montoCapital, @metodoPago, @ncf, @notas, @createdBy);
+              (@cuotaId, @cobroId, @numeroRecibo, @fechaPago, @montoPagado, @montoInteres, @montoCapital, @metodoPago, @ncf, @notas, @createdBy);
             SELECT LAST_INSERT_ID();
             """;
         cmd.Parameters.AddWithValue("@cuotaId", pago.CuotaId);
+        cmd.Parameters.AddWithValue("@cobroId", (object?)pago.CobroId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@numeroRecibo", pago.NumeroRecibo);
         cmd.Parameters.AddWithValue("@fechaPago", pago.FechaPagoUtc);
         cmd.Parameters.AddWithValue("@montoPagado", pago.MontoPagado);
@@ -46,13 +47,32 @@ public class PagoRepository
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct));
     }
 
+    /// <summary>
+    /// Borrado suave (deleted_at) de todas las filas de pago de un cobro que se
+    /// está anulando (052). No se tocan los montos ni el recibo: el pago queda
+    /// como constancia histórica, solo deja de contar para saldos y listados.
+    /// </summary>
+    public async Task MarcarEliminadosDeCobroAsync(long cobroId, MySqlConnection conexion,
+        MySqlTransaction transaccion, CancellationToken ct = default)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.Transaction = transaccion;
+        cmd.CommandText = $"""
+            UPDATE {DbNames.Pago}
+            SET deleted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
+            WHERE cobro_id = @cobroId AND deleted_at IS NULL;
+            """;
+        cmd.Parameters.AddWithValue("@cobroId", cobroId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     /// <summary>Historial de pagos recientes para la pantalla de Cobros.</summary>
     public async Task<IReadOnlyList<PagoResumen>> ObtenerRecientesAsync(int limite = 20, CancellationToken ct = default)
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            SELECT g.id, g.numero_recibo, g.fecha_pago, g.monto_pagado, g.metodo_pago,
+            SELECT g.id, g.cobro_id, g.numero_recibo, g.fecha_pago, g.monto_pagado, g.metodo_pago,
                    q.numero_cuota, p.codigo AS prestamo_codigo,
                    CONCAT(c.nombre, ' ', c.apellido) AS cliente_nombre
             FROM {DbNames.Pago} g
@@ -77,7 +97,8 @@ public class PagoRepository
                 reader.GetString("prestamo_codigo"),
                 reader.GetInt32("numero_cuota"),
                 reader.GetDecimal("monto_pagado"),
-                EnumMap.MetodoPagoDeDb(reader.GetString("metodo_pago"))));
+                EnumMap.MetodoPagoDeDb(reader.GetString("metodo_pago")),
+                reader.IsDBNull(reader.GetOrdinal("cobro_id")) ? null : reader.GetInt64("cobro_id")));
         }
         return pagos;
     }

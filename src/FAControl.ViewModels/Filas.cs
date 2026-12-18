@@ -64,4 +64,14 @@ public record PagoFila(PagoResumen Resumen)
     public string CuotaTexto => $"Cuota {Resumen.NumeroCuota}";
     public decimal MontoPagado => Resumen.MontoPagado;
     public string MetodoTexto => Textos.De(Resumen.MetodoPago);
+
+    /// <summary>Cobro al que pertenece (052). NULL = pago viejo, no anulable por snapshot.</summary>
+    public long? CobroId => Resumen.CobroId;
+
+    /// <summary>
+    /// Se puede anular solo si el pago nació con cobro (052) y quien mira tiene
+    /// el permiso. La View muestra el botón "Anular" según esto.
+    /// </summary>
+    public bool SePuedeAnular => Resumen.CobroId is not null &&
+        (Common.SesionActual.EsAdmin || Common.SesionActual.TienePermiso(Common.Permisos.CobrosAnular));
 }

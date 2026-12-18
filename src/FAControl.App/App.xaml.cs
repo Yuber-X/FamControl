@@ -566,6 +566,7 @@ public partial class App : Application
         servicios.AddSingleton<ReciclajeRepository>();
         servicios.AddSingleton<PrestamoActaRepository>();
         servicios.AddSingleton<PagoRepository>();
+        servicios.AddSingleton<CobroRepository>();
         servicios.AddSingleton<ContadorRepository>();
         servicios.AddSingleton<DashboardRepository>();
         servicios.AddSingleton<ReporteRepository>();

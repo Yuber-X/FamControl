@@ -56,8 +56,8 @@ public class ReciclajeRecalculoTests : IAsyncLifetime
         _prestamos = new PrestamoService(_factory, _prestamoRepo, contadorRepo,
             new AmortizacionService(), auditoria, new VehiculoRepository(_factory),
             new NcfRepository(_factory), pagoRepo, new PrestamoActaRepository(_factory));
-        _pagos = new PagoService(_factory, _prestamoRepo, pagoRepo, _clienteRepo,
-            contadorRepo, auditoria, new AjustesLocales(), new NcfRepository(_factory));
+        _pagos = new PagoService(_factory, _prestamoRepo, pagoRepo, new CobroRepository(_factory),
+            _clienteRepo, contadorRepo, auditoria, new AjustesLocales(), new NcfRepository(_factory));
         _reciclaje = new ReciclajeService(_factory, new ReciclajeRepository(_factory),
             auditoria, new AjustesLocales());
         _panel = new DashboardRepository(_factory);

@@ -386,6 +386,74 @@ public class NcfRepository
         return liberados;
     }
 
+    /// <summary>
+    /// Devuelve a la bolsa el/los comprobante(s) de un cobro que se anula (052).
+    /// Misma lógica que <see cref="LiberarDePrestamoAsync"/> pero acotada a los
+    /// pagos de UN cobro: deja el `ncf` de esas filas en NULL (lo exige
+    /// uq_pago_ncf para poder reusar el número) y lo guarda en ncf_liberado con
+    /// su rastro. El número no se pierde: rellena el hueco del rango autorizado,
+    /// que es lo que la DGII espera. Devuelve lo liberado, en orden.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> LiberarDeCobroAsync(long cobroId, ModoApp modo,
+        long usuarioId, MySqlConnection conexion, MySqlTransaction transaccion,
+        CancellationToken ct = default)
+    {
+        var encontrados = new List<(long Id, string Ncf)>();
+        using (var select = conexion.CreateCommand())
+        {
+            select.Transaction = transaccion;
+            select.CommandText = $"""
+                SELECT id, ncf
+                FROM {DbNames.Pago}
+                WHERE cobro_id = @cobroId AND ncf IS NOT NULL
+                ORDER BY id;
+                """;
+            select.Parameters.AddWithValue("@cobroId", cobroId);
+            using var reader = await select.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                encontrados.Add((reader.GetInt64("id"), reader.GetString("ncf")));
+        }
+
+        var liberados = new List<string>();
+        foreach (var (filaId, ncf) in encontrados)
+        {
+            var partes = NcfSecuencia.Descomponer(ncf);
+            // Sin forma reconocible no se sabe a qué rango devolverlo: se deja quieto.
+            if (partes is null)
+                continue;
+
+            using (var insertar = conexion.CreateCommand())
+            {
+                insertar.Transaction = transaccion;
+                insertar.CommandText = $"""
+                    INSERT IGNORE INTO {DbNames.NcfLiberado}
+                        (modo, prefijo, numero, largo, ncf, origen_entidad, origen_id, liberado_por)
+                    VALUES (@modo, @prefijo, @numero, @largo, @ncf, 'pago', @origenId, @usuarioId);
+                    """;
+                insertar.Parameters.AddWithValue("@modo", modo.ClaveDb());
+                insertar.Parameters.AddWithValue("@prefijo", partes.Value.Prefijo);
+                insertar.Parameters.AddWithValue("@numero", partes.Value.Numero);
+                insertar.Parameters.AddWithValue("@largo", partes.Value.Largo);
+                insertar.Parameters.AddWithValue("@ncf", ncf);
+                insertar.Parameters.AddWithValue("@origenId", filaId);
+                insertar.Parameters.AddWithValue("@usuarioId", usuarioId);
+                await insertar.ExecuteNonQueryAsync(ct);
+            }
+
+            using (var limpiar = conexion.CreateCommand())
+            {
+                limpiar.Transaction = transaccion;
+                limpiar.CommandText = $"UPDATE {DbNames.Pago} SET ncf = NULL WHERE id = @id;";
+                limpiar.Parameters.AddWithValue("@id", filaId);
+                await limpiar.ExecuteNonQueryAsync(ct);
+            }
+
+            liberados.Add(ncf);
+        }
+
+        return liberados;
+    }
+
     private static NcfSecuencia Mapear(MySqlDataReader reader) => new()
     {
         Id = reader.GetInt32("id"),

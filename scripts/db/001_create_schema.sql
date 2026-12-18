@@ -407,13 +407,46 @@ CREATE TABLE cuota (
 ) ENGINE=InnoDB;
 
 -- -------------------------------------------------------------
--- pago: abono a una cuota (soft delete; un pago NUNCA se modifica,
--- errores se corrigen con pago compensatorio negativo)
+-- cobro: agrupa los pago de una misma operación y guarda el SNAPSHOT del
+-- estado previo (cuotas + préstamo) para poder ANULAR el cobro de forma exacta
+-- (052). Un cobro no se borra: se marca 'anulado' y queda como constancia.
+-- -------------------------------------------------------------
+CREATE TABLE cobro (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  prestamo_id     BIGINT UNSIGNED NOT NULL,
+  fecha_pago      DATETIME      NOT NULL,                 -- UTC
+  metodo_pago     ENUM('efectivo','transferencia','cheque','otro') NOT NULL DEFAULT 'efectivo',
+  monto_total     DECIMAL(15,2) NOT NULL,
+  ncf             VARCHAR(19)   NULL,                     -- comprobante del cobro, si lo lleva
+  estado          ENUM('activo','anulado') NOT NULL DEFAULT 'activo',
+  snapshot        JSON          NOT NULL,                 -- estado previo de cuotas + préstamo
+  notas           TEXT          NULL,
+  created_by      BIGINT UNSIGNED NULL,
+  created_at      DATETIME      NOT NULL DEFAULT (UTC_TIMESTAMP()),
+  anulado_at      DATETIME      NULL,
+  anulado_por     BIGINT UNSIGNED NULL,
+  anulado_motivo  VARCHAR(250)  NULL,
+  PRIMARY KEY (id),
+  KEY ix_cobro_prestamo (prestamo_id),
+  KEY ix_cobro_estado (estado),
+  CONSTRAINT fk_cobro_prestamo FOREIGN KEY (prestamo_id)
+    REFERENCES prestamo (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_cobro_usuario FOREIGN KEY (created_by)
+    REFERENCES usuario (id) ON DELETE SET NULL,
+  CONSTRAINT fk_cobro_anulador FOREIGN KEY (anulado_por)
+    REFERENCES usuario (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- -------------------------------------------------------------
+-- pago: abono a una cuota (soft delete; un pago NUNCA se modifica).
+-- Errores de monto se corrigen anulando el cobro completo (052), que revierte
+-- las cuotas y el préstamo con el snapshot guardado en `cobro`.
 -- monto_interes/monto_capital: desglose del abono (primero interés,
 -- luego capital) — necesario para abonos parciales
 -- -------------------------------------------------------------
 CREATE TABLE pago (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  cobro_id      BIGINT UNSIGNED NULL,              -- cobro al que pertenece (052); NULL = pago anterior a esa migración
   cuota_id      BIGINT UNSIGNED NOT NULL,
   numero_recibo VARCHAR(12)   NOT NULL,           -- R-000001, secuencial atómico, nunca se reutiliza
   fecha_pago    DATETIME      NOT NULL,           -- UTC
@@ -431,9 +464,12 @@ CREATE TABLE pago (
   UNIQUE KEY uq_pago_recibo (numero_recibo),
   UNIQUE KEY uq_pago_ncf (ncf),                   -- un NCF no se repite entre cobros (regla DGII)
   KEY ix_pago_cuota (cuota_id),
+  KEY ix_pago_cobro (cobro_id),
   KEY ix_pago_fecha (fecha_pago),
   CONSTRAINT fk_pago_cuota FOREIGN KEY (cuota_id)
     REFERENCES cuota (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_pago_cobro FOREIGN KEY (cobro_id)
+    REFERENCES cobro (id) ON DELETE SET NULL,
   CONSTRAINT fk_pago_usuario FOREIGN KEY (created_by)
     REFERENCES usuario (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -827,6 +863,9 @@ INSERT INTO permiso (codigo, nombre, descripcion) VALUES
   ('reciclaje_restaurar', 'Reciclaje (restaurar)',     'Devolver al sistema un préstamo, cliente o contrato eliminado'),
   ('reciclaje_eliminar',  'Reciclaje (borrar para siempre)', 'Borrado permanente e irreversible desde la papelera. No queda respaldo'),
   ('cobros',              'Cobros',                    'Registrar pagos y emitir recibos'),
+  -- Anular un cobro mal registrado (052). Sensible: revierte cuotas y préstamo.
+  -- Solo Admin/Programador por defecto; se otorga uno por uno vía permiso_modo.
+  ('cobros_anular',       'Cobros (anular)',           'Anular un cobro mal registrado (revierte las cuotas y el préstamo; queda en auditoría)'),
   -- Almacen de contratos (033): pagares + expediente de papeles del cliente.
   ('contratos',           'Contratos',                 'Almacén de contratos: pagarés y expediente de papeles del cliente'),
   ('reportes',            'Reportes',                  'Reportes por fecha y por cliente'),
@@ -934,7 +973,8 @@ INSERT INTO permiso_modo (permiso_id, modo)
 SELECT p.id, m.modo
 FROM permiso p
 CROSS JOIN (SELECT 'prestcontrol' AS modo UNION ALL SELECT 'autocontrol') m
-WHERE p.codigo IN ('prestamos_eliminar','reciclaje','reciclaje_restaurar','reciclaje_eliminar');
+WHERE p.codigo IN ('prestamos_eliminar','reciclaje','reciclaje_restaurar','reciclaje_eliminar',
+                   'cobros_anular');
 
 
 -- =============================================================

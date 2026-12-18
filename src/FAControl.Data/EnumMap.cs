@@ -66,6 +66,20 @@ internal static class EnumMap
         _ => throw new ArgumentOutOfRangeException(nameof(valor), valor, "Estado de préstamo desconocido en BD.")
     };
 
+    public static string ADb(EstadoCobro e) => e switch
+    {
+        EstadoCobro.Activo => "activo",
+        EstadoCobro.Anulado => "anulado",
+        _ => throw new ArgumentOutOfRangeException(nameof(e))
+    };
+
+    public static EstadoCobro EstadoCobroDeDb(string valor) => valor switch
+    {
+        "activo" => EstadoCobro.Activo,
+        "anulado" => EstadoCobro.Anulado,
+        _ => throw new ArgumentOutOfRangeException(nameof(valor), valor, "Estado de cobro desconocido en BD.")
+    };
+
     public static string ADb(EstadoCuota e) => e switch
     {
         EstadoCuota.Pendiente => "pendiente",

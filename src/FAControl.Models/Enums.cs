@@ -161,6 +161,13 @@ public enum EstadoPrestamo
     Cancelado
 }
 
+/// <summary>Estado de un cobro (052). Coincide con ENUM cobro.estado.</summary>
+public enum EstadoCobro
+{
+    Activo,
+    Anulado
+}
+
 /// <summary>Estado persistido de una cuota. Coincide con ENUM cuota.estado.</summary>
 public enum EstadoCuota
 {

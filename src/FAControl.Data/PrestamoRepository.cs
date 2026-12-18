@@ -200,6 +200,39 @@ public class PrestamoRepository
     }
 
     /// <summary>
+    /// Restaura una cuota a un estado previo COMPLETO (052, anular cobro). A
+    /// diferencia de los otros Actualizar*, reescribe TODAS las columnas de
+    /// negocio desde el snapshot: así deshace de una vez el abono, la
+    /// reprogramación y el recálculo de interés que hizo el cobro anulado.
+    /// </summary>
+    public async Task RestaurarCuotaAsync(long cuotaId, decimal capital, decimal interes,
+        decimal montoTotal, decimal saldoDespues, decimal montoPagado, decimal capitalPagado,
+        EstadoCuota estado, DateOnly fechaVencimiento,
+        MySqlConnection conexion, MySqlTransaction transaccion, CancellationToken ct = default)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.Transaction = transaccion;
+        cmd.CommandText = $"""
+            UPDATE {DbNames.Cuota}
+            SET capital = @capital, interes = @interes, monto_total = @montoTotal,
+                saldo_despues = @saldoDespues, monto_pagado = @montoPagado,
+                capital_pagado = @capitalPagado, estado = @estado,
+                fecha_vencimiento = @fechaVencimiento, updated_at = UTC_TIMESTAMP()
+            WHERE id = @id;
+            """;
+        cmd.Parameters.AddWithValue("@capital", capital);
+        cmd.Parameters.AddWithValue("@interes", interes);
+        cmd.Parameters.AddWithValue("@montoTotal", montoTotal);
+        cmd.Parameters.AddWithValue("@saldoDespues", saldoDespues);
+        cmd.Parameters.AddWithValue("@montoPagado", montoPagado);
+        cmd.Parameters.AddWithValue("@capitalPagado", capitalPagado);
+        cmd.Parameters.AddWithValue("@estado", EnumMap.ADb(estado));
+        cmd.Parameters.AddWithValue("@fechaVencimiento", fechaVencimiento.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@id", cuotaId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
     /// Cuotas cobrables de un préstamo, bloqueadas con FOR UPDATE: nadie más
     /// puede modificarlas hasta que la transacción del pago termine.
     /// </summary>

@@ -85,4 +85,6 @@ public record PagoResumen(
     string PrestamoCodigo,
     int NumeroCuota,
     decimal MontoPagado,
-    MetodoPago MetodoPago);
+    MetodoPago MetodoPago,
+    /// <summary>Cobro al que pertenece (052). NULL = pago anterior a la migración: no se puede anular.</summary>
+    long? CobroId = null);

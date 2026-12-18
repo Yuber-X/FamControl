@@ -179,7 +179,8 @@ public class NcfAutorizacionRealTests : IAsyncLifetime
 
     private PagoService CrearServicioDePagos() =>
         new(_factory, new PrestamoRepository(_factory),
-            new PagoRepository(_factory), new ClienteRepository(_factory),
+            new PagoRepository(_factory), new CobroRepository(_factory),
+            new ClienteRepository(_factory),
             new ContadorRepository(),
             new AuditoriaService(new AuditoriaRepository(_factory),
                 new SesionRepository(_factory), new UsuarioRepository(_factory)),

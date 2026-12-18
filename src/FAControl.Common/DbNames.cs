@@ -21,6 +21,8 @@ public static class DbNames
     public const string Prestamo = "prestamo";
     public const string Cuota = "cuota";
     public const string Pago = "pago";
+    /// <summary>Agrupa los pago de un mismo cobro y guarda el snapshot para anular (052).</summary>
+    public const string Cobro = "cobro";
     public const string Auditoria = "auditoria";
     public const string Contador = "contador";
     // DealerControl / AutoControl (Tier 5)

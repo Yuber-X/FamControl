@@ -166,6 +166,8 @@ public static class Permisos
     /// </summary>
     public const string PrestamosEditar = "prestamos_editar";
     public const string Cobros = "cobros";
+    /// <summary>Anular un cobro mal registrado (052). Sensible: solo Admin/Programador por defecto.</summary>
+    public const string CobrosAnular = "cobros_anular";
     /// <summary>
     /// Almacen de contratos de PrestControl (033). Antes esa pantalla se abria
     /// con 'prestamos', asi que no se podia dar el acceso a los papeles sin dar

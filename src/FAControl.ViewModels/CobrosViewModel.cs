@@ -452,4 +452,53 @@ public partial class CobrosViewModel : ObservableObject
             _dialogos.MostrarError("Registrar pago", $"No se pudo registrar el pago.\n\n{ex.Message}");
         }
     }
+
+    // ---------- Anular un cobro (052) ----------
+
+    /// <summary>
+    /// Anula el cobro al que pertenece la fila: revierte las cuotas y el
+    /// préstamo al estado anterior y deja el cobro como anulado en el Historial.
+    /// Después la clienta registra el cobro correcto con el monto bien escrito.
+    /// </summary>
+    [RelayCommand]
+    private async Task AnularCobroAsync(PagoFila? fila)
+    {
+        if (fila?.CobroId is not { } cobroId)
+        {
+            // Pago anterior a la actualización (sin cobro guardado): no se puede anular por aquí.
+            _dialogos.Informar("Anular cobro",
+                "Este pago es anterior a la actualización y no se puede anular desde aquí. " +
+                "Para corregirlo, llámame (tu desarrollador) antes de tocar nada.");
+            return;
+        }
+        if (!fila.SePuedeAnular)
+        {
+            _dialogos.MostrarError("Anular cobro", "No tienes permiso para anular cobros.");
+            return;
+        }
+
+        var motivo = _dialogos.PedirTexto("Anular cobro",
+            $"Vas a ANULAR el cobro del recibo {fila.NumeroRecibo} " +
+            $"(RD$ {fila.MontoPagado.ToString("N2", CulturaRd)} — {fila.ClienteNombre}).\n\n" +
+            "El préstamo y sus cuotas vuelven a como estaban ANTES de este cobro. " +
+            "El cobro queda guardado como ANULADO en el Historial (no se borra).\n\n" +
+            "Escribe el motivo (por qué lo anulas):");
+        if (string.IsNullOrWhiteSpace(motivo))
+            return;
+
+        try
+        {
+            var resultado = await _pagos.AnularCobroAsync(cobroId, motivo.Trim());
+            _dialogos.Informar("Cobro anulado",
+                $"Listo. Se anuló el cobro del préstamo {resultado.PrestamoCodigo} por " +
+                $"RD$ {resultado.MontoAnulado.ToString("N2", CulturaRd)}.\n\n" +
+                "Ahora registra el cobro correcto con el monto bien escrito.");
+            await CargarAsync(PrestamoSeleccionado?.Id);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error anulando el cobro {CobroId}", cobroId);
+            _dialogos.MostrarError("Anular cobro", $"No se pudo anular el cobro.\n\n{ex.Message}");
+        }
+    }
 }

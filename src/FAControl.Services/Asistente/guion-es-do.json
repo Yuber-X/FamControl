@@ -60,13 +60,41 @@
       "accion": { "etiqueta": "Llévame a Cobros", "destino": "Cobros" }
     },
     {
+      "id": "anular-cobro",
+      "titulo": "Anular un cobro mal registrado",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": true,
+      "claves": ["anular", "anula", "anulacion", "cobro", "pago", "cero", "cero de mas", "numero mal", "monto", "equivocado", "equivoque", "error", "corregir", "arreglar", "borrar pago", "quitar cobro", "eliminar pago", "deshacer cobro"],
+      "respuesta": "Si registraste un cobro con el monto mal (un cero de más o un número equivocado), lo anulas y lo vuelves a registrar bien. Al anular, el préstamo y las cuotas regresan EXACTO a como estaban antes de ese cobro, y el cobro queda guardado como anulado en el Historial (no se borra). Yo te llevo paso a paso; tú solo escribes el motivo y confirmas.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú de la izquierda, entra a \"Cobros\"." },
+        { "numero": 2, "texto": "Abajo, en el recuadro \"Pagos recientes\", busca la fila del cobro que salió mal.", "pista": "Guíate por el número de recibo, el nombre del cliente o el monto." },
+        { "numero": 3, "texto": "En esa fila, al final a la derecha, pulsa el botón rojo \"Anular\"." },
+        { "numero": 4, "texto": "Lee el aviso: te dice de qué recibo y monto se trata. Si es el correcto, sigue." },
+        { "numero": 5, "texto": "Escribe el MOTIVO (por ejemplo: \"se registró 15,000 en vez de 1,500\") y pulsa Aceptar.", "pista": "El motivo es obligatorio: queda en el Historial para saber por qué se anuló." },
+        { "numero": 6, "texto": "El sistema avisa que el cobro quedó anulado. El préstamo ya volvió a como estaba antes." },
+        { "numero": 7, "texto": "Ahora registra el cobro CORRECTO, con el monto bien escrito, como un cobro normal (arriba en la misma pantalla)." }
+      ],
+      "accion": { "etiqueta": "Llévame a Cobros", "destino": "Cobros" }
+    },
+    {
+      "id": "anular-no-aparece",
+      "titulo": "No veo el botón \"Anular\" en un cobro",
+      "categoria": "Cobros",
+      "modos": ["PrestControl", "AutoControl"],
+      "destacado": false,
+      "claves": ["anular", "boton", "no aparece", "no veo", "no sale", "no esta", "permiso", "viejo", "antiguo"],
+      "respuesta": "Puede ser por dos razones. 1) Ese cobro es ANTERIOR a esta actualización: los cobros viejos no se pueden anular con este botón (para esos, llámame a mí, tu desarrollador, antes de tocar nada). 2) Tu usuario no tiene el permiso para anular cobros: se activa en Usuarios → Permisos (\"Cobros (anular)\"), y solo lo puede dar el administrador. Si el cobro es de hoy y aun así no ves el botón, es por el permiso."
+    },
+    {
       "id": "pago-equivocado",
       "titulo": "Registré un pago equivocado",
       "categoria": "Cobros",
       "modos": ["PrestControl", "AutoControl"],
       "destacado": false,
-      "claves": ["pago", "error", "equivocado", "equivoque", "monto", "mal", "corregir", "arreglar", "recibo"],
-      "respuesta": "Un pago ya registrado NO se edita ni se borra (es una regla de contabilidad: el recibo ya salió). Lo correcto es hacer un pago de corrección por la diferencia, con una nota que explique qué pasó. Si no sabes cómo, es mejor que me llames a mí (tu desarrollador) antes de tocar nada, para no descuadrar las cuentas."
+      "claves": ["pago", "error", "equivocado", "equivoque", "monto", "mal", "corregir", "arreglar", "recibo", "cero", "numero", "cobro"],
+      "respuesta": "Tranquila, se arregla. Si te equivocaste en el monto (un número mal o un cero de más), puedes ANULAR ese cobro y volver a registrarlo bien. Al anularlo, el préstamo y las cuotas vuelven exactamente a como estaban antes, y el cobro queda guardado como anulado en el Historial (nunca se borra). Te muestro cómo en \"Anular un cobro\"."
     },
     {
       "id": "nuevo-prestamo",

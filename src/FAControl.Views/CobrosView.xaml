@@ -256,6 +256,22 @@
               </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
             <DataGridTextColumn Header="Método" Binding="{Binding MetodoTexto}" Width="110" />
+            <DataGridTemplateColumn Header="" Width="90">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <!-- Anula el cobro completo de la fila (052). Solo aparece
+                       para quien tiene el permiso y en cobros posteriores a la
+                       actualización (los que tienen cobro guardado). -->
+                  <Button Content="Anular"
+                          Style="{DynamicResource Boton.Destructivo}"
+                          Padding="10,3" FontSize="12"
+                          Visibility="{Binding SePuedeAnular, Converter={StaticResource BoolAVisibilidad}}"
+                          Command="{Binding DataContext.AnularCobroCommand,
+                                            RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
           </DataGrid.Columns>
         </DataGrid>
       </Grid>

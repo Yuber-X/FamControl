@@ -237,6 +237,11 @@ public class Pago
 {
     public long Id { get; set; }
     public long CuotaId { get; set; }
+    /// <summary>
+    /// Cobro al que pertenece (052). NULL en los pagos cargados antes de esa
+    /// migración: esos no se pueden anular por snapshot. Lo llena PagoService.
+    /// </summary>
+    public long? CobroId { get; set; }
     public string NumeroRecibo { get; set; } = string.Empty; // R-000001, único e inmutable
     public DateTime FechaPagoUtc { get; set; }
     public decimal MontoPagado { get; set; }
