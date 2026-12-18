@@ -57,7 +57,7 @@ public partial class PersonajeControl : UserControl
     }
 
     public static readonly DependencyProperty EmojiProperty = DependencyProperty.Register(
-        nameof(Emoji), typeof(string), typeof(PersonajeControl), new PropertyMetadata("\U0001F916"));
+        nameof(Emoji), typeof(string), typeof(PersonajeControl), new PropertyMetadata("\U0001F610")); // 😐 neutro
 
     private static void AlCambiarEstado(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((PersonajeControl)d).IrAlEstado(true);
@@ -66,5 +66,26 @@ public partial class PersonajeControl : UserControl
         => ((PersonajeControl)d).EmojiTamano = (double)e.NewValue * 0.52;
 
     private void IrAlEstado(bool conTransicion)
-        => VisualStateManager.GoToState(this, Estado.ToString(), conTransicion);
+    {
+        // El emoji expresa el ánimo mientras el pixel-art definitivo (fase 2) no
+        // esté; los estados sin VisualState propio solo cambian la carita (GoToState
+        // devuelve false sin lanzar).
+        Emoji = EmojiDeEstado(Estado);
+        VisualStateManager.GoToState(this, Estado.ToString(), conTransicion);
+    }
+
+    private static string EmojiDeEstado(EstadoAsistente estado) => estado switch
+    {
+        EstadoAsistente.Quieto     => "\U0001F610", // 😐 neutra
+        EstadoAsistente.Hablando   => "\U0001F642", // 🙂
+        EstadoAsistente.Senalando  => "\U0001F642", // 🙂
+        EstadoAsistente.Error      => "\U0001F615", // 😕
+        EstadoAsistente.Celebrando => "\U0001F604", // 😄
+        EstadoAsistente.Pensando   => "\U0001F914", // 🤔
+        EstadoAsistente.Feliz      => "\U0001F60A", // 😊
+        EstadoAsistente.Asombrado  => "\U0001F62E", // 😮
+        EstadoAsistente.Riendo     => "\U0001F606", // 😆
+        EstadoAsistente.Triste     => "\U0001F622", // 😢
+        _                          => "\U0001F610"
+    };
 }

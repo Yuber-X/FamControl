@@ -251,6 +251,51 @@
       "claves": ["comprobante", "factura", "buscar", "ncf", "copia", "reimprimir"],
       "respuesta": "Entra a \"Buscar comprobante\", busca por número, fecha o cliente, y desde ahí puedes verlo o volver a imprimirlo.",
       "accion": { "etiqueta": "Llévame a Buscar comprobante", "destino": "Comprobantes" }
+    },
+    {
+      "id": "reportar-tecnico",
+      "titulo": "Reportar un error o pedir un cambio al técnico",
+      "categoria": "Asistente",
+      "modos": [],
+      "destacado": true,
+      "claves": ["reportar", "reporte", "tecnico", "error", "falla", "bug", "problema", "cambio", "sugerencia", "soporte", "ayuda", "yuber"],
+      "respuesta": "Si algo falla o quieres un cambio, avísale al técnico desde el mismo programa. Está en Configuración (solo el administrador entra ahí). Al enviar le llega automáticamente por correo con todo el detalle; si el equipo no tiene correo, se abre WhatsApp para mandárselo. Tu reporte nunca se pierde: queda en el historial.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Configuración\" en el menú (necesitas ser administrador)." },
+        { "numero": 2, "texto": "Baja hasta la sección \"Reportar al Técnico 🛠️\"." },
+        { "numero": 3, "texto": "Elige la pantalla del problema y luego la sección exacta.", "pista": "Si no estás segura, deja \"General / No estoy seguro\"." },
+        { "numero": 4, "texto": "Escribe el error o el cambio que deseas, con el mayor detalle posible." },
+        { "numero": 5, "texto": "Pulsa \"📨 Reportar al Técnico\". Verás un mensaje confirmando el envío." }
+      ],
+      "accion": { "etiqueta": "Llévame a Configuración", "destino": "Configuracion" }
+    },
+    {
+      "id": "abrir-cerrar-chispa",
+      "titulo": "Abrir o cerrar al asistente",
+      "categoria": "Asistente",
+      "modos": [],
+      "destacado": false,
+      "claves": ["abrir", "cerrar", "asistente", "chispa", "boton", "ocultar", "mostrar", "ayudante"],
+      "respuesta": "Estoy en el botón redondo de abajo a la derecha, con mi carita. El MISMO botón me abre y me cierra: tócalo una vez para abrirme y otra para cerrarme. En reposo mi cara está tranquila (carita neutra); así descanso."
+    },
+    {
+      "id": "chispa-reacciones",
+      "titulo": "Las caritas y reacciones del asistente",
+      "categoria": "Asistente",
+      "modos": [],
+      "destacado": false,
+      "claves": ["carita", "cara", "reaccion", "animacion", "triste", "feliz", "pensando", "evolucion", "tokens", "personaje"],
+      "respuesta": "Con la inteligencia activada hago gestos para acompañarte: pienso cuando busco la respuesta, hablo al responder, me pongo feliz o me asombro, y me río con algo simple. Si se agotan los tokens del día me pongo TRISTE y me quedo así hasta que se repongan (al día siguiente o cuando el técnico suba el tope). La primera vez que me abres ya con la inteligencia, verás mi animación de \"evolución\". Sin inteligencia, mi carita está neutra y te respondo por botones."
+    },
+    {
+      "id": "aumentar-inteligencia",
+      "titulo": "Activar la inteligencia (Claude)",
+      "categoria": "Asistente",
+      "modos": [],
+      "destacado": false,
+      "claves": ["inteligencia", "claude", "activar", "asistente", "internet", "aumentar", "ia", "api key"],
+      "respuesta": "Ahora mismo te respondo con mi guía básica por botones, sin internet. Si activas la inteligencia de Claude (opcional, se paga por uso con una API key), entiendo lo que escribes y reviso datos del negocio. La clave se crea en platform.claude.com y el técnico la coloca por AnyDesk. Está en Configuración → \"Inteligencia (Claude)\".",
+      "accion": { "etiqueta": "Llévame a Configuración", "destino": "Configuracion" }
     }
   ]
 }

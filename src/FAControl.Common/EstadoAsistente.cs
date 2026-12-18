@@ -7,7 +7,7 @@ namespace FAControl.Common;
 /// </summary>
 public enum EstadoAsistente
 {
-    /// <summary>En reposo: respira/flota suave invitando al toque.</summary>
+    /// <summary>En reposo: cara NEUTRA (😐), respira/flota suave invitando al toque.</summary>
     Quieto,
     /// <summary>Está respondiendo: asiente levemente.</summary>
     Hablando,
@@ -15,6 +15,16 @@ public enum EstadoAsistente
     Senalando,
     /// <summary>Algo salió mal o no entendió: se sacude un poco.</summary>
     Error,
-    /// <summary>La acción salió bien: da un saltito.</summary>
-    Celebrando
+    /// <summary>La acción salió bien: da un saltito (cara feliz).</summary>
+    Celebrando,
+    /// <summary>Pensando una respuesta de Claude.</summary>
+    Pensando,
+    /// <summary>Contento con la inteligencia activa.</summary>
+    Feliz,
+    /// <summary>Se asombra por algo.</summary>
+    Asombrado,
+    /// <summary>Se ríe de algo simple.</summary>
+    Riendo,
+    /// <summary>Triste: SOLO cuando se agotan los tokens. Se mantiene así hasta reponerlos.</summary>
+    Triste
 }

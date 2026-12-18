@@ -30,6 +30,8 @@ public partial class ConfiguracionViewModel : ObservableObject
     private readonly FAControl.Services.Pos.ConfiguracionNegocioService _negocioPos;
     /// <summary>Capa de "Aumentar inteligencia" (API de Claude). Opcional/online.</summary>
     private readonly FAControl.Services.IA.AsistenteClaudeService _asistenteIa;
+    /// <summary>Motor del reporte al técnico (guarda historial + manda correo/WhatsApp).</summary>
+    private readonly ReporteBugService _reportes;
 
     /// <summary>El shell escala la UI cuando cambia el tamaño de texto.</summary>
     public event Action<double>? EscalaCambiada;
@@ -42,7 +44,7 @@ public partial class ConfiguracionViewModel : ObservableObject
         IAvisoVencidos avisoVencidos, RecordatorioService recordatorios,
         FAControl.Services.Pos.RecordatorioCaducidadService caducidad, EmailService email,
         NcfService ncf, FAControl.Services.Pos.ConfiguracionNegocioService negocioPos,
-        FAControl.Services.IA.AsistenteClaudeService asistenteIa)
+        FAControl.Services.IA.AsistenteClaudeService asistenteIa, ReporteBugService reportes)
     {
         _auth = auth;
         _respaldo = respaldo;
@@ -56,6 +58,13 @@ public partial class ConfiguracionViewModel : ObservableObject
         _ncf = ncf;
         _negocioPos = negocioPos;
         _asistenteIa = asistenteIa;
+        _reportes = reportes;
+
+        // Reporte al técnico: se llenan las listas en cascada.
+        PantallasReporte = new ObservableCollection<string>(CatalogoPantallas.NombresPantallas);
+        _pantallaReporte = PantallasReporte.FirstOrDefault() ?? string.Empty;
+        SeccionesReporte = new ObservableCollection<string>(CatalogoPantallas.SeccionesDe(_pantallaReporte));
+        _seccionReporte = SeccionesReporte.FirstOrDefault() ?? CatalogoPantallas.SeccionGeneral;
 
         // Inteligencia (Claude): se leen los ajustes guardados. La API key NO se
         // rellena (seguridad); solo se marca si ya hay una.
@@ -1303,6 +1312,9 @@ public partial class ConfiguracionViewModel : ObservableObject
             {
                 // La prueba pasó: se guarda la key y se deja activada.
                 EstablecerApiKey(key);
+                // Que la animación de "evolución" de Chispa vuelva a verse la
+                // próxima vez que se abra con la inteligencia ya activa.
+                _ajustes.EvolucionInteligenciaMostrada = false;
                 InteligenciaActiva = true;   // dispara GuardarAjustesIa
             }
         }
@@ -1323,10 +1335,67 @@ public partial class ConfiguracionViewModel : ObservableObject
     {
         _ajustes.ApiKeyClaude = string.Empty;
         _ajustes.InteligenciaActiva = false;
+        _ajustes.EvolucionInteligenciaMostrada = false;
         _ajustes.Guardar();
         HayApiKeyGuardada = false;
         InteligenciaActiva = false;
         ApiKeyClaude = string.Empty;
         MensajeIa = "La inteligencia quedó desactivada en este equipo.";
+    }
+
+    // ------------------------------------------------------------------
+    // Reportar al Técnico (2026-12-18). Un textarea + dos listas en cascada
+    // (pantalla → sección). Guarda el historial y manda correo con los .md;
+    // si no hay correo, abre WhatsApp al técnico.
+    // ------------------------------------------------------------------
+
+    /// <summary>La View abre una URL externa (WhatsApp del técnico) cuando se pide.</summary>
+    public Action<string>? AbrirUrlSolicitado { get; set; }
+
+    public ObservableCollection<string> PantallasReporte { get; }
+    public ObservableCollection<string> SeccionesReporte { get; }
+
+    [ObservableProperty] private string _pantallaReporte;
+    [ObservableProperty] private string _seccionReporte;
+    [ObservableProperty] private string _textoReporte = string.Empty;
+    [ObservableProperty] private string _mensajeReporte = string.Empty;
+    [ObservableProperty] private bool _ocupadoReporte;
+
+    partial void OnPantallaReporteChanged(string value)
+    {
+        SeccionesReporte.Clear();
+        foreach (var s in CatalogoPantallas.SeccionesDe(value))
+            SeccionesReporte.Add(s);
+        SeccionReporte = SeccionesReporte.FirstOrDefault() ?? CatalogoPantallas.SeccionGeneral;
+    }
+
+    [RelayCommand]
+    private async Task ReportarAlTecnicoAsync()
+    {
+        MensajeReporte = string.Empty;
+        if (string.IsNullOrWhiteSpace(TextoReporte))
+        {
+            MensajeReporte = "Escribe el error o el cambio que deseas antes de enviar.";
+            return;
+        }
+        try
+        {
+            OcupadoReporte = true;
+            var r = await _reportes.ReportarAsync(
+                FAControl.Models.OrigenReporte.Cliente, PantallaReporte, SeccionReporte, TextoReporte);
+            MensajeReporte = r.MensajeUsuario;
+            if (!r.Enviado && !string.IsNullOrEmpty(r.UrlWhatsApp))
+                AbrirUrlSolicitado?.Invoke(r.UrlWhatsApp!);
+            if (r.Enviado) TextoReporte = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error reportando al técnico");
+            MensajeReporte = $"No se pudo completar el reporte: {ex.Message}";
+        }
+        finally
+        {
+            OcupadoReporte = false;
+        }
     }
 }

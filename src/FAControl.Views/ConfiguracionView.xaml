@@ -610,6 +610,40 @@
         </StackPanel>
       </Border>
 
+      <!-- ============ REPORTAR AL TÉCNICO ============ -->
+      <Border Style="{DynamicResource Card}" Margin="0,0,0,12">
+        <StackPanel>
+          <TextBlock Text="Reportar al Técnico 🛠️" Style="{DynamicResource Texto.Titulo3}" Margin="0,0,0,4" />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                     Text="¿Algo falla o quieres un cambio? Elige la pantalla y la sección, descríbelo y envíalo. Le llega al técnico por correo (o por WhatsApp si no hay correo configurado) y queda guardado en el historial." />
+
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿En qué menú / pantalla?" Style="{DynamicResource Texto.Caption}" Margin="0,0,0,2" />
+              <ComboBox Width="260" Height="34" ItemsSource="{Binding PantallasReporte}"
+                        SelectedItem="{Binding PantallaReporte, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿Qué sección dentro de esa pantalla?" Style="{DynamicResource Texto.Caption}" Margin="0,0,0,2" />
+              <ComboBox Width="300" Height="34" ItemsSource="{Binding SeccionesReporte}"
+                        SelectedItem="{Binding SeccionReporte, Mode=TwoWay}" />
+            </StackPanel>
+          </WrapPanel>
+
+          <TextBlock Text="Describe el error o el cambio que deseas" Style="{DynamicResource Texto.Caption}" Margin="0,6,0,2" />
+          <TextBox Height="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                   Text="{Binding TextoReporte, UpdateSourceTrigger=PropertyChanged}" />
+
+          <WrapPanel Margin="0,12,0,0">
+            <Button Content="📨 Reportar al Técnico" Style="{DynamicResource Boton.Primario}" Margin="0,0,8,6"
+                    Command="{Binding ReportarAlTecnicoCommand}"
+                    IsEnabled="{Binding OcupadoReporte, Converter={StaticResource InversorBool}}" />
+          </WrapPanel>
+          <TextBlock Text="{Binding MensajeReporte}" Style="{DynamicResource Texto.Caption}"
+                     TextWrapping="Wrap" Margin="0,8,0,0" />
+        </StackPanel>
+      </Border>
+
       <!-- ============ RESPALDO ============ -->
       <Border Style="{DynamicResource Card}" Margin="0,0,0,12">
         <StackPanel>

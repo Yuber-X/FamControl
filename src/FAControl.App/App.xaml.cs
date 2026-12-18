@@ -246,6 +246,16 @@ public partial class App : Application
         configuracionVm.EscalaCambiada += shell.AplicarEscala;
         configuracionVm.TemaCambiado += Tema.Aplicar;
 
+        // Abrir URLs externas (WhatsApp del técnico) del reporte al técnico y del
+        // apartado del programador, igual que lo hace el panel del asistente.
+        Action<string> abrirConSistema = url =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "No se pudo abrir la URL de envío {Url}", url); }
+        };
+        configuracionVm.AbrirUrlSolicitado = abrirConSistema;
+        servicios.GetRequiredService<ProgramadorViewModel>().AbrirUrlSolicitado = abrirConSistema;
+
         MainWindow = shell;
         shell.Show();
         await mainVm.InicializarAsync();
@@ -617,6 +627,9 @@ public partial class App : Application
         servicios.AddSingleton<FAControl.Services.Importacion.ExtractorTexto>();
         servicios.AddSingleton<FAControl.Services.Importacion.ImportacionService>();
         servicios.AddSingleton<EmailService>();
+        servicios.AddSingleton<ReporteBugRepository>();
+        servicios.AddSingleton<MetadatosSoftwareService>();
+        servicios.AddSingleton<ReporteBugService>();
         servicios.AddSingleton<RecordatorioService>();
         servicios.AddSingleton<FAControl.Services.Pos.RecordatorioCaducidadService>();
         servicios.AddSingleton<PagoService>();
@@ -700,6 +713,7 @@ public partial class App : Application
         servicios.AddSingleton<FAControl.ViewModels.Importacion.ImportarPrestamosViewModel>();
         servicios.AddSingleton<ReporteBuroViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
+        servicios.AddSingleton<ProgramadorViewModel>();
         servicios.AddSingleton<VehiculosViewModel>();
         servicios.AddSingleton<VehiculoFormViewModel>();
         servicios.AddSingleton<VentasViewModel>();

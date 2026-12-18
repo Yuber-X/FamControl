@@ -47,4 +47,6 @@ public static class DbNames
     /// <summary>Copia congelada de las partes del pagare notarial (045).</summary>
     public const string PrestamoActa = "prestamo_acta";
     public const string Documento = "documento";
+    /// <summary>Historial de reportes de bugs/cambios al técnico (053).</summary>
+    public const string ReporteBug = "reporte_bug";
 }

@@ -46,6 +46,7 @@ public partial class AsistenteViewModel : ObservableObject
     private readonly AsistenteService _asistente;
     private readonly IncidenteService _incidentes;
     private readonly AsistenteClaudeService _claude;
+    private readonly AjustesLocales _ajustes;
     private ModoApp _modo = ModoApp.PrestControl;
     private bool _saludado;
 
@@ -57,11 +58,12 @@ public partial class AsistenteViewModel : ObservableObject
     private readonly List<MensajeChat> _historialClaude = [];
 
     public AsistenteViewModel(AsistenteService asistente, IncidenteService incidentes,
-        AsistenteClaudeService claude)
+        AsistenteClaudeService claude, AjustesLocales ajustes)
     {
         _asistente = asistente;
         _incidentes = incidentes;
         _claude = claude;
+        _ajustes = ajustes;
     }
 
     /// <summary>
@@ -135,7 +137,7 @@ public partial class AsistenteViewModel : ObservableObject
     {
         _modo = modo;
         _saludado = false;
-        EstadoPersonaje = EstadoAsistente.Quieto;
+        AjustarEstadoReposo();
         Mensajes.Clear();
         _historialClaude.Clear();   // el hilo con Claude es por estancia
         if (Abierto) Saludar();
@@ -143,7 +145,9 @@ public partial class AsistenteViewModel : ObservableObject
 
     partial void OnAbiertoChanged(bool value)
     {
-        if (value && !_saludado) Saludar();
+        if (!value) { AjustarEstadoReposo(); return; }
+        if (!_saludado) Saludar();
+        _ = MostrarEvolucionSiCorrespondeAsync();
     }
 
     [RelayCommand]
@@ -153,7 +157,45 @@ public partial class AsistenteViewModel : ObservableObject
     private void Cerrar()
     {
         Abierto = false;
-        EstadoPersonaje = EstadoAsistente.Quieto;
+        AjustarEstadoReposo();
+    }
+
+    /// <summary>
+    /// Deja al personaje en su pose de reposo: NEUTRA normalmente, o TRISTE si se
+    /// agotaron los tokens (se mantiene triste hasta que se repongan).
+    /// </summary>
+    private void AjustarEstadoReposo()
+        => EstadoPersonaje = _claude.TokensAgotados ? EstadoAsistente.Triste : EstadoAsistente.Quieto;
+
+    /// <summary>
+    /// Animación de "evolución": la primera vez que se abre Chispa ya con la
+    /// inteligencia activa, hace una pequeña secuencia (piensa → se asombra → se
+    /// pone feliz) y lo cuenta en el chat. Se muestra una sola vez por activación.
+    /// </summary>
+    private async Task MostrarEvolucionSiCorrespondeAsync()
+    {
+        if (!_claude.EstaDisponible || _ajustes.EvolucionInteligenciaMostrada) return;
+        _ajustes.EvolucionInteligenciaMostrada = true;
+        _ajustes.Guardar();
+
+        EstadoPersonaje = EstadoAsistente.Pensando;
+        await Task.Delay(600);
+        EstadoPersonaje = EstadoAsistente.Asombrado;
+        await Task.Delay(700);
+        EstadoPersonaje = EstadoAsistente.Feliz;
+        Mensajes.Add(MensajeAsistente.DelBot(
+            "¡Evolucioné! 🎉 Ya tengo la inteligencia de Claude activada: ahora entiendo lo " +
+            "que me escribes con tus palabras y puedo ayudarte con más detalle. Pregúntame lo que necesites."));
+        await Task.Delay(900);
+        AjustarEstadoReposo();
+    }
+
+    /// <summary>¿El texto es algo ligero (gracias, un chiste simple)? Para que Chispa se ría.</summary>
+    private static bool EsAlgoLigero(string texto)
+    {
+        var t = texto.ToLowerInvariant();
+        return t.Contains("jaja") || t.Contains("jeje") || t.Contains("gracias") ||
+               t.Contains("😂") || t.Contains("🤣") || t.Contains("chiste") || t.Contains("broma");
     }
 
     [RelayCommand(CanExecute = nameof(PuedeEnviar))]
@@ -187,7 +229,7 @@ public partial class AsistenteViewModel : ObservableObject
     private async Task<bool> ResponderConClaudeAsync(string consulta)
     {
         Pensando = true;
-        EstadoPersonaje = EstadoAsistente.Hablando;
+        EstadoPersonaje = EstadoAsistente.Pensando;
         try
         {
             _historialClaude.Add(new MensajeChat("user", consulta));
@@ -196,12 +238,25 @@ public partial class AsistenteViewModel : ObservableObject
             {
                 // Quitamos el turno que no obtuvo respuesta para no enredar el hilo.
                 _historialClaude.RemoveAt(_historialClaude.Count - 1);
+
+                // Si fue por falta de tokens, Chispa se pone TRISTE y lo dice; no
+                // caemos al guión offline (el problema no es la pregunta).
+                if (_claude.TokensAgotados)
+                {
+                    EstadoPersonaje = EstadoAsistente.Triste;
+                    Mensajes.Add(MensajeAsistente.DelBot(
+                        "Se me acabaron los tokens del día. 😢 Me quedo con mi guía básica por " +
+                        "ahora; mañana (o cuando el técnico suba el tope) vuelvo a estar al 100%."));
+                    return true;
+                }
                 return false;
             }
 
             _historialClaude.Add(new MensajeChat("assistant", respuesta.Texto));
-            EstadoPersonaje = EstadoAsistente.Hablando;
+            EstadoPersonaje = EsAlgoLigero(consulta) ? EstadoAsistente.Riendo : EstadoAsistente.Hablando;
             Mensajes.Add(MensajeAsistente.DelBot(respuesta.Texto));
+            await Task.Delay(700);
+            AjustarEstadoReposo();
             return true;
         }
         finally

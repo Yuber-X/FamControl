@@ -295,6 +295,19 @@ public class AjustesLocales
     /// </summary>
     public string CorreoDesarrollador { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Correo del técnico al que van los reportes de bugs si no hay uno
+    /// configurado en <see cref="CorreoDesarrollador"/>. Mismo valor que en POS-500.
+    /// </summary>
+    public const string CorreoTecnicoPorDefecto = "yubersantanalizardo@gmail.com";
+
+    /// <summary>
+    /// True una vez que se mostró la animación de "evolución" de Chispa (la 1ª vez
+    /// que se abre con la inteligencia activa). Se reinicia al activar/desactivar
+    /// la inteligencia para que vuelva a verse tras recolocar la key.
+    /// </summary>
+    public bool EvolucionInteligenciaMostrada { get; set; }
+
     /// <summary>API key de Claude en texto plano (cifra/descifra con DPAPI).</summary>
     [JsonIgnore]
     public string ApiKeyClaude

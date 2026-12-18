@@ -120,6 +120,10 @@
       <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}">
         <views:ConfiguracionView />
       </DataTemplate>
+
+      <DataTemplate DataType="{x:Type vm:ProgramadorViewModel}">
+        <views:ProgramadorView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}">
         <Border Style="{DynamicResource Card}">
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">

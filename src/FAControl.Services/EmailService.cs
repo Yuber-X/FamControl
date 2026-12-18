@@ -34,8 +34,16 @@ public class EmailService
     /// productos entran en el aviso de caducidad o qué clientes reciben
     /// recordatorio exigiría abrir una conexión real a Gmail.
     /// </summary>
-    public virtual async Task EnviarAsync(string destinatario, string asunto, string cuerpo,
+    public virtual Task EnviarAsync(string destinatario, string asunto, string cuerpo,
         CancellationToken ct = default)
+        => EnviarAsync(destinatario, asunto, cuerpo, null, ct);
+
+    /// <summary>
+    /// Envía un correo con archivos adjuntos opcionales (ej. los .md del reporte
+    /// al técnico). Lanza si SMTP falla (el llamador decide cómo avisar).
+    /// </summary>
+    public virtual async Task EnviarAsync(string destinatario, string asunto, string cuerpo,
+        IReadOnlyList<string>? adjuntos, CancellationToken ct = default)
     {
         if (!EstaConfigurado)
             throw new InvalidOperationException(
@@ -50,14 +58,33 @@ public class EmailService
         };
         mensaje.To.Add(destinatario);
 
-        using var cliente = new SmtpClient(Host, Puerto)
+        var abiertos = new List<Attachment>();
+        if (adjuntos is not null)
         {
-            EnableSsl = true,
-            DeliveryMethod = SmtpDeliveryMethod.Network,
-            Credentials = new NetworkCredential(_ajustes.GmailRemitente, _ajustes.GmailAppPassword)
-        };
+            foreach (var ruta in adjuntos)
+            {
+                if (string.IsNullOrWhiteSpace(ruta) || !File.Exists(ruta)) continue;
+                var adj = new Attachment(ruta);
+                abiertos.Add(adj);
+                mensaje.Attachments.Add(adj);
+            }
+        }
 
-        await cliente.SendMailAsync(mensaje, ct);
-        Log.Information("Correo enviado a {Destinatario}: {Asunto}", destinatario, asunto);
+        try
+        {
+            using var cliente = new SmtpClient(Host, Puerto)
+            {
+                EnableSsl = true,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                Credentials = new NetworkCredential(_ajustes.GmailRemitente, _ajustes.GmailAppPassword)
+            };
+
+            await cliente.SendMailAsync(mensaje, ct);
+            Log.Information("Correo enviado a {Destinatario}: {Asunto}", destinatario, asunto);
+        }
+        finally
+        {
+            foreach (var adj in abiertos) adj.Dispose();
+        }
     }
 }

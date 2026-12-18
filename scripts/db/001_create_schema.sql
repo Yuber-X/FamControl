@@ -1129,6 +1129,33 @@ CREATE TABLE pos_configuracion (
 INSERT INTO pos_configuracion (id) VALUES (1);
 
 -- =============================================================
+-- REPORTE DE BUGS / CAMBIOS AL TECNICO (053)
+-- Historial acumulado de reportes del cliente y del programador. Inmutable:
+-- nunca se borra una fila (es la bitacora de soporte del software). El origen
+-- distingue quien reporta ('cliente' desde Configuracion, 'programador' desde
+-- el apartado oculto). Ver 053_reporte_bug.sql para el detalle.
+-- =============================================================
+CREATE TABLE reporte_bug (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  fecha_utc      DATETIME        NOT NULL,
+  usuario_id     BIGINT UNSIGNED NULL,
+  usuario_nombre VARCHAR(120)    NULL,
+  rol            VARCHAR(60)     NULL,
+  origen         ENUM('cliente','programador') NOT NULL DEFAULT 'cliente',
+  pantalla       VARCHAR(80)     NULL,
+  seccion        VARCHAR(120)    NULL,
+  descripcion    TEXT            NOT NULL,
+  app_version    VARCHAR(20)     NULL,
+  metadatos      MEDIUMTEXT      NULL,
+  enviado        TINYINT(1)      NOT NULL DEFAULT 0,
+  created_at     TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_reporte_fecha (fecha_utc),
+  CONSTRAINT fk_reporte_usuario FOREIGN KEY (usuario_id)
+    REFERENCES usuario (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- =============================================================
 -- TRIGGERS: sincronizan usuario_permiso con el rol (patrón POS-400/POS-500).
 --
 -- OJO: los marcadores "DELIMITER $$" y el separador "$$" NO son decoración

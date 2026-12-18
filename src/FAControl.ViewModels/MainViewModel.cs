@@ -33,7 +33,10 @@ public enum Pagina
     Almacen,
     Caducidad,
     Comprobantes,
-    Cuadre
+    Cuadre,
+    /// <summary>Apartado OCULTO del desarrollador: historial de bugs de todo el
+    /// software + "Enviar Historial de Bugs". Visible solo para el rol Programador.</summary>
+    Programador
 }
 
 /// <summary>
@@ -58,6 +61,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ContratosViewModel _contratosVm;
     private readonly ExpedienteContratoViewModel _expedienteContratoVm;
     private readonly ConfiguracionViewModel _configuracionVm;
+    private readonly ProgramadorViewModel _programadorVm;
     private readonly VehiculosViewModel _vehiculosVm;
     private readonly VehiculoFormViewModel _vehiculoFormVm;
     private readonly VentasViewModel _ventasVm;
@@ -92,9 +96,10 @@ public partial class MainViewModel : ObservableObject
         VentaFinanciamientoViewModel financiamientoVm,
         ContratosDealViewModel contratosDealVm, ReportesDealViewModel reportesDealVm,
         ClienteFichaDealViewModel fichaDealVm, Pos.PaginasPos pos,
-        AsistenteViewModel asistente)
+        AsistenteViewModel asistente, ProgramadorViewModel programadorVm)
     {
         _asistente = asistente;
+        _programadorVm = programadorVm;
         // "A un click": el asistente pide ir a una pantalla y el shell navega.
         // El bot NUNCA ejecuta la operación destructiva; solo lleva al flujo seguro.
         _asistente.AccionSolicitada += AtenderAccionAsistente;
@@ -328,6 +333,12 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Configuración es EXCLUSIVA de Admin (regla del cliente).</summary>
     public bool PuedeVerConfiguracion => SesionActual.EsAdmin
                                          && SesionActual.TienePermiso(Permisos.Configuracion);
+    /// <summary>
+    /// Apartado OCULTO del desarrollador. Se gatea estrictamente por EsProgramador
+    /// (no por EsAdmin: un Programador ES admin, pero un Admin común NO es
+    /// programador y no debe verlo). Transversal a todos los modos.
+    /// </summary>
+    public bool PuedeVerProgramador => SesionActual.EsProgramador;
 
     /// <summary>Fija el modo activo (lo llama App al abrir el shell) y refresca el sidebar.</summary>
     public void EstablecerModo(ModoApp modo)
@@ -384,6 +395,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PuedeVerReciclaje));
         OnPropertyChanged(nameof(PuedeVerUsuarios));
         OnPropertyChanged(nameof(PuedeVerConfiguracion));
+        OnPropertyChanged(nameof(PuedeVerProgramador));
     }
 
     public string Iniciales
@@ -546,6 +558,13 @@ public partial class MainViewModel : ObservableObject
                     break;
                 case Pagina.Configuracion:
                     PaginaActualVm = _configuracionVm;
+                    break;
+                case Pagina.Programador:
+                    // Apartado oculto: solo el rol Programador. Blindaje además del
+                    // de la UI (el item del sidebar ya va oculto para los demás).
+                    if (!SesionActual.EsProgramador) { PaginaActualVm = _panelVm; break; }
+                    await _programadorVm.RefrescarAsync();
+                    PaginaActualVm = _programadorVm;
                     break;
                 default:
                     PaginaActualVm = new PlaceholderViewModel(TituloDe(destino));
@@ -763,6 +782,7 @@ public partial class MainViewModel : ObservableObject
         Pagina.ImportarPrestamos => "Importar préstamos",
         Pagina.Usuarios => "Usuarios",
         Pagina.Configuracion => "Configuración",
+        Pagina.Programador => "Programador",
         Pagina.Vehiculos => "Inventario de vehículos",
         Pagina.Ventas => "Ventas al contado",
         Pagina.Alquileres => "Alquileres (rent a car)",
